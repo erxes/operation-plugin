@@ -52,7 +52,7 @@ export type TaskChanges = z.infer<typeof TaskChanges>;
 
 const link = (task: Task) => `/operation/team/${task.teamId}/tasks/${task.id}`;
 
-const assigned = (tx: Tx, actor: Actor, task: Task) =>
+export const assigned = (tx: Tx, actor: Actor, task: Task) =>
   publishEvent(tx, {
     orgId: actor.orgId,
     type: EVENTS.taskAssigned,
@@ -69,7 +69,7 @@ const assigned = (tx: Tx, actor: Actor, task: Task) =>
   });
 
 /** A status change, and a task newly completed. */
-const statusChangedEvents = async (tx: Tx, actor: Actor, task: Task, before: Task) => {
+export const statusChangedEvents = async (tx: Tx, actor: Actor, task: Task, before: Task) => {
   const event = {
     orgId: actor.orgId,
     payload: { task, previousStatusId: before.statusId },

@@ -1,4 +1,5 @@
 import { ColorMark } from './ColorMark.tsx';
+import { cn } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { percent, shortDate } from '../lib/format.ts';
@@ -240,23 +241,52 @@ export const ProgressChart = ({ chart }: { chart: Chart }) => {
   );
 };
 
-/** One row per assignee, team or project: name, bar, completed share. */
+const BreakdownRow = ({ label, progress }: { label: React.ReactNode; progress: Progress }) => (
+  <>
+    <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+    <span className="w-24 shrink-0">
+      <ProgressBar progress={progress} />
+    </span>
+    <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+      {percent(progress.totalCompletedScope, progress.totalScope)}%
+    </span>
+  </>
+);
+
+/**
+ * One row per assignee, team or project: name, bar, completed share. With
+ * `onSelect`, each row is a toggle button and `selected` is the pressed one.
+ */
 export const ProgressBreakdown = ({
   rows,
+  selected,
+  onSelect,
 }: {
   rows: { key: string; label: React.ReactNode; progress: Progress }[];
+  selected?: string;
+  onSelect?: (key: string) => void;
 }) => (
-  <ul className="flex flex-col gap-3">
-    {rows.map((row) => (
-      <li key={row.key} className="flex items-center gap-3 text-sm">
-        <span className="min-w-0 flex-1 truncate">{row.label}</span>
-        <span className="w-24 shrink-0">
-          <ProgressBar progress={row.progress} />
-        </span>
-        <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-          {percent(row.progress.totalCompletedScope, row.progress.totalScope)}%
-        </span>
-      </li>
-    ))}
+  <ul className={onSelect ? 'flex flex-col gap-1' : 'flex flex-col gap-3'}>
+    {rows.map((row) =>
+      onSelect ? (
+        <li key={row.key}>
+          <button
+            type="button"
+            aria-pressed={selected === row.key}
+            onClick={() => onSelect(row.key)}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent/50',
+              selected === row.key && 'bg-accent',
+            )}
+          >
+            <BreakdownRow label={row.label} progress={row.progress} />
+          </button>
+        </li>
+      ) : (
+        <li key={row.key} className="flex items-center gap-3 text-sm">
+          <BreakdownRow label={row.label} progress={row.progress} />
+        </li>
+      ),
+    )}
   </ul>
 );

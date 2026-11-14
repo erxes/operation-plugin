@@ -121,17 +121,13 @@ const logChange = async (tx: Tx, activity: NewActivity) => {
   await recordActivity(tx, activity);
 };
 
-/**
- * Logs what changed between `before` and `changes` for the fields the history
- * tracks. One field at a time: each merge reads the entry the previous one left.
- */
-export const recordChanges = async <T extends Record<string, unknown>>(
-  tx: Tx,
+/** One history entry per field the history tracks that `changes` changes. */
+export const changeEntries = <T extends Record<string, unknown>>(
   context: { orgId: string; contentId: string; userId: string },
   before: T,
   changes: Partial<T>,
-) => {
-  const entries = Object.entries(changes).flatMap(([field, next]) => {
+): NewActivity[] =>
+  Object.entries(changes).flatMap(([field, next]) => {
     const module = MODULES[field];
     const previousValue = asText(before[field]);
     const newValue = asText(next);
@@ -146,7 +142,17 @@ export const recordChanges = async <T extends Record<string, unknown>>(
     return [{ ...context, createdBy: context.userId, module, action, newValue, previousValue }];
   });
 
-  await inOrder(entries, (entry) => logChange(tx, entry));
+/**
+ * Logs what changed between `before` and `changes` for the fields the history
+ * tracks. One field at a time: each merge reads the entry the previous one left.
+ */
+export const recordChanges = async <T extends Record<string, unknown>>(
+  tx: Tx,
+  context: { orgId: string; contentId: string; userId: string },
+  before: T,
+  changes: Partial<T>,
+) => {
+  await inOrder(changeEntries(context, before, changes), (entry) => logChange(tx, entry));
 };
 
 /** Teams added to and removed from a project. */

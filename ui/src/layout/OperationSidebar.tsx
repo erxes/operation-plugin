@@ -23,7 +23,15 @@ const TeamGroup = ({ team }: { team: Team }) => {
   const { t } = useTranslation('operation');
   const { pathname } = useLocation();
   const base = `/operation/team/${team.id}`;
-  const inTeam = pathname.startsWith(`${base}/`);
+  const taskId = pathname.match(/^\/operation\/tasks\/([^/]+)$/)?.[1];
+
+  const detail = useQuery({
+    ...orpc.tasks.get.queryOptions({ input: { id: taskId ?? '' } }),
+    enabled: Boolean(taskId),
+  });
+
+  const taskInTeam = detail.data?.teamId === team.id;
+  const inTeam = pathname.startsWith(`${base}/`) || taskInTeam;
   const [open, setOpen] = useState(true);
 
   const items = [
@@ -54,7 +62,12 @@ const TeamGroup = ({ team }: { team: Team }) => {
         <Sidebar.Sub>
           {items.map(({ to, label, icon: Icon }) => (
             <Sidebar.SubItem key={to}>
-              <Sidebar.SubButton isActive={pathname.startsWith(to)} render={<Link to={to} />}>
+              <Sidebar.SubButton
+                isActive={
+                  pathname.startsWith(to) || (taskInTeam && to === paths.teamTasks(team.id))
+                }
+                render={<Link to={to} />}
+              >
                 <Icon />
                 <span>{label}</span>
               </Sidebar.SubButton>
@@ -71,6 +84,7 @@ export const OperationSidebar = () => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
+  const { pathname } = useLocation();
 
   useLive(['teams'], [orpc.teams.key()]);
 
@@ -79,12 +93,15 @@ export const OperationSidebar = () => {
       <Sidebar.Group>
         <Sidebar.GroupContent>
           <Sidebar.Menu>
-            <NavigationMenuLinkItem
-              pathPrefix="operation"
-              path="tasks"
-              name={t('my-tasks', 'My tasks')}
-              icon={IconSquareCheck}
-            />
+            <Sidebar.MenuItem>
+              <Sidebar.MenuButton
+                isActive={pathname === paths.myTasks}
+                render={<Link to={paths.myTasks} />}
+              >
+                <IconSquareCheck />
+                <span>{t('my-tasks', 'My tasks')}</span>
+              </Sidebar.MenuButton>
+            </Sidebar.MenuItem>
             <NavigationMenuLinkItem
               pathPrefix="operation"
               path="projects"

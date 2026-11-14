@@ -3,7 +3,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, ColorPicker, Input, PageContainer, PageHeader, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
+import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Tag } from '../lib/types.ts';
@@ -97,8 +99,9 @@ export const TagsSettingsPage = () => {
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <IconTag />
-          <h1 className="text-sm font-semibold">{t('tags', 'Tags')}</h1>
+          <PageTitle
+            items={[{ label: t('tags', 'Tags'), to: paths.settingsTags, icon: IconTag }]}
+          />
         </PageHeader.Start>
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">

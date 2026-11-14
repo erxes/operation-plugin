@@ -13,6 +13,10 @@ export type Task = Outputs['tasks']['get'];
 
 export type TaskFilter = Omit<Inputs['tasks']['list'], 'cursor' | 'limit'>;
 
+export type TaskPage = Outputs['tasks']['list'];
+
+export type BulkTaskChanges = Inputs['tasks']['updateMany']['changes'];
+
 export type TaskChanges = Omit<Inputs['tasks']['update'], 'id'>;
 
 export type Project = Outputs['projects']['get'];

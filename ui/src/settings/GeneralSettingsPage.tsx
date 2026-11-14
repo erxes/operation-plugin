@@ -2,8 +2,10 @@ import { IconSettings } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Label, PageContainer, PageHeader } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { Picker } from '../components/Picker.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
+import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import { orpc } from '../orpc.ts';
@@ -23,8 +25,11 @@ export const GeneralSettingsPage = () => {
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <IconSettings />
-          <h1 className="text-sm font-semibold">{t('general', 'General')}</h1>
+          <PageTitle
+            items={[
+              { label: t('general', 'General'), to: paths.settingsGeneral, icon: IconSettings },
+            ]}
+          />
         </PageHeader.Start>
       </PageHeader>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">

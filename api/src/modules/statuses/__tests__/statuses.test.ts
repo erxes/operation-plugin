@@ -110,4 +110,44 @@ describe('statuses', () => {
       call(router.statuses.remove, { id: first?.id ?? '' }, as(memberOf(newOrg()))),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  it('reorders a type’s statuses, refusing a list that misses one', async () => {
+    const { lead, team } = await setup();
+    const type = STATUS_TYPES.started;
+
+    const review = await call(
+      router.statuses.create,
+      { teamId: team.id, name: 'In review', color: '#3b82f6', type },
+      as(lead),
+    );
+
+    const before = await call(router.statuses.list, { teamId: team.id, type }, as(lead));
+    const ids = before.map((status) => status.id).toReversed();
+
+    const after = await call(router.statuses.reorder, { teamId: team.id, type, ids }, as(lead));
+
+    expect(after.map((status) => status.id)).toEqual(ids);
+    expect(
+      (await call(router.statuses.list, { teamId: team.id, type }, as(lead))).map(
+        (status) => status.id,
+      ),
+    ).toEqual(ids);
+    await expect(
+      call(router.statuses.reorder, { teamId: team.id, type, ids: [review.id] }, as(lead)),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Every status once: a repeated id in place of another is refused too.
+    await expect(
+      call(router.statuses.reorder, { teamId: team.id, type, ids: [review.id, ...ids] }, as(lead)),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(
+      call(
+        router.statuses.reorder,
+        { teamId: team.id, type, ids },
+        as(memberOf(lead.orgId, 'viewer', [])),
+      ),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(
+      call(router.statuses.reorder, { teamId: team.id, type, ids }, as(memberOf(newOrg()))),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
 });

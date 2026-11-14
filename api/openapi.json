@@ -994,6 +994,111 @@
         }
       }
     },
+    "/statuses/reorder": {
+      "post": {
+        "operationId": "statuses.reorder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "type": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "teamId",
+                  "type",
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "color": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "order": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "teamId",
+                      "name",
+                      "description",
+                      "color",
+                      "type",
+                      "order",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/statuses/remove": {
       "post": {
         "operationId": "statuses.remove",
@@ -1232,7 +1337,7 @@
                   },
                   "cursor": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 4000
                   },
                   "limit": {
                     "type": "integer",
@@ -2531,6 +2636,320 @@
         }
       }
     },
+    "/tasks/updateMany": {
+      "post": {
+        "operationId": "tasks.updateMany",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "changes": {
+                    "type": "object",
+                    "properties": {
+                      "statusId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "priority": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 4
+                      },
+                      "assigneeId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "projectId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cycleId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "milestoneId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "ids",
+                  "changes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "statusId": {
+                        "type": "string"
+                      },
+                      "statusType": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "statusChangedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "priority": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "assigneeId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdBy": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tagIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "customerId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "companyId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "startDate": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cycleId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "projectId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "milestoneId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "estimatePoint": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "propertiesData": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "teamId",
+                      "number",
+                      "name",
+                      "description",
+                      "statusId",
+                      "statusType",
+                      "statusChangedAt",
+                      "priority",
+                      "assigneeId",
+                      "createdBy",
+                      "tagIds",
+                      "customerId",
+                      "companyId",
+                      "startDate",
+                      "targetDate",
+                      "cycleId",
+                      "projectId",
+                      "milestoneId",
+                      "estimatePoint",
+                      "propertiesData",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tasks/remove": {
       "post": {
         "operationId": "tasks.remove",
@@ -2641,7 +3060,7 @@
                 "properties": {
                   "cursor": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 4000
                   },
                   "limit": {
                     "type": "integer",
@@ -2724,6 +3143,16 @@
                             "minimum": -2147483648,
                             "maximum": 2147483647
                           },
+                          "declineReason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "priority": {
                             "type": "integer",
                             "minimum": -2147483648,
@@ -2783,6 +3212,7 @@
                           "name",
                           "description",
                           "status",
+                          "declineReason",
                           "priority",
                           "tagIds",
                           "customerId",
@@ -2875,6 +3305,16 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -2934,6 +3374,7 @@
                     "name",
                     "description",
                     "status",
+                    "declineReason",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -3064,6 +3505,16 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -3123,6 +3574,7 @@
                     "name",
                     "description",
                     "status",
+                    "declineReason",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -3252,6 +3704,16 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -3311,6 +3773,7 @@
                     "name",
                     "description",
                     "status",
+                    "declineReason",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -3340,10 +3803,16 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
                   }
                 },
                 "required": [
-                  "id"
+                  "id",
+                  "reason"
                 ]
               }
             }
@@ -3386,6 +3855,16 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -3445,6 +3924,7 @@
                     "name",
                     "description",
                     "status",
+                    "declineReason",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -3471,6 +3951,11 @@
                 "type": "object",
                 "properties": {
                   "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "statusId": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
@@ -3723,7 +4208,7 @@
                 "properties": {
                   "cursor": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 4000
                   },
                   "limit": {
                     "type": "integer",
@@ -3812,6 +4297,23 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "sort": {
+                    "enum": [
+                      "status",
+                      "name",
+                      "priority",
+                      "targetDate",
+                      "progress",
+                      "createdAt"
+                    ],
+                    "type": "string"
+                  },
+                  "descending": {
+                    "type": "boolean"
+                  },
+                  "groupByStatus": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -4015,6 +4517,70 @@
                     "items",
                     "nextCursor"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/summaries": {
+      "post": {
+        "operationId": "projects.summaries",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "totalScope": {
+                        "type": "number"
+                      },
+                      "totalStartedScope": {
+                        "type": "number"
+                      },
+                      "totalCompletedScope": {
+                        "type": "number"
+                      },
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "totalScope",
+                      "totalStartedScope",
+                      "totalCompletedScope",
+                      "id"
+                    ]
+                  }
                 }
               }
             }
@@ -5361,7 +5927,7 @@
                 "properties": {
                   "cursor": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 4000
                   },
                   "limit": {
                     "type": "integer",
@@ -5976,7 +6542,7 @@
                 "properties": {
                   "cursor": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 4000
                   },
                   "limit": {
                     "type": "integer",
@@ -8729,7 +9295,7 @@
                 "properties": {
                   "cursor": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 4000
                   },
                   "limit": {
                     "type": "integer",

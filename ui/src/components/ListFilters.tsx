@@ -1,5 +1,6 @@
 import { IconSearch } from '@tabler/icons-react';
 import { InputGroup, Select } from 'erxes-ui';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { STATUS_TYPE_LABELS, STATUS_TYPE_ORDER } from '../lib/types.ts';
 
@@ -9,11 +10,14 @@ export const SearchField = ({
   wide,
   value,
   onChange,
+  inputRef,
 }: {
   label: string;
   wide: boolean;
   value: string;
   onChange: (search: string) => void;
+  /** For a shortcut that focuses the search. */
+  inputRef?: Ref<HTMLInputElement>;
 }) => (
   <label className={wide ? 'relative w-48 min-w-0 flex-none' : 'relative min-w-0 flex-1'}>
     <span className="sr-only">{label}</span>
@@ -22,6 +26,7 @@ export const SearchField = ({
         <IconSearch className="size-4" aria-hidden />
       </InputGroup.Addon>
       <InputGroup.Input
+        ref={inputRef}
         type="search"
         placeholder={label}
         value={value}

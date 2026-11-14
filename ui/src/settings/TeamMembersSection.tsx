@@ -1,14 +1,14 @@
 import { IconUserMinus } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, useConfirm } from 'erxes-ui';
+import { Button, toast, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
-import { MemberPicker } from '../components/MemberPicker.tsx';
 import { useMe } from '../lib/me.ts';
 import { memberName, useMembers } from '../lib/members.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Team } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
+import { AddMembers } from './AddMembers.tsx';
 
 /** Who is in the team. Only members are assigned its tasks and see it in their sidebar. */
 export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[] } }) => {
@@ -17,8 +17,13 @@ export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[
   const { confirm } = useConfirm();
   const members = useMembers(team.memberIds);
   const keys = [orpc.teams.key()];
-  const add = useMutation(orpc.teams.addMembers.mutationOptions(useMutationHandlers(keys)));
-  const remove = useMutation(orpc.teams.removeMember.mutationOptions(useMutationHandlers(keys)));
+
+  const remove = useMutation(
+    orpc.teams.removeMember.mutationOptions(
+      useMutationHandlers(keys, () => toast({ title: t('member-removed', 'Member removed') })),
+    ),
+  );
+
   const canManage = me.can('team.members');
 
   return (
@@ -27,20 +32,7 @@ export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[
         <h2 id="team-members" className="text-sm font-semibold">
           {t('members-count', '{{count}} members', { count: team.memberIds.length })}
         </h2>
-        {canManage && (
-          <MemberPicker
-            variant="outline"
-            className="w-56"
-            label={t('add-member', 'Add member')}
-            none={t('add-member', 'Add member')}
-            value={null}
-            onChange={(memberId) =>
-              memberId &&
-              !team.memberIds.includes(memberId) &&
-              add.mutate({ id: team.id, memberIds: [memberId] })
-            }
-          />
-        )}
+        {canManage && <AddMembers teamId={team.id} memberIds={team.memberIds} />}
       </div>
       <ul className="divide-y rounded-lg border">
         {team.memberIds.map((id) => {

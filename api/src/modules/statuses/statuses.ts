@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, max } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, max, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -115,6 +115,45 @@ const update = writes(PERMISSIONS.statusManage)
     return status ?? before;
   });
 
+/** `ids`, every status of one type in the team, in their new order. */
+const reorder = writes(PERMISSIONS.statusManage)
+  .input(z.object({ teamId: Id, type: StatusType, ids: z.array(Id).min(1).max(100) }))
+  .output(z.array(Status))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const ofType = and(eq(statuses.teamId, input.teamId), eq(statuses.type, input.type));
+
+    // Locked, so no status leaves the type or goes away before the update.
+    const current = await tx.select({ id: statuses.id }).from(statuses).where(ofType).for('update');
+    const known = new Set(current.map((row) => row.id));
+
+    // Each status exactly once: no duplicates, none missing, none from elsewhere.
+    const exact =
+      input.ids.length === known.size &&
+      new Set(input.ids).size === input.ids.length &&
+      input.ids.every((id) => known.has(id));
+
+    if (!exact) throw conflict('The statuses changed: reload and try again');
+
+    const order = sql.join(
+      input.ids.map((id, index) => sql`when ${id} then ${index}::int`),
+      sql` `,
+    );
+
+    const rows = await tx
+      .update(statuses)
+      .set({ order: sql`case ${statuses.id} ${order} end` })
+      .where(and(ofType, inArray(statuses.id, input.ids)))
+      .returning(columns);
+
+    if (rows.length !== input.ids.length) {
+      throw conflict('The statuses changed: reload and try again');
+    }
+
+    await liveSignal(tx, member.orgId, `statuses.${input.teamId}`);
+
+    return rows.toSorted((a, b) => a.order - b.order);
+  });
+
 /** Only a status no task uses. */
 const remove = writes(PERMISSIONS.statusManage)
   .input(z.object({ id: Id }))
@@ -136,4 +175,4 @@ const remove = writes(PERMISSIONS.statusManage)
     return { id: input.id };
   });
 
-export const statusProcedures = { list, create, update, remove };
+export const statusProcedures = { list, create, update, reorder, remove };

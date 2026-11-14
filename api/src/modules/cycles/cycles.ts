@@ -150,6 +150,15 @@ const update = writes(PERMISSIONS.cycleManage)
 
     if (range.startDate > range.endDate) throw refused('The cycle must start before it ends');
 
+    // A started cycle keeps its past start; one still to come can't move into the past.
+    if (fields.startDate && !before.isActive) {
+      const { timezone } = await settingsOf(tx);
+
+      if (dayIn(fields.startDate, timezone) < dayIn(new Date(), timezone)) {
+        throw refused("A cycle that hasn't started can't start in the past");
+      }
+    }
+
     await checkOverlap(tx, before.teamId, range, id);
     const [cycle] = await tx.update(cycles).set(fields).where(eq(cycles.id, id)).returning(columns);
 

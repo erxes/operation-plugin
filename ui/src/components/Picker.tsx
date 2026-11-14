@@ -18,6 +18,8 @@ type Common = {
   className?: string;
   /** Show only the option's icon; its label stays for screen readers. */
   iconOnly?: boolean;
+  /** What an empty list says, when it can say why. */
+  empty?: string;
 };
 
 const Trigger = ({
@@ -45,7 +47,8 @@ const List = ({
   selected,
   onSelect,
   none,
-}: Pick<Common, 'options' | 'onSearch' | 'loading'> & {
+  empty,
+}: Pick<Common, 'options' | 'onSearch' | 'loading' | 'empty'> & {
   selected: (value: string) => boolean;
   onSelect: (value: string) => void;
   none?: string;
@@ -56,7 +59,13 @@ const List = ({
     <Command shouldFilter={!onSearch}>
       <Command.Input placeholder={t('search', 'Search')} onValueChange={onSearch} focusOnMount />
       <Command.List>
-        <Combobox.Empty loading={loading}>{t('no-matches', 'No matches')}</Combobox.Empty>
+        {empty && !loading ? (
+          <Command.Empty>
+            <p className="p-8 text-center text-muted-foreground">{empty}</p>
+          </Command.Empty>
+        ) : (
+          <Combobox.Empty loading={loading} />
+        )}
         {none && (
           <Command.Item value="__none" onSelect={() => onSelect('')}>
             <span className="text-muted-foreground">{none}</span>

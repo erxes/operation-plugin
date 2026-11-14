@@ -52,6 +52,67 @@ describe('cycles', () => {
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
+  it('edits an upcoming cycle like a new one: no past start, no overlap', async () => {
+    const { lead, team } = await setup();
+    const soon = new Date(Date.now() + 2 * DAY);
+    const later = new Date(soon.getTime() + 10 * DAY);
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: soon, endDate: new Date(soon.getTime() + 7 * DAY) },
+      as(lead),
+    );
+
+    await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: later, endDate: new Date(later.getTime() + 7 * DAY) },
+      as(lead),
+    );
+
+    const renamed = await call(router.cycles.update, { id: cycle.id, name: 'Polish' }, as(lead));
+
+    expect(renamed.name).toBe('Polish');
+    await expect(
+      call(
+        router.cycles.update,
+        { id: cycle.id, startDate: new Date(Date.now() - 2 * DAY) },
+        as(lead),
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(
+      call(
+        router.cycles.update,
+        { id: cycle.id, endDate: new Date(later.getTime() + DAY) },
+        as(lead),
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('lets an active cycle keep its past start while its end moves', async () => {
+    const { lead, team } = await setup();
+    const today = new Date();
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: today, endDate: new Date(today.getTime() + 7 * DAY) },
+      as(lead),
+    );
+
+    expect(cycle.isActive).toBe(true);
+
+    const moved = await call(
+      router.cycles.update,
+      {
+        id: cycle.id,
+        startDate: new Date(today.getTime() - DAY),
+        endDate: new Date(today.getTime() + 9 * DAY),
+      },
+      as(lead),
+    );
+
+    expect(moved.endDate.getTime()).toBe(today.getTime() + 9 * DAY);
+  });
+
   it('starts a cycle beginning today at once', async () => {
     const { lead, team } = await setup();
 

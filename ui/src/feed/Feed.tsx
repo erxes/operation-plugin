@@ -13,6 +13,7 @@ import { orpc } from '../orpc.ts';
 import { useTeamsById } from '../tasks/useTasks.ts';
 import { ActivityLine } from './ActivityLine.tsx';
 import { NoteComposer } from './NoteComposer.tsx';
+import { useActivityRecords } from './useActivityRecords.ts';
 
 const NoteCard = ({
   note,
@@ -106,6 +107,7 @@ const useFeedEntries = (contentId: string, teamId: string | undefined) => {
   ]);
 
   const lookups = {
+    ...useActivityRecords(history),
     members,
     statuses: new Map((statuses.data ?? []).map((status) => [status.id, status])),
     teams,

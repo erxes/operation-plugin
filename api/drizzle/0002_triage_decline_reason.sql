@@ -1,0 +1,1 @@
+ALTER TABLE "operation_triages" ADD COLUMN "decline_reason" text;

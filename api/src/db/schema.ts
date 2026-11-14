@@ -233,6 +233,8 @@ export const triages = table(
     description: text(),
     /** STATUS_TYPES.triage while waiting, STATUS_TYPES.cancelled once declined. */
     status: integer().notNull().default(STATUS_TYPES.triage),
+    /** Why it was declined, shown on the declined request. */
+    declineReason: text(),
     priority: priority(),
     tagIds: text().array().notNull().default([]),
     customerId: text(),

@@ -22,6 +22,7 @@ import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
+import { useWide } from '../lib/useWide.ts';
 import type { Project, ProjectChanges } from '../lib/types.ts';
 import { useDebounced } from '../lib/useDebounced.ts';
 import { orpc } from '../orpc.ts';
@@ -74,25 +75,35 @@ const ProjectMenu = ({ project }: { project: Project }) => {
 const ProjectHeader = ({ project, tab }: { project: Project; tab: 'overview' | 'tasks' }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
+  const wide = useWide();
 
   return (
     <PageHeader>
-      <PageHeader.Start>
-        <Breadcrumb>
-          <Breadcrumb.List>
+      {/* min-w-0 down to the name lets a long one truncate instead of pushing the menu out. */}
+      <PageHeader.Start className="min-w-0 flex-1">
+        <Breadcrumb className="min-w-0">
+          <Breadcrumb.List className="min-w-0 flex-nowrap">
             <Breadcrumb.Item>
-              <Link to={paths.projects} className={buttonVariants({ variant: 'ghost' })}>
+              {/* An icon on a phone, so the name and the tabs fit. */}
+              <Link
+                to={paths.projects}
+                aria-label={wide ? undefined : t('projects', 'Projects')}
+                className={buttonVariants({ variant: 'ghost', size: wide ? 'default' : 'icon' })}
+              >
                 <IconBriefcase />
-                {t('projects', 'Projects')}
+                {wide && t('projects', 'Projects')}
               </Link>
             </Breadcrumb.Item>
             <Breadcrumb.Separator />
-            <Breadcrumb.Page className="max-w-64">
-              <span className="truncate">{project.name}</span>
+            <Breadcrumb.Page className="min-w-0 max-w-64">
+              <span className="block truncate">{project.name}</span>
             </Breadcrumb.Page>
           </Breadcrumb.List>
         </Breadcrumb>
-        <nav aria-label={t('project-sections', 'Project sections')} className="ml-2 flex gap-1">
+        <nav
+          aria-label={t('project-sections', 'Project sections')}
+          className="ml-2 flex shrink-0 gap-1"
+        >
           {(['overview', 'tasks'] as const).map((section) => (
             <Link
               key={section}

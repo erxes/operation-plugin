@@ -20,7 +20,7 @@ import {
   pageOf,
   Priority,
 } from '#/modules/shared.ts';
-import { firstStatusOf } from '#/modules/statuses/statuses.ts';
+import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
 import { createTask } from '#/modules/tasks/service.ts';
 import { getTeam, teamMemberIds } from '#/modules/teams/teams.ts';
@@ -157,32 +157,61 @@ const update = writes(PERMISSIONS.triageUpdate)
     return found(triage, 'triage request');
   });
 
+/** Kept with its reason; "Show declined" lists it. */
 const decline = writes(PERMISSIONS.triageUpdate)
-  .input(z.object({ id: Id }))
+  .input(z.object({ id: Id, reason: z.string().trim().min(1).max(2000) }))
   .output(Triage)
   .handler(async ({ input, context: { tx, member } }) => {
     await getTriage(tx, input.id);
 
+    // Only a request not declined yet changes, so of two declines at once the
+    // second is refused and the first reason stays.
     const [triage] = await tx
       .update(triages)
-      .set({ status: STATUS_TYPES.cancelled })
-      .where(eq(triages.id, input.id))
+      .set({ status: STATUS_TYPES.cancelled, declineReason: input.reason })
+      .where(and(eq(triages.id, input.id), ne(triages.status, STATUS_TYPES.cancelled)))
       .returning(columns);
+
+    if (!triage) throw refused('The request is declined already');
 
     await liveSignal(tx, member.orgId, 'triages');
 
-    return found(triage, 'triage request');
+    return triage;
   });
 
+/** `statusId`, one of the team's statuses, or the team's first of `statusType`. */
+const startStatus = async (
+  tx: Tx,
+  teamId: string,
+  input: { statusId?: string; statusType?: number },
+) => {
+  if (input.statusId) {
+    const status = await getStatus(tx, input.statusId);
+
+    if (status.teamId !== teamId) throw refused("The status isn't one of the team's");
+
+    return status;
+  }
+
+  if (!input.statusType) return undefined;
+
+  const status = await firstStatusOf(tx, teamId, input.statusType);
+
+  if (!status) throw refused('The team has no status of that type');
+
+  return status;
+};
+
 /**
- * The request becomes a task with the same id, number aside, in the team's
- * first status of `statusType` (its backlog by default). `reason` is kept as
- * the task's first note.
+ * The request becomes a task with the same id, number aside, in `statusId`
+ * or the team's first status of `statusType` (its backlog by default).
+ * `reason` is kept as the task's first note.
  */
 const accept = writes(PERMISSIONS.triageConvert)
   .input(
     z.object({
       id: Id,
+      statusId: Id.optional(),
       statusType: z.number().int().min(1).max(5).optional(),
       reason: z.string().trim().max(200_000).optional(),
     }),
@@ -190,12 +219,7 @@ const accept = writes(PERMISSIONS.triageConvert)
   .output(Task)
   .handler(async ({ input, context: { tx, member } }) => {
     const triage = await getTriage(tx, input.id);
-
-    const status = input.statusType
-      ? await firstStatusOf(tx, triage.teamId, input.statusType)
-      : undefined;
-
-    if (input.statusType && !status) throw refused('The team has no status of that type');
+    const status = await startStatus(tx, triage.teamId, input);
 
     await tx.delete(triages).where(eq(triages.id, triage.id));
 

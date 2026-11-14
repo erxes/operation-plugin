@@ -82,15 +82,62 @@ describe('triage', () => {
     });
   });
 
-  it('hides declined requests unless asked', async () => {
+  it('declines with a reason and hides declined requests unless asked', async () => {
     const { lead, team } = await setup();
     const triage = await call(router.triages.create, { teamId: team.id, name: 'Spam' }, as(lead));
 
-    await call(router.triages.decline, { id: triage.id }, as(lead));
+    await expect(
+      call(router.triages.decline, { id: triage.id, reason: ' ' }, as(lead)),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    await call(router.triages.decline, { id: triage.id, reason: 'Not ours' }, as(lead));
+
+    await expect(
+      call(router.triages.decline, { id: triage.id, reason: 'Again' }, as(lead)),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 
     expect((await call(router.triages.list, { teamId: team.id }, as(lead))).items).toEqual([]);
     expect(
       (await call(router.triages.list, { teamId: team.id, includeDeclined: true }, as(lead))).items,
-    ).toHaveLength(1);
+    ).toMatchObject([{ status: STATUS_TYPES.cancelled, declineReason: 'Not ours' }]);
+  });
+
+  it('accepts into a status the team picked, and only the team’s own', async () => {
+    const { lead, team } = await setup();
+    const other = await call(router.teams.create, { name: 'Other' }, as(lead));
+    const triage = await call(router.triages.create, { teamId: team.id, name: 'Crash' }, as(lead));
+
+    const [started] = await call(
+      router.statuses.list,
+      { teamId: team.id, type: STATUS_TYPES.started },
+      as(lead),
+    );
+
+    const [foreign] = await call(router.statuses.list, { teamId: other.id }, as(lead));
+
+    await expect(
+      call(router.triages.accept, { id: triage.id, statusId: foreign?.id }, as(lead)),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    const task = await call(
+      router.triages.accept,
+      { id: triage.id, statusId: started?.id },
+      as(lead),
+    );
+
+    expect(task).toMatchObject({ statusId: started?.id, statusType: STATUS_TYPES.started });
+  });
+
+  it('refuses declining without the permission, and keeps other organisations out', async () => {
+    const { lead, team } = await setup();
+    const triage = await call(router.triages.create, { teamId: team.id, name: 'Spam' }, as(lead));
+    const viewer = memberOf(lead.orgId, 'viewer', []);
+
+    await expect(
+      call(router.triages.decline, { id: triage.id, reason: 'No' }, as(viewer)),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(
+      call(router.triages.decline, { id: triage.id, reason: 'No' }, as(memberOf(newOrg()))),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

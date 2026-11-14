@@ -1,58 +1,95 @@
 import { IconCheck } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { Button, Dialog, Input, Label, Select, Textarea } from 'erxes-ui';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button, Dialog, Input, Label, Textarea, toast } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { PriorityPicker } from '../components/pickers.tsx';
+import { PriorityPicker, StatusPicker } from '../components/pickers.tsx';
 import { paths } from '../layout/paths.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
-import { STATUS_TYPE_LABELS, STATUS_TYPES, type Triage } from '../lib/types.ts';
+import { STATUS_TYPES, type Triage } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 
-/** Where an accepted request starts: backlog, todo or in progress. */
-const StartStatusSelect = ({
-  value,
-  onChange,
+/** The team's first backlog status: where an accepted request starts unless picked. */
+const useStartStatus = (teamId: string) => {
+  const statuses = useQuery(orpc.statuses.list.queryOptions({ input: { teamId } }));
+
+  return (statuses.data ?? [])
+    .filter((status) => status.type === STATUS_TYPES.backlog)
+    .toSorted((a, b) => a.order - b.order)[0]?.id;
+};
+
+/** A toast saying the request is a task now, with a button that opens it. */
+const acceptedToast = (title: string, openLabel: string, open: () => void) =>
+  toast({
+    variant: 'success',
+    title,
+    action: (
+      <Button size="sm" variant="outline" onClick={open}>
+        {openLabel}
+      </Button>
+    ),
+  });
+
+/** Where the task starts and an optional first note. */
+const AcceptFields = ({
+  teamId,
+  statusId,
+  onStatusChange,
+  reason,
+  onReasonChange,
 }: {
-  value: number;
-  onChange: (statusType: number) => void;
+  teamId: string;
+  statusId: string | undefined;
+  onStatusChange: (id: string) => void;
+  reason: string;
+  onReasonChange: (reason: string) => void;
 }) => {
   const { t } = useTranslation('operation');
 
   return (
-    <Select value={String(value)} onValueChange={(next) => onChange(Number(next))}>
-      <Select.Trigger id="accept-status" className="h-8">
-        <Select.Value />
-      </Select.Trigger>
-      <Select.Content>
-        {[STATUS_TYPES.backlog, STATUS_TYPES.unstarted, STATUS_TYPES.started].map((type) => {
-          const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
-
-          return (
-            <Select.Item key={type} value={String(type)}>
-              {t(key, english)}
-            </Select.Item>
-          );
-        })}
-      </Select.Content>
-    </Select>
+    <>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">{t('starts-in', 'Starts in')}</span>
+        <StatusPicker
+          variant="outline"
+          teamId={teamId}
+          value={statusId ?? ''}
+          placeholder={t('status', 'Status')}
+          onChange={onStatusChange}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="accept-reason">{t('accept-note', 'Note (optional)')}</Label>
+        <Textarea
+          id="accept-reason"
+          rows={3}
+          value={reason}
+          onChange={(event) => onReasonChange(event.target.value)}
+          placeholder={t('accept-note-hint', 'Why it was accepted, for whoever picks it up')}
+        />
+      </div>
+    </>
   );
 };
 
-/** Turns a request into a task and opens it. */
+/** Turns a request into a task; the toast opens it, `onDone` moves triage on. */
 export const AcceptDialog = ({
   triage,
   open,
   onOpenChange,
+  onDone,
 }: {
-  triage: Triage;
+  triage: Pick<Triage, 'id' | 'teamId'>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onDone: () => void;
 }) => {
   const { t } = useTranslation('operation');
   const navigate = useNavigate();
-  const [statusType, setStatusType] = useState<number>(STATUS_TYPES.backlog);
+  const fallback = useStartStatus(triage.teamId);
+  const [picked, setPicked] = useState<string | null>(null);
+  const statusId = picked ?? fallback;
   const [reason, setReason] = useState('');
 
   const accept = useMutation(
@@ -60,6 +97,24 @@ export const AcceptDialog = ({
       useMutationHandlers([orpc.triages.key(), orpc.tasks.key()]),
     ),
   );
+
+  const submit = () =>
+    accept.mutate(
+      { id: triage.id, statusId, reason: reason.trim() || undefined },
+      {
+        onSuccess: (task) => {
+          onOpenChange(false);
+          setReason('');
+          setPicked(null);
+          onDone();
+          acceptedToast(
+            t('request-accepted', 'Accepted as a task'),
+            t('open-task', 'Open task'),
+            () => void navigate(paths.task(task.id)),
+          );
+        },
+      },
+    );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -69,7 +124,7 @@ export const AcceptDialog = ({
           <Dialog.Description>
             {t(
               'accept-triage-hint',
-              'The request becomes a task of this team, with the same number history.',
+              'The request becomes a task of this team and keeps its history.',
             )}
           </Dialog.Description>
         </Dialog.Header>
@@ -77,36 +132,21 @@ export const AcceptDialog = ({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            accept.mutate(
-              { id: triage.id, statusType, reason: reason.trim() || undefined },
-              {
-                onSuccess: (task) => {
-                  onOpenChange(false);
-                  void navigate(paths.task(task.id));
-                },
-              },
-            );
+            submit();
           }}
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="accept-status">{t('starts-in', 'Starts in')}</Label>
-            <StartStatusSelect value={statusType} onChange={setStatusType} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="accept-reason">{t('accept-note', 'Note (optional)')}</Label>
-            <Textarea
-              id="accept-reason"
-              rows={3}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder={t('accept-note-hint', 'Why it was accepted, for whoever picks it up')}
-            />
-          </div>
+          <AcceptFields
+            teamId={triage.teamId}
+            statusId={statusId}
+            onStatusChange={setPicked}
+            reason={reason}
+            onReasonChange={setReason}
+          />
           <Dialog.Footer>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('cancel', 'Cancel')}
             </Button>
-            <Button type="submit" disabled={accept.isPending}>
+            <Button type="submit" disabled={!statusId || accept.isPending}>
               <IconCheck />
               {t('accept', 'Accept')}
             </Button>
@@ -156,6 +196,7 @@ export const TriageCreateDialog = ({
               { teamId, name: name.trim(), priority },
               {
                 onSuccess: (triage) => {
+                  toast({ title: t('request-sent', 'Request sent to triage') });
                   setName('');
                   setPriority(0);
                   onOpenChange(false);

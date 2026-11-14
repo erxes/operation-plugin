@@ -1,52 +1,57 @@
 import { IconInbox, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, cn, PageContainer, PageHeader, Switch } from 'erxes-ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { EmptyState } from '../components/States.tsx';
+import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import type { Team } from '../lib/types.ts';
 import { useWide } from '../lib/useWide.ts';
 import { orpc } from '../orpc.ts';
-import { TriageDetail } from './TriageDetail.tsx';
-import { TriageCreateDialog } from './TriageDialogs.tsx';
+import { DeclineDialog } from './DeclineDialog.tsx';
+import { DECLINED, TriageDetail, type TriageDialog } from './TriageDetail.tsx';
+import { AcceptDialog, TriageCreateDialog } from './TriageDialogs.tsx';
 import { TriageList, useTriages } from './TriageList.tsx';
+import { useTriageKeys } from './useTriageKeys.ts';
 
-/** The declined toggle and New request. */
-const TriageActions = ({
-  showDeclined,
-  onShowDeclinedChange,
-  onCreate,
+/** The declined toggle. */
+const DeclinedToggle = ({
+  checked,
+  onCheckedChange,
 }: {
-  showDeclined: boolean;
-  onShowDeclinedChange: (show: boolean) => void;
-  onCreate: () => void;
+  checked: boolean;
+  onCheckedChange: (show: boolean) => void;
 }) => {
   const { t } = useTranslation('operation');
-  const me = useMe();
 
   return (
-    <>
-      <div className="flex items-center gap-2">
-        <Switch
-          id="triage-declined"
-          checked={showDeclined}
-          onCheckedChange={onShowDeclinedChange}
-        />
-        {/* Native label: erxes-ui's Label is an uppercase form caption. */}
-        <label htmlFor="triage-declined" className="text-xs text-muted-foreground">
-          {t('show-declined', 'Show declined')}
-        </label>
-      </div>
-      {me.can('triage.create') && (
-        <Button onClick={onCreate}>
-          <IconPlus />
-          {t('new-request', 'New request')}
-        </Button>
-      )}
-    </>
+    <div className="flex items-center gap-2">
+      <Switch id="triage-declined" checked={checked} onCheckedChange={onCheckedChange} />
+      {/* Native label: erxes-ui's Label is an uppercase form caption. */}
+      <label htmlFor="triage-declined" className="text-xs text-muted-foreground">
+        {t('show-declined', 'Show declined')}
+      </label>
+    </div>
+  );
+};
+
+/** New request; an icon on a phone, where the header is narrow. */
+const NewRequest = ({ wide, onClick }: { wide: boolean; onClick: () => void }) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <Button
+      size={wide ? 'default' : 'icon'}
+      aria-label={wide ? undefined : t('new-request', 'New request')}
+      onClick={onClick}
+    >
+      <IconPlus />
+      {wide && t('new-request', 'New request')}
+    </Button>
   );
 };
 
@@ -56,11 +61,13 @@ const TriagePane = ({
   team,
   wide,
   onBack,
+  onDialog,
 }: {
   selected: string | null;
   team: Team | undefined;
   wide: boolean;
   onBack: () => void;
+  onDialog: (dialog: TriageDialog) => void;
 }) => {
   const { t } = useTranslation('operation');
 
@@ -73,7 +80,7 @@ const TriagePane = ({
               {t('back-to-triage', 'Back to triage')}
             </Button>
           )}
-          <TriageDetail key={selected} id={selected} team={team} />
+          <TriageDetail key={selected} id={selected} team={team} onDialog={onDialog} />
         </>
       ) : (
         <EmptyState
@@ -86,41 +93,155 @@ const TriagePane = ({
   );
 };
 
+/** Accept and Decline for the picked request, from its buttons or the a and d keys. */
+const useTriageDialogs = (
+  ids: string[],
+  selected: string | null,
+  select: (id: string | null) => void,
+) => {
+  const me = useMe();
+  const [dialog, setDialog] = useState<TriageDialog>(null);
+
+  const picked = useQuery({
+    ...orpc.triages.get.queryOptions({ input: { id: selected ?? '' } }),
+    enabled: Boolean(selected),
+  });
+
+  const open = (next: TriageDialog) => {
+    if (next === 'accept' && !me.can('triage.convert')) return;
+
+    if (next === 'decline' && (!me.can('triage.update') || picked.data?.status === DECLINED)) {
+      return;
+    }
+
+    setDialog(next);
+  };
+
+  // The next request, or the one before when the last was handled.
+  const advance = () => {
+    const index = selected ? ids.indexOf(selected) : -1;
+
+    select(ids[index + 1] ?? ids[index - 1] ?? null);
+  };
+
+  return { dialog, setDialog, open, advance, triage: picked.data };
+};
+
+/** Side by side with the request when wide; on a phone, the list or the picked request. */
+const ListColumn = ({
+  wide,
+  hidden,
+  children,
+}: {
+  wide: boolean;
+  hidden: boolean;
+  children: ReactNode;
+}) => (
+  <div
+    className={cn(
+      'min-h-0 flex-col overflow-y-auto border-r',
+      wide ? 'flex w-80 shrink-0' : hidden ? 'hidden' : 'flex w-full',
+    )}
+  >
+    {children}
+  </div>
+);
+
+/** The page title and its actions. */
+const TriageHeader = ({
+  teamId,
+  teamName,
+  actions,
+}: {
+  teamId: string;
+  teamName: string | undefined;
+  actions: ReactNode;
+}) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <PageHeader>
+      <PageHeader.Start>
+        <PageTitle
+          items={[
+            {
+              label: teamName
+                ? t('team-triage', '{{team}} triage', { team: teamName })
+                : t('triage', 'Triage'),
+              to: paths.teamTriage(teamId),
+              icon: IconInbox,
+            },
+          ]}
+        />
+      </PageHeader.Start>
+      <PageHeader.End>{actions}</PageHeader.End>
+    </PageHeader>
+  );
+};
+
+/** Accept and Decline for the picked request, once it has loaded. */
+const PickedDialogs = ({ dialogs }: { dialogs: ReturnType<typeof useTriageDialogs> }) =>
+  dialogs.triage ? (
+    <>
+      <AcceptDialog
+        triage={dialogs.triage}
+        open={dialogs.dialog === 'accept'}
+        onOpenChange={(open) => dialogs.setDialog(open ? 'accept' : null)}
+        onDone={dialogs.advance}
+      />
+      <DeclineDialog
+        triage={dialogs.triage}
+        open={dialogs.dialog === 'decline'}
+        onOpenChange={(open) => dialogs.setDialog(open ? 'decline' : null)}
+        onDone={dialogs.advance}
+      />
+    </>
+  ) : null;
+
 /** A team's incoming requests: pick one to read, accept or decline it. */
 export const TriagePage = () => {
   const { t } = useTranslation('operation');
   const { teamId = '' } = useParams();
+  const me = useMe();
   const [params, setParams] = useSearchParams();
   const [showDeclined, setShowDeclined] = useState(false);
   const [creating, setCreating] = useState(false);
   const selected = params.get('triage');
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: teamId } }));
   const triages = useTriages(teamId, showDeclined);
+  const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
   const wide = useWide();
   const select = (id: string | null) => setParams(id ? { triage: id } : {});
+  const dialogs = useTriageDialogs(ids, selected, select);
+  const off = team.data && !team.data.triageEnabled;
 
   useLive(['triages'], [orpc.triages.key()]);
+  useTriageKeys({
+    ids,
+    selected,
+    enabled: !off && !creating && !dialogs.dialog,
+    onSelect: select,
+    onAccept: () => dialogs.open('accept'),
+    onDecline: () => dialogs.open('decline'),
+  });
+
+  const newRequest = me.can('triage.create') && !off && (
+    <NewRequest wide={wide} onClick={() => setCreating(true)} />
+  );
 
   return (
     <PageContainer>
-      <PageHeader>
-        <PageHeader.Start>
-          <IconInbox />
-          <h1 className="truncate text-sm font-semibold">
-            {team.data
-              ? t('team-triage', '{{team}} triage', { team: team.data.name })
-              : t('triage', 'Triage')}
-          </h1>
-        </PageHeader.Start>
-        <PageHeader.End>
-          <TriageActions
-            showDeclined={showDeclined}
-            onShowDeclinedChange={setShowDeclined}
-            onCreate={() => setCreating(true)}
-          />
-        </PageHeader.End>
-      </PageHeader>
-      {team.data && !team.data.triageEnabled ? (
+      <TriageHeader
+        teamId={teamId}
+        teamName={team.data?.name}
+        actions={
+          <>
+            <DeclinedToggle checked={showDeclined} onCheckedChange={setShowDeclined} />
+            {newRequest}
+          </>
+        }
+      />
+      {off ? (
         <EmptyState
           icon={<IconInbox />}
           title={t('triage-off', 'Triage is off for this team')}
@@ -128,23 +249,27 @@ export const TriagePage = () => {
         />
       ) : (
         <div className="flex min-h-0 flex-1">
-          {/* Side by side when wide; on a phone, the list or the picked request. */}
-          <div
-            className={cn(
-              'min-h-0 flex-col overflow-y-auto border-r',
-              wide ? 'flex w-80 shrink-0' : selected ? 'hidden' : 'flex w-full',
-            )}
-          >
-            <TriageList triages={triages} selected={selected} onSelect={select} />
-          </div>
+          <ListColumn wide={wide} hidden={!wide && Boolean(selected)}>
+            <TriageList
+              triages={triages}
+              teamName={team.data?.name ?? ''}
+              selected={selected}
+              showDeclined={showDeclined}
+              wide={wide}
+              action={newRequest}
+              onSelect={select}
+            />
+          </ListColumn>
           <TriagePane
             selected={selected}
             team={team.data}
             wide={wide}
             onBack={() => select(null)}
+            onDialog={dialogs.open}
           />
         </div>
       )}
+      <PickedDialogs dialogs={dialogs} />
       <TriageCreateDialog
         teamId={teamId}
         open={creating}

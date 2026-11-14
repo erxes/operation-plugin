@@ -53,12 +53,15 @@ export const MemberPicker = ({
       onSearch={inTeams ? undefined : setSearch}
       loading={inTeams ? teamMembers.isPending : found.isFetching}
       display={
-        current ? (
+        rest.display ??
+        (current ? (
           <>
             <MemberAvatar member={current} />
-            <span className="truncate">{memberName(current)}</span>
+            <span className={rest.iconOnly ? 'sr-only' : 'truncate'}>{memberName(current)}</span>
           </>
-        ) : undefined
+        ) : rest.iconOnly ? (
+          <MemberAvatar member={undefined} />
+        ) : undefined)
       }
       options={members.map((member) => ({
         value: member.id,

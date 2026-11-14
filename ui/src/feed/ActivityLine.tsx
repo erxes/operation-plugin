@@ -16,13 +16,15 @@ export type Lookups = {
   members: Map<string, Member>;
   statuses: Map<string, Status>;
   teams: Map<string, Team>;
+  projects: Map<string, string>;
+  cycles: Map<string, string>;
 };
 
 const valueOf = (
   t: TFunction,
   module: string,
   value: string | null | undefined,
-  { members, statuses, teams }: Lookups,
+  { members, statuses, teams, projects, cycles }: Lookups,
 ) => {
   if (value === null || value === undefined || value === '') return null;
 
@@ -40,6 +42,10 @@ const valueOf = (
       return memberName(members.get(value)) || null;
     case 'TEAM':
       return teams.get(value)?.name ?? null;
+    case 'PROJECT':
+      return projects.get(value) ?? t('unavailable-project', 'Unavailable project');
+    case 'CYCLE':
+      return cycles.get(value) ?? t('unavailable-cycle', 'Unavailable cycle');
     case 'PRIORITY': {
       const priority = PRIORITIES.find(([number]) => String(number) === value);
 

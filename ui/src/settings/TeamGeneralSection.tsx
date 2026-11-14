@@ -1,6 +1,16 @@
 import { IconTrash } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, IconPicker, Input, Label, Select, Switch, Textarea, useConfirm } from 'erxes-ui';
+import {
+  Button,
+  IconPicker,
+  Input,
+  Label,
+  Select,
+  Switch,
+  Textarea,
+  toast,
+  useConfirm,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -44,8 +54,18 @@ const SwitchRow = ({
   </div>
 );
 
-const useTeamUpdate = () =>
-  useMutation(orpc.teams.update.mutationOptions(useMutationHandlers([orpc.teams.key()])));
+/** Every change on this tab saves at once and says so. */
+const useTeamUpdate = () => {
+  const { t } = useTranslation('operation');
+
+  return useMutation(
+    orpc.teams.update.mutationOptions(
+      useMutationHandlers([orpc.teams.key()], () =>
+        toast({ variant: 'success', title: t('team-saved', 'Team settings saved') }),
+      ),
+    ),
+  );
+};
 
 /** Icon, name and description; the icon saves when picked, the rest on Save. */
 const TeamDetailsForm = ({ team, canEdit }: { team: Team; canEdit: boolean }) => {
@@ -106,7 +126,7 @@ const TeamDetailsForm = ({ team, canEdit }: { team: Team; canEdit: boolean }) =>
             (name.trim() === team.name && description.trim() === team.description)
           }
         >
-          {t('save', 'Save')}
+          {update.isPending ? t('saving', 'Saving…') : t('save', 'Save')}
         </Button>
       )}
     </form>

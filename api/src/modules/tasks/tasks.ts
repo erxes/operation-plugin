@@ -31,6 +31,7 @@ import {
   Removed,
   type SortKey,
 } from '#/modules/shared.ts';
+import { BulkChanges, updateTasks } from './bulk.ts';
 import { getTask } from './queries.ts';
 import { Task } from './schemas.ts';
 import { createTask, NewTask, removeTasks, TaskChanges, updateTask } from './service.ts';
@@ -270,4 +271,14 @@ const removeMany = writes(PERMISSIONS.taskRemove)
     return { ids: await removeTasks(tx, member, input.ids) };
   });
 
-export const taskProcedures = { list, get, create, update, remove, removeMany };
+/** The same changes to several tasks from the list's selection. */
+const updateMany = writes(PERMISSIONS.taskUpdate)
+  .input(z.object({ ids: z.array(Id).min(1).max(200), changes: BulkChanges }))
+  .output(z.array(Task))
+  .handler(({ input: { ids, changes }, context: { tx, member } }) => {
+    if (Object.keys(changes).length === 0) throw refused('Nothing to change');
+
+    return updateTasks(tx, member, ids, changes);
+  });
+
+export const taskProcedures = { list, get, create, update, updateMany, remove, removeMany };

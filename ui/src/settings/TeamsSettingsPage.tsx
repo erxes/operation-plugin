@@ -15,6 +15,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { EmptyState, ErrorState } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
@@ -163,8 +164,9 @@ export const TeamsSettingsPage = () => {
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <IconUsersGroup />
-          <h1 className="text-sm font-semibold">{t('teams', 'Teams')}</h1>
+          <PageTitle
+            items={[{ label: t('teams', 'Teams'), to: paths.settingsTeams, icon: IconUsersGroup }]}
+          />
         </PageHeader.Start>
         <PageHeader.End>{newTeam}</PageHeader.End>
       </PageHeader>

@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { buttonVariants } from 'erxes-ui';
 import { DateField } from '../components/DateField.tsx';
 import { MemberPicker } from '../components/MemberPicker.tsx';
 import { Picker } from '../components/Picker.tsx';
@@ -72,6 +74,35 @@ const TaskPlacementRows = ({ task, team, save }: RowsProps) => {
   );
 };
 
+const TaskContacts = ({ task }: { task: Task }) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <>
+      {task.customerId && (
+        <PropertyRow label={t('customer', 'Customer')}>
+          <Link
+            className={buttonVariants({ variant: 'ghost' })}
+            to={`/contacts/customers/${task.customerId}`}
+          >
+            {t('open-customer', 'Open customer')}
+          </Link>
+        </PropertyRow>
+      )}
+      {task.companyId && (
+        <PropertyRow label={t('company', 'Company')}>
+          <Link
+            className={buttonVariants({ variant: 'ghost' })}
+            to={`/contacts/companies/${task.companyId}`}
+          >
+            {t('open-company', 'Open company')}
+          </Link>
+        </PropertyRow>
+      )}
+    </>
+  );
+};
+
 /** The side panel's pickers; each change saves at once. */
 export const TaskProperties = ({ task, team, save }: RowsProps) => {
   const { t } = useTranslation('operation');
@@ -138,6 +169,7 @@ export const TaskProperties = ({ task, team, save }: RowsProps) => {
           onChange={(tagIds) => save({ tagIds })}
         />
       </PropertyRow>
+      <TaskContacts task={task} />
     </div>
   );
 };

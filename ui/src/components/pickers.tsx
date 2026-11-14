@@ -1,5 +1,6 @@
 import { ColorMark } from './ColorMark.tsx';
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ESTIMATE_POINTS,
@@ -19,6 +20,8 @@ export type Variant = {
   className?: string;
   placeholder?: string;
   iconOnly?: boolean;
+  /** What the closed control shows instead of the value, as in a bulk action bar. */
+  display?: ReactNode;
 };
 
 export const StatusPicker = ({

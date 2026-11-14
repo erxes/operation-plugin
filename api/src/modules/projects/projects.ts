@@ -1,21 +1,10 @@
-import {
-  and,
-  arrayContains,
-  arrayOverlaps,
-  eq,
-  gte,
-  ilike,
-  inArray,
-  notInArray,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { EVENTS, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { ProgressChart } from '#/db/columns.ts';
 import { liveSignal, publishEvent, subjectOf } from '#/db/core-functions.ts';
-import { projects, STATUS_TYPES, tasks, teamMembers, teams } from '#/db/schema.ts';
+import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   recordActivity,
@@ -30,21 +19,9 @@ import {
   progressOf,
 } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
-import {
-  afterCursor,
-  contains,
-  DateInput,
-  decodeCursor,
-  Id,
-  IdList,
-  orderOf,
-  Page,
-  PageInput,
-  pageOf,
-  Priority,
-  Removed,
-} from '#/modules/shared.ts';
+import { DateInput, Id, IdList, Priority, Removed } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
+import { list, summaries } from './list.ts';
 import { Project, projectColumns, ProjectProgress } from './schemas.ts';
 
 export const getProject = async (tx: Tx, id: string) => {
@@ -77,90 +54,6 @@ const checkTeams = async (tx: Tx, teamIds: string[]) => {
 
   if (found.length !== new Set(teamIds).size) throw notFound('team');
 };
-
-const KEYS = [
-  { column: projects.status },
-  { column: projects.createdAt, desc: true, cast: 'timestamptz' as const },
-  { column: projects.id, desc: true },
-];
-
-/**
- * Projects by status (in progress first), newest first. Without `teamIds`,
- * `mine` gives the projects of the member's teams and those they lead or are in.
- */
-const list = reads()
-  .input(
-    PageInput.extend({
-      ids: IdList.optional(),
-      search: z.string().trim().max(200).optional(),
-      status: z.number().int().min(1).max(5).optional(),
-      priority: Priority.optional(),
-      teamIds: IdList.optional(),
-      tagIds: IdList.optional(),
-      leadId: Id.optional(),
-      /** Led by this member or with them in it. */
-      memberId: Id.optional(),
-      customerId: Id.optional(),
-      companyId: Id.optional(),
-      startsFrom: DateInput.optional(),
-      targetFrom: DateInput.optional(),
-      mine: z.boolean().optional(),
-      /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
-      active: z.boolean().optional(),
-      keepId: Id.optional(),
-    }),
-  )
-  .output(Page(Project))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const myTeams = tx
-      .select({ teamId: teamMembers.teamId })
-      .from(teamMembers)
-      .where(eq(teamMembers.memberId, member.userId));
-
-    const active = notInArray(projects.status, [STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
-
-    const rows = await tx
-      .select(projectColumns)
-      .from(projects)
-      .where(
-        and(
-          input.ids ? inArray(projects.id, input.ids) : undefined,
-          input.search ? ilike(projects.name, contains(input.search)) : undefined,
-          input.status ? eq(projects.status, input.status) : undefined,
-          input.priority === undefined ? undefined : eq(projects.priority, input.priority),
-          input.teamIds?.length ? arrayOverlaps(projects.teamIds, input.teamIds) : undefined,
-          input.tagIds?.length ? arrayOverlaps(projects.tagIds, input.tagIds) : undefined,
-          input.leadId ? eq(projects.leadId, input.leadId) : undefined,
-          input.memberId
-            ? or(
-                eq(projects.leadId, input.memberId),
-                arrayContains(projects.memberIds, [input.memberId]),
-              )
-            : undefined,
-          input.customerId ? eq(projects.customerId, input.customerId) : undefined,
-          input.companyId ? eq(projects.companyId, input.companyId) : undefined,
-          input.startsFrom ? gte(projects.startDate, input.startsFrom) : undefined,
-          input.targetFrom ? gte(projects.targetDate, input.targetFrom) : undefined,
-          input.mine && !input.teamIds?.length
-            ? or(
-                sql`${projects.teamIds} && array(${myTeams})`,
-                eq(projects.leadId, member.userId),
-                arrayContains(projects.memberIds, [member.userId]),
-              )
-            : undefined,
-          input.active
-            ? input.keepId
-              ? or(active, eq(projects.id, input.keepId))
-              : active
-            : undefined,
-          afterCursor(KEYS, decodeCursor(input.cursor)),
-        ),
-      )
-      .orderBy(...orderOf(KEYS))
-      .limit(input.limit + 1);
-
-    return pageOf(rows, input.limit, (row) => [row.status, row.createdAt.toISOString(), row.id]);
-  });
 
 const get = reads()
   .input(z.object({ id: Id }))
@@ -348,6 +241,7 @@ const chart = reads()
 
 export const projectProcedures = {
   list,
+  summaries,
   get,
   convertedFrom,
   create,

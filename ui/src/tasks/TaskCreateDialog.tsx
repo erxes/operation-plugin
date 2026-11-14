@@ -1,35 +1,75 @@
-import { Button, Dialog, Editor } from 'erxes-ui';
+import { Button, Checkbox, Dialog, Editor } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { DraftOptions } from './TaskDraftFields.tsx';
+import { DraftAvailability } from './DraftAvailability.tsx';
+import type { DraftContext } from './useDraftState.ts';
 import { useTaskDraft } from './useTaskDraft.ts';
 
-/**
- * A new task. `teamId`, `projectId` and `cycleId` come from the page it was
- * opened on; a team's template fills in its defaults.
- */
-export const TaskCreateDialog = ({
+const CreateFooter = ({ form }: { form: ReturnType<typeof useTaskDraft> }) => {
+  const { t } = useTranslation('operation');
+  const { draft } = form;
+
+  return (
+    <Dialog.Footer>
+      <label className="flex flex-1 items-center gap-2 text-sm">
+        <Checkbox
+          checked={form.createMore}
+          onCheckedChange={(checked) => form.setCreateMore(checked)}
+        />
+        {t('create-more', 'Create more')}
+      </label>
+      <Button type="button" variant="ghost" onClick={form.close}>
+        {t('cancel', 'Cancel')}
+      </Button>
+      <Button
+        type="submit"
+        disabled={!form.canCreate || !form.current || !draft.name.trim() || form.pending}
+      >
+        {t('create-task', 'Create task')}
+      </Button>
+    </Dialog.Footer>
+  );
+};
+
+type TaskCreateProps = DraftContext & { open: boolean; onOpenChange: (open: boolean) => void };
+
+const cssVariables: Record<`--${string}`, string> = { '--available-height': '90dvh' };
+
+export const TaskCreateDialog = (props: TaskCreateProps) => (
+  <TaskCreateForm
+    key={[props.teamId, props.projectId, props.cycleId, props.defaultStatusId].join(':')}
+    {...props}
+  />
+);
+
+const TaskCreateForm = ({
   open,
   onOpenChange,
   teamId,
   projectId,
   projectTeamIds,
   cycleId,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  teamId?: string;
-  projectId?: string;
-  /** In a project: only its teams can take the task. */
-  projectTeamIds?: string[];
-  cycleId?: string;
-}) => {
+  defaultStatusId,
+}: TaskCreateProps) => {
   const { t } = useTranslation('operation');
-  const form = useTaskDraft({ teamId, projectId, projectTeamIds, cycleId, onOpenChange });
+
+  const form = useTaskDraft({
+    teamId,
+    projectId,
+    projectTeamIds,
+    cycleId,
+    defaultStatusId,
+    onOpenChange,
+  });
+
   const { draft, set } = form;
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : form.close())}>
-      <Dialog.Content className="max-w-2xl">
+      <Dialog.Content
+        className="max-h-(--available-height) max-w-2xl overflow-y-auto"
+        style={cssVariables}
+      >
         <Dialog.Header>
           <Dialog.Title>{t('new-task', 'New task')}</Dialog.Title>
           <Dialog.Description className="sr-only">
@@ -37,7 +77,14 @@ export const TaskCreateDialog = ({
           </Dialog.Description>
         </Dialog.Header>
         <form
+          aria-label={t('new-task', 'New task')}
           className="flex flex-col gap-4"
+          onKeyDownCapture={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+              event.preventDefault();
+              form.submit();
+            }
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             form.submit();
@@ -62,19 +109,8 @@ export const TaskCreateDialog = ({
             />
           </div>
           <DraftOptions form={form} teamId={teamId} projectId={projectId} />
-          {!form.choices.length && !form.teamsPending && (
-            <p className="text-sm text-muted-foreground">
-              {t('join-team-first', 'Join a team in Operation settings to create tasks.')}
-            </p>
-          )}
-          <Dialog.Footer>
-            <Button type="button" variant="ghost" onClick={form.close}>
-              {t('cancel', 'Cancel')}
-            </Button>
-            <Button type="submit" disabled={!form.current || !draft.name.trim() || form.pending}>
-              {t('create-task', 'Create task')}
-            </Button>
-          </Dialog.Footer>
+          <DraftAvailability form={form} />
+          <CreateFooter form={form} />
         </form>
       </Dialog.Content>
     </Dialog>

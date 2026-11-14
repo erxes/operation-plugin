@@ -47,7 +47,8 @@ export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');
 export const contains = (text: string) => `%${escapeLike(text)}%`;
 
 export const PageInput = z.object({
-  cursor: z.string().max(500).optional(),
+  // A name sort's cursor carries the name (500 characters, multibyte, as base64 JSON).
+  cursor: z.string().max(4000).optional(),
   limit: z.number().int().min(1).max(100).default(50),
 });
 
