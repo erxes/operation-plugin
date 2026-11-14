@@ -23,7 +23,7 @@ export const settingsOf = async (tx: Tx) => {
 };
 
 /** Who is signed in and what they may change: the UI hides what they can't do. */
-const me = reads()
+const me = reads(PERMISSIONS.teamView)
   .output(
     z.object({ userId: z.string(), permissions: z.array(z.string()), canChange: z.boolean() }),
   )
@@ -33,7 +33,7 @@ const me = reads()
     canChange: member.canChange(),
   }));
 
-const get = reads()
+const get = reads(PERMISSIONS.teamView)
   .output(Settings)
   .handler(({ context: { tx } }) => settingsOf(tx));
 

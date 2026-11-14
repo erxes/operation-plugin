@@ -46,7 +46,7 @@ const KEYS = [
 ];
 
 /** A project's milestones, newest first. */
-const list = reads()
+const list = reads(PERMISSIONS.milestoneView)
   .input(PageInput.extend({ projectId: Id, search: z.string().trim().max(200).optional() }))
   .output(Page(Milestone))
   .handler(async ({ input, context: { tx } }) => {
@@ -66,7 +66,7 @@ const list = reads()
     return pageOf(rows, input.limit, (row) => [row.createdAt.toISOString(), row.id]);
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.milestoneView)
   .input(z.object({ id: Id }))
   .output(Milestone)
   .handler(({ input, context: { tx } }) => getMilestone(tx, input.id));
@@ -138,7 +138,7 @@ const remove = writes(PERMISSIONS.milestoneManage)
 const scope = sql`coalesce(nullif(${tasks.estimatePoint}, 0), 1)`;
 
 /** Each milestone of a project with its scope, started and completed. */
-const progress = reads()
+const progress = reads(PERMISSIONS.milestoneView)
   .input(z.object({ projectId: Id }))
   .output(
     z.array(Progress.extend(Milestone.pick({ id: true, name: true, targetDate: true }).shape)),

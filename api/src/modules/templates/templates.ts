@@ -25,7 +25,7 @@ const getTemplate = async (tx: Tx, id: string) => {
   return template;
 };
 
-const list = reads()
+const list = reads(PERMISSIONS.taskView)
   .input(z.object({ teamId: Id }))
   .output(z.array(Template))
   .handler(({ input, context: { tx } }) =>
@@ -36,7 +36,7 @@ const list = reads()
       .orderBy(desc(templates.createdAt)),
   );
 
-const get = reads()
+const get = reads(PERMISSIONS.taskView)
   .input(z.object({ id: Id }))
   .output(Template)
   .handler(({ input, context: { tx } }) => getTemplate(tx, input.id));

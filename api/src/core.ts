@@ -15,11 +15,16 @@ export const core = createCoreClient({
   clientSecret: config.pluginSecret,
 });
 
-/**
- * The changes members can be granted in core's roles. Reading needs no grant:
- * the old plugin let every member read (`always: true`), and so does this one.
- */
+/** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
+  teamView: 'operation.team.view',
+  statusView: 'operation.status.view',
+  taskView: 'operation.task.view',
+  triageView: 'operation.triage.view',
+  projectView: 'operation.project.view',
+  milestoneView: 'operation.milestone.view',
+  cycleView: 'operation.cycle.view',
+  noteView: 'operation.note.view',
   teamCreate: 'operation.team.create',
   teamUpdate: 'operation.team.update',
   teamRemove: 'operation.team.remove',
@@ -73,6 +78,14 @@ export const manifest = {
   scopes: ['events:write', 'notifications:write', 'live:write', 'customers:read'],
   subscriptions: [...CONTACT_EVENTS],
   permissions: [
+    { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },
+    { action: PERMISSIONS.statusView, label: 'View team statuses', group },
+    { action: PERMISSIONS.taskView, label: 'View tasks, their history, templates and tags', group },
+    { action: PERMISSIONS.triageView, label: 'View triage requests', group },
+    { action: PERMISSIONS.projectView, label: 'View projects', group },
+    { action: PERMISSIONS.milestoneView, label: 'View milestones', group },
+    { action: PERMISSIONS.cycleView, label: 'View cycles', group },
+    { action: PERMISSIONS.noteView, label: 'View notes', group },
     { action: PERMISSIONS.teamCreate, label: 'Create teams', group },
     { action: PERMISSIONS.teamUpdate, label: 'Change team settings', group },
     { action: PERMISSIONS.teamRemove, label: 'Delete teams', group },

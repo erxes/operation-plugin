@@ -52,7 +52,7 @@ const KEYS = [
 ];
 
 /** Newest first; declined requests only with `includeDeclined`. */
-const list = reads()
+const list = reads(PERMISSIONS.triageView)
   .input(
     PageInput.extend({
       teamId: Id.optional(),
@@ -85,7 +85,7 @@ const list = reads()
     return pageOf(rows, input.limit, (row) => [row.createdAt.toISOString(), row.id]);
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.triageView)
   .input(z.object({ id: Id }))
   .output(Triage)
   .handler(({ input, context: { tx } }) => getTriage(tx, input.id));

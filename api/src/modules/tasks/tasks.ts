@@ -192,7 +192,7 @@ const SORTS = {
   ],
 } satisfies Record<string, SortKey[]>;
 
-const list = reads()
+const list = reads(PERMISSIONS.taskView)
   .input(
     TaskFilter.extend(PageInput.shape).extend({
       sort: z.enum(['status', 'updated', 'created']).default('status'),
@@ -233,7 +233,7 @@ const list = reads()
     };
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.taskView)
   .input(z.object({ id: Id }))
   .output(Task)
   .handler(({ input, context: { tx } }) => getTask(tx, input.id));

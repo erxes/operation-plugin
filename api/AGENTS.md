@@ -13,12 +13,10 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
   procedures `context.member` (`PluginMember`: `orgId`, `userId`, `can()`,
   `canChange()`). Core runs automation actions at `/api/automations/actions/:type`
   with its own token (`verifyCoreCall`).
-- `src/orpc.ts`: build every procedure on `reads()` or `writes(action)`. Reads
-  need no permission (every old `*Read` action was `always: true`); writes
-  check the permission and that the organisation isn't read-only. Both run the
-  handler in `withOrg(member.orgId)`, so row-level security shows `context.tx`
-  one organisation's rows. Queries carry no org filter; only an insert sets
-  `orgId`, from `context.member`.
+- `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.
+  Both check the permission and run the handler in `withOrg(member.orgId)`, so
+  row-level security shows `context.tx` one organisation's rows. Queries carry
+  no org filter; only an insert sets `orgId`, from `context.member`.
 - Every procedure has a zod `.input()` and `.output()`. A row's schema is
   drizzle-zod's `createSelectSchema(table).omit({ orgId: true })`, and handlers
   select and return `getTableColumns(table)` without `orgId`. After a contract

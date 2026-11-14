@@ -256,13 +256,16 @@ describe('tasks', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('lets every member read, and only those granted change', async () => {
+  it('lets only those granted read, and only those granted change', async () => {
     const { orgId, lead, team } = await setup();
-    const reader = memberOf(orgId, 'reader', []);
+    const reader = memberOf(orgId, 'reader', [PERMISSIONS.taskView]);
 
     await call(router.tasks.create, { teamId: team.id, name: 'Visible' }, as(lead));
 
     expect((await call(router.tasks.list, { teamId: team.id }, as(reader))).items).toHaveLength(1);
+    await expect(
+      call(router.tasks.list, { teamId: team.id }, as(memberOf(orgId, 'none', []))),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(
       call(router.tasks.create, { teamId: team.id, name: 'Nope' }, as(reader)),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });

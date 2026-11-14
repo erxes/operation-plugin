@@ -61,7 +61,7 @@ const Fields = z.object({
  * Teams, oldest first. `mine`: the member's own teams; `triageEnabled`: those
  * taking triage requests; `projectId`: the project's teams.
  */
-const list = reads()
+const list = reads(PERMISSIONS.teamView)
   .input(
     z.object({
       mine: z.boolean().optional(),
@@ -104,7 +104,7 @@ const list = reads()
       .orderBy(asc(teams.createdAt), asc(teams.id));
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.teamView)
   .input(z.object({ id: Id }))
   .output(Team.extend(MemberIds.shape))
   .handler(async ({ input, context: { tx } }) => {
@@ -224,7 +224,7 @@ const notifyAdded = async (
 };
 
 /** Members of one team, or of several (each member once). */
-const members = reads()
+const members = reads(PERMISSIONS.teamView)
   .input(z.object({ teamIds: z.array(Id).min(1).max(100) }))
   .output(z.array(z.object({ memberId: z.string(), teamId: z.string() })))
   .handler(async ({ input, context: { tx } }) =>

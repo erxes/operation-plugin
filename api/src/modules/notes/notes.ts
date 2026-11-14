@@ -100,7 +100,7 @@ const getNote = async (tx: Tx, id: string) => {
 };
 
 /** A record's notes, oldest first. */
-const list = reads()
+const list = reads(PERMISSIONS.noteView)
   .input(z.object({ contentId: Id }))
   .output(z.array(Note))
   .handler(({ input, context: { tx } }) =>
@@ -111,7 +111,7 @@ const list = reads()
       .orderBy(asc(notes.createdAt), asc(notes.id)),
   );
 
-const get = reads()
+const get = reads(PERMISSIONS.noteView)
   .input(z.object({ id: Id }))
   .output(Note)
   .handler(({ input, context: { tx } }) => getNote(tx, input.id));

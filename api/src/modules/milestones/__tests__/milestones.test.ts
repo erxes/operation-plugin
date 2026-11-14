@@ -160,9 +160,9 @@ describe('milestones', () => {
     );
   });
 
-  it('needs the milestone permission to change, and hides other organisations’', async () => {
+  it('needs the milestone permissions to read and change, and hides other organisations’', async () => {
     const { lead, project } = await setup();
-    const reader = memberOf(lead.orgId, 'reader', [PERMISSIONS.taskCreate]);
+    const reader = memberOf(lead.orgId, 'reader', [PERMISSIONS.milestoneView]);
 
     const milestone = await call(
       router.milestones.create,
@@ -176,6 +176,9 @@ describe('milestones', () => {
     expect(await call(router.milestones.get, { id: milestone.id }, as(reader))).toMatchObject({
       name: 'Beta',
     });
+    await expect(
+      call(router.milestones.get, { id: milestone.id }, as(memberOf(lead.orgId, 'none', []))),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(
       call(router.milestones.get, { id: milestone.id }, as(memberOf(newOrg()))),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });

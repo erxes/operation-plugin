@@ -56,7 +56,7 @@ const cursorOf = (
   row: Pick<typeof cycles.$inferSelect, 'isActive' | 'isCompleted' | 'startDate' | 'id'>,
 ) => [row.isActive ? 0 : 1, row.isCompleted ? 1 : 0, row.startDate.toISOString(), row.id];
 
-const list = reads()
+const list = reads(PERMISSIONS.cycleView)
   .input(PageInput.extend({ teamId: Id }))
   .output(Page(Cycle))
   .handler(async ({ input, context: { tx } }) => {
@@ -74,7 +74,7 @@ const list = reads()
  * Cycles a task can go to: the active one and those to come. With `taskId`,
  * a done task's ended cycle stays in the list, so its picker shows it.
  */
-const open = reads()
+const open = reads(PERMISSIONS.cycleView)
   .input(z.object({ teamId: Id, taskId: Id.optional() }))
   .output(z.array(Cycle))
   .handler(async ({ input, context: { tx } }) => {
@@ -96,7 +96,7 @@ const open = reads()
       .orderBy(...orderOf(KEYS));
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.cycleView)
   .input(z.object({ id: Id }))
   .output(Cycle)
   .handler(({ input, context: { tx } }) => getCycle(tx, input.id));
@@ -193,7 +193,7 @@ const end = writes(PERMISSIONS.cycleEnd)
  * Scope, started and completed, by assignee and project, with the daily
  * chart. An ended cycle answers with what it froze when it ended.
  */
-const progress = reads()
+const progress = reads(PERMISSIONS.cycleView)
   .input(z.object({ id: Id, assigneeId: Id.optional() }))
   .output(CycleStatistics)
   .handler(async ({ input, context: { tx } }) => {
@@ -205,7 +205,7 @@ const progress = reads()
   });
 
 /** A team's cycles with how far each got, newest first (for the cycles page). */
-const summaries = reads()
+const summaries = reads(PERMISSIONS.cycleView)
   .input(z.object({ teamId: Id }))
   .output(
     z.array(

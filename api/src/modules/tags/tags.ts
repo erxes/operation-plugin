@@ -19,7 +19,7 @@ const Tag = createSelectSchema(tags).omit({ orgId: true });
 
 const isTaken = (error: unknown) => uniqueViolation(error) !== undefined;
 
-const list = reads()
+const list = reads(PERMISSIONS.taskView)
   .input(z.object({ search: z.string().trim().max(100).optional() }))
   .output(z.array(Tag))
   .handler(({ input, context: { tx } }) =>

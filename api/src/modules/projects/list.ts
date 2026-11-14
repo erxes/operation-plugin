@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '#/core.ts';
 import {
   and,
   arrayContains,
@@ -74,7 +75,7 @@ const keysOf = (sort: Sort, descending: boolean, byStatus: boolean) => {
  * `teamIds`, `mine` gives the projects of the member's teams and those they
  * lead or are in.
  */
-export const list = reads()
+export const list = reads(PERMISSIONS.projectView)
   .input(
     PageInput.extend({
       ids: IdList.optional(),
@@ -169,7 +170,7 @@ export const list = reads()
   });
 
 /** How far each project got, for a list's progress column. */
-export const summaries = reads()
+export const summaries = reads(PERMISSIONS.projectView)
   .input(z.object({ ids: IdList }))
   .output(z.array(Progress.extend({ id: z.string() })))
   .handler(async ({ input, context: { tx } }) =>

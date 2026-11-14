@@ -38,7 +38,7 @@ export const firstStatusOf = async (tx: Tx, teamId: string, type: number) => {
 };
 
 /** A team's statuses by type (started, unstarted, backlog, completed, cancelled), then order. */
-const list = reads()
+const list = reads(PERMISSIONS.statusView)
   .input(z.object({ teamId: Id, type: StatusType.optional() }))
   .output(z.array(Status))
   .handler(async ({ input, context: { tx } }) =>

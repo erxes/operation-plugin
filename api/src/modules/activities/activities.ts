@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '#/core.ts';
 import { and, asc, desc, eq, getTableColumns, inArray, sql, type SQLWrapper } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import type { Tx } from '#/db/client.ts';
@@ -179,7 +180,7 @@ const { orgId, ...columns } = getTableColumns(activities);
 const Activity = createSelectSchema(activities, { metadata: ActivityValues }).omit({ orgId: true });
 
 /** Oldest first, as the history reads top to bottom. */
-const list = reads()
+const list = reads(PERMISSIONS.taskView)
   .input(PageInput.extend({ contentId: Id }))
   .output(Page(Activity))
   .handler(async ({ input, context: { tx } }) => {

@@ -55,13 +55,13 @@ const checkTeams = async (tx: Tx, teamIds: string[]) => {
   if (found.length !== new Set(teamIds).size) throw notFound('team');
 };
 
-const get = reads()
+const get = reads(PERMISSIONS.projectView)
   .input(z.object({ id: Id }))
   .output(Project)
   .handler(({ input, context: { tx } }) => getProject(tx, input.id));
 
 /** The project a task was converted into, or null. */
-const convertedFrom = reads()
+const convertedFrom = reads(PERMISSIONS.projectView)
   .input(z.object({ taskId: Id }))
   .output(Project.nullable())
   .handler(async ({ input, context: { tx } }) => {
@@ -209,7 +209,7 @@ const remove = writes(PERMISSIONS.projectRemove)
   });
 
 /** Scope, started and completed, in total, by assignee and by team. */
-const progress = reads()
+const progress = reads(PERMISSIONS.projectView)
   .input(z.object({ id: Id }))
   .output(ProjectProgress)
   .handler(async ({ input, context: { tx } }) => {
@@ -224,7 +224,7 @@ const progress = reads()
   });
 
 /** Cumulative started and completed scope per day, from its start (or creation) to its target. */
-const chart = reads()
+const chart = reads(PERMISSIONS.projectView)
   .input(z.object({ id: Id }))
   .output(ProgressChart)
   .handler(async ({ input, context: { tx } }) => {

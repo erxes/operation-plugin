@@ -6,13 +6,17 @@ import { as, memberOf, newOrg } from '#/test/helpers.ts';
 
 describe('settings', () => {
   it('tells the UI who is signed in and what they may change', async () => {
-    const reader = memberOf(newOrg(), 'reader', [PERMISSIONS.noteCreate, 'contacts.view']);
+    const orgId = newOrg();
+    const reader = memberOf(orgId, 'reader', [PERMISSIONS.teamView, 'contacts.view']);
 
     expect(await call(router.settings.me, undefined, as(reader))).toEqual({
       userId: 'reader',
-      permissions: [PERMISSIONS.noteCreate],
+      permissions: [PERMISSIONS.teamView],
       canChange: true,
     });
+    await expect(
+      call(router.settings.me, undefined, as(memberOf(orgId, 'none', []))),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
   it('keeps the time zone, and refuses one that is not', async () => {
