@@ -1,3 +1,4 @@
+import { ColorMark } from '../components/ColorMark.tsx';
 import { IconCalendar } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Badge, cn } from 'erxes-ui';
@@ -33,6 +34,7 @@ export const TaskRow = ({
   projectName?: string;
 }) => {
   const me = useMe();
+
   const update = useMutation(
     orpc.tasks.update.mutationOptions(useMutationHandlers([orpc.tasks.key()])),
   );
@@ -48,7 +50,7 @@ export const TaskRow = ({
         value={task.statusId}
         onChange={(statusId) => update.mutate({ id: task.id, statusId })}
         variant="ghost"
-        className="w-8 shrink-0 px-2"
+        className="w-8 shrink-0"
         disabled={!me.can('task.update')}
         iconOnly
       />
@@ -60,14 +62,16 @@ export const TaskRow = ({
       </Link>
       <span className="hidden items-center gap-1.5 md:flex">
         {tags.slice(0, 2).map((tag) => (
-          <Badge key={tag.id} variant="secondary" className="gap-1.5">
-            <span className="size-2 rounded-full" style={{ background: tag.color }} />
-            {tag.name}
+          <Badge key={tag.id} variant="secondary">
+            <span className="flex items-center gap-1.5">
+              <ColorMark className="size-2 rounded-full" color={tag.color} />
+              {tag.name}
+            </span>
           </Badge>
         ))}
         {projectName && (
-          <Badge variant="ghost" className="max-w-40 truncate">
-            {projectName}
+          <Badge variant="ghost" className="max-w-40">
+            <span className="truncate">{projectName}</span>
           </Badge>
         )}
       </span>
@@ -82,7 +86,7 @@ export const TaskRow = ({
           {shortDate(task.targetDate)}
         </span>
       )}
-      <MemberAvatar member={assignee} size="xs" />
+      <MemberAvatar member={assignee} />
     </li>
   );
 };

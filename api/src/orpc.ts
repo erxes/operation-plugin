@@ -21,9 +21,9 @@ const inOrg = (action: string | null) =>
   });
 
 /**
- * A read: any signed-in member of the organisation, as in the old plugin,
- * where every read action was always granted. `context.tx` is their
- * organisation's transaction.
+ * A read: any signed-in member of the organisation. Every old `*Read` action
+ * was `always: true`, and core's roles can't grant a plugin action by default,
+ * so reads need no permission. `context.tx` is their organisation's transaction.
  */
 export const reads = () => base.use(inOrg(null));
 

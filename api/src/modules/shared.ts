@@ -72,6 +72,13 @@ export const decodeCursor = (cursor: string | undefined) => {
   }
 };
 
+/** A page of `item`s as `pageOf` returns it. */
+export const Page = <T extends z.ZodType>(item: T) =>
+  z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+
+/** What a delete answers. */
+export const Removed = z.object({ id: z.string() });
+
 /** One page from `limit + 1` rows: `nextCursor` comes from the last row shown. */
 export const pageOf = <T>(rows: T[], limit: number, cursorOf: (row: T) => unknown[]) => {
   const items = rows.slice(0, limit);

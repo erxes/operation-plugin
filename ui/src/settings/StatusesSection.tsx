@@ -80,6 +80,7 @@ const StatusRow = ({ status, canManage }: { status: Status; canManage: boolean }
 const AddStatus = ({ teamId, type }: { teamId: string; type: number }) => {
   const { t } = useTranslation('operation');
   const [name, setName] = useState('');
+
   const create = useMutation(
     orpc.statuses.create.mutationOptions(
       useMutationHandlers([orpc.statuses.key()], () => setName('')),
@@ -91,6 +92,7 @@ const AddStatus = ({ teamId, type }: { teamId: string; type: number }) => {
       className="flex items-center gap-2 px-3 py-1.5"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (name.trim()) {
           create.mutate({ teamId, type, name: name.trim(), color: COLORS.slate ?? '#64748B' });
         }
@@ -125,6 +127,7 @@ export const StatusesSection = ({ teamId }: { teamId: string }) => {
     <div className="flex flex-col gap-4">
       {STATUS_TYPE_ORDER.map((type) => {
         const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
+
         const ofType = (statuses.data ?? [])
           .filter((status) => status.type === type)
           .toSorted((a, b) => a.order - b.order);

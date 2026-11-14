@@ -2,27 +2,31 @@
   "name": "@operation/plugin",
   "version": "0.1.0",
   "private": true,
+  "description": "Teams, tasks, projects, cycles and triage",
   "type": "module",
   "scripts": {
     "build": "pnpm --filter @operation/api build && pnpm --filter @operation/ui build",
-    "check": "OXLINT_TSGOLINT_PATH=node_modules/.bin/tsrs-lint vp check",
-    "fix": "OXLINT_TSGOLINT_PATH=node_modules/.bin/tsrs-lint vp check --fix",
-    "fmt": "vp fmt",
-    "test": "vp test run",
     "db:generate": "pnpm --filter @operation/api db:generate",
     "db:check": "pnpm --filter @operation/api db:check",
+    "db:migrate": "pnpm --filter @operation/api db:migrate",
+    "openapi": "pnpm --filter @operation/api openapi",
+    "check:generated": "node tools/check-generated.ts",
+    "check:rls": "bash tools/check-rls.sh",
     "dev:api": "pnpm --filter @operation/api dev",
     "dev:ui": "pnpm --filter @operation/ui dev",
     "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @operation/api deploy --prod .runtime",
     "migrate:inventory": "node migration/inventory.ts",
-    "migrate:checklist": "node migration/checklist.ts",
-    "migrate:import": "node --env-file-if-exists=.env scripts/import-mongo.ts"
+    "migrate:checklist": "node migration/checklist.ts && vp fmt MIGRATION.md migration",
+    "migrate:import": "node --env-file-if-exists=.env scripts/import-mongo.ts",
+    "test:migration": "node --test migration/"
   },
   "devDependencies": {
     "@ast-grep/napi": "^0.51.2",
-    "@types/node": "^24.19.2",
+    "@erxes/lint": "0.1.0",
+    "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-orm": "0.45.4",
+    "knip": "^6.45.1",
     "mongodb": "^7.8.0",
     "pg": "^8.23.1",
     "tsrs": "0.25.0-ts7.1.0-beta",
@@ -31,7 +35,7 @@
     "zod": "^4.6.7"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
-  "packageManager": "pnpm@9.12.3"
+  "packageManager": "pnpm@11.5.2"
 }

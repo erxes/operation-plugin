@@ -8,6 +8,7 @@ import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
 const setup = async () => {
   const orgId = newOrg();
   const lead = memberOf(orgId, 'lead');
+
   const team = await call(
     router.teams.create,
     { name: 'Support', memberIds: ['agent'], triageEnabled: true },
@@ -45,16 +46,19 @@ describe('triage', () => {
   it('accepts a request as a task with the same id, keeping who asked and the reason', async () => {
     const { lead, team } = await setup();
     const asker = memberOf(lead.orgId, 'asker');
+
     const triage = await call(
       router.triages.create,
       { teamId: team.id, name: 'Broken link', tagIds: ['t'] },
       as(asker),
     );
+
     const task = await call(
       router.triages.accept,
       { id: triage.id, reason: 'Reproduced it' },
       as(lead),
     );
+
     const backlog = (
       await call(router.statuses.list, { teamId: team.id, type: STATUS_TYPES.backlog }, as(lead))
     )[0];

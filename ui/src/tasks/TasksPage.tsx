@@ -27,11 +27,15 @@ export const TaskBoard = ({
   cycleId?: string;
 }) => {
   const { t } = useTranslation('operation');
+
   const fixed: (keyof TaskFilter)[] = [
+    // "My tasks" are the ones assigned to me; picking another assignee would contradict it.
+    ...(mine ? (['assigneeId'] as const) : []),
     ...(teamId ? (['teamId'] as const) : []),
     ...(projectId ? (['projectId'] as const) : []),
     ...(cycleId ? (['cycleId'] as const) : []),
   ];
+
   const [filter, setFilter] = useState<TaskFilter>({ sort: 'status' });
   const [creating, setCreating] = useState(false);
   const fullFilter: TaskFilter = { ...filter, mine, teamId, projectId, cycleId };
@@ -68,10 +72,12 @@ export const TaskBoard = ({
 /** "My tasks", or a team's tasks. */
 export const TasksPage = ({ mine, teamId }: { mine?: boolean; teamId?: string }) => {
   const { t } = useTranslation('operation');
+
   const team = useQuery({
     ...orpc.teams.get.queryOptions({ input: { id: teamId ?? '' } }),
     enabled: Boolean(teamId),
   });
+
   const [creating, setCreating] = useState(false);
 
   return (

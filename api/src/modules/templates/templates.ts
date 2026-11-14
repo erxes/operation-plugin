@@ -1,21 +1,24 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq, getTableColumns } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { JsonObject } from '#/db/columns.ts';
 import { templates } from '#/db/schema.ts';
 import { found, notFound, reads, writes } from '#/orpc.ts';
-import { Id } from '#/modules/shared.ts';
+import { Id, Removed } from '#/modules/shared.ts';
 import { TaskFields } from '#/modules/tasks/service.ts';
 import { getTeam } from '#/modules/teams/teams.ts';
 
 /** What a template fills in on a new task. */
 const Defaults = TaskFields.omit({ cycleId: true }).partial();
 
-const getTemplate = async (tx: Tx, orgId: string, id: string) => {
-  const [template] = await tx
-    .select()
-    .from(templates)
-    .where(and(eq(templates.id, id), eq(templates.orgId, orgId)));
+const { orgId, ...columns } = getTableColumns(templates);
+
+const Template = createSelectSchema(templates, { defaults: JsonObject }).omit({ orgId: true });
+
+const getTemplate = async (tx: Tx, id: string) => {
+  const [template] = await tx.select(columns).from(templates).where(eq(templates.id, id));
 
   if (!template) throw notFound('template');
 
@@ -24,27 +27,31 @@ const getTemplate = async (tx: Tx, orgId: string, id: string) => {
 
 const list = reads()
   .input(z.object({ teamId: Id }))
-  .handler(({ input, context: { tx, member } }) =>
+  .output(z.array(Template))
+  .handler(({ input, context: { tx } }) =>
     tx
-      .select()
+      .select(columns)
       .from(templates)
-      .where(and(eq(templates.orgId, member.orgId), eq(templates.teamId, input.teamId)))
+      .where(eq(templates.teamId, input.teamId))
       .orderBy(desc(templates.createdAt)),
   );
 
 const get = reads()
   .input(z.object({ id: Id }))
-  .handler(({ input, context: { tx, member } }) => getTemplate(tx, member.orgId, input.id));
+  .output(Template)
+  .handler(({ input, context: { tx } }) => getTemplate(tx, input.id));
 
 // Templates are part of making tasks, so the task permissions govern them, as before.
 const create = writes(PERMISSIONS.taskCreate)
   .input(z.object({ teamId: Id, name: z.string().trim().min(1).max(200), defaults: Defaults }))
+  .output(Template)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getTeam(tx, member.orgId, input.teamId);
+    await getTeam(tx, input.teamId);
+
     const [template] = await tx
       .insert(templates)
       .values({ ...input, orgId: member.orgId, createdBy: member.userId })
-      .returning();
+      .returning(columns);
 
     return found(template, 'template');
   });
@@ -57,21 +64,24 @@ const update = writes(PERMISSIONS.taskUpdate)
       defaults: Defaults.optional(),
     }),
   )
-  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    await getTemplate(tx, member.orgId, id);
+  .output(Template)
+  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
+    await getTemplate(tx, id);
+
     const [template] = await tx
       .update(templates)
       .set(fields)
       .where(eq(templates.id, id))
-      .returning();
+      .returning(columns);
 
     return found(template, 'template');
   });
 
 const remove = writes(PERMISSIONS.taskRemove)
   .input(z.object({ id: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    await getTemplate(tx, member.orgId, input.id);
+  .output(Removed)
+  .handler(async ({ input, context: { tx } }) => {
+    await getTemplate(tx, input.id);
     await tx.delete(templates).where(eq(templates.id, input.id));
 
     return { id: input.id };

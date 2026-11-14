@@ -1,10 +1,13 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, inArray, sql, type SQLWrapper } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import type { Tx } from '#/db/client.ts';
-import { activities } from '#/db/schema.ts';
+import { ActivityValues } from '#/db/columns.ts';
+import { activities, notes } from '#/db/schema.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import { reads } from '#/orpc.ts';
-import { decodeCursor, Id, PageInput, pageOf } from '#/modules/shared.ts';
+import { decodeCursor, Id, Page, PageInput, pageOf } from '#/modules/shared.ts';
 
-type Activity = {
+type NewActivity = {
   orgId: string;
   contentId: string;
   module: string;
@@ -14,18 +17,38 @@ type Activity = {
   createdBy: string;
 };
 
-export const recordActivity = (tx: Tx, activity: Activity) =>
-  tx.insert(activities).values({
-    orgId: activity.orgId,
-    contentId: activity.contentId,
-    module: activity.module,
-    action: activity.action,
-    metadata: {
-      newValue: activity.newValue ?? null,
-      previousValue: activity.previousValue ?? null,
-    },
-    createdBy: activity.createdBy,
-  });
+const rowOf = (activity: NewActivity) => ({
+  orgId: activity.orgId,
+  contentId: activity.contentId,
+  module: activity.module,
+  action: activity.action,
+  metadata: {
+    newValue: activity.newValue ?? null,
+    previousValue: activity.previousValue ?? null,
+  },
+  createdBy: activity.createdBy,
+});
+
+export const recordActivity = (tx: Tx, activity: NewActivity) =>
+  tx.insert(activities).values(rowOf(activity));
+
+/** Several entries in one insert; none is a no-op. */
+export const recordActivities = async (tx: Tx, entries: NewActivity[]) => {
+  if (entries.length > 0) await tx.insert(activities).values(entries.map(rowOf));
+};
+
+/**
+ * Deletes the notes and history of removed records. They key on `contentId`
+ * without a foreign key, because a content id names a task, project or
+ * triage request, so nothing cascades to them.
+ */
+export const removeTrail = async (tx: Tx, contentIds: string[] | SQLWrapper) => {
+  const of = (column: typeof notes.contentId | typeof activities.contentId) =>
+    Array.isArray(contentIds) ? inArray(column, contentIds) : inArray(column, contentIds);
+
+  await tx.delete(notes).where(of(notes.contentId));
+  await tx.delete(activities).where(of(activities.contentId));
+};
 
 /** Field → what the history calls it. */
 const MODULES: Record<string, string> = {
@@ -49,8 +72,11 @@ const MERGE_WINDOW_MS = 30 * 60 * 1000;
 
 const asText = (value: unknown) => {
   if (value === null || value === undefined) return null;
+
   if (value instanceof Date) return value.toISOString();
+
   if (typeof value === 'string') return value;
+
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
 
   return JSON.stringify(value) ?? null;
@@ -61,11 +87,11 @@ const asText = (value: unknown) => {
  * entry (30 minutes) updates that entry instead, and a change back to where
  * it started removes it, so fiddling with a field leaves one line.
  */
-const logChange = async (tx: Tx, activity: Activity) => {
+const logChange = async (tx: Tx, activity: NewActivity) => {
   const [last] = await tx
     .select()
     .from(activities)
-    .where(and(eq(activities.orgId, activity.orgId), eq(activities.contentId, activity.contentId)))
+    .where(eq(activities.contentId, activity.contentId))
     .orderBy(desc(activities.createdAt), desc(activities.id))
     .limit(1);
 
@@ -82,7 +108,10 @@ const logChange = async (tx: Tx, activity: Activity) => {
     if (recent) {
       await tx
         .update(activities)
-        .set({ metadata: { newValue: activity.newValue ?? null, previousValue } })
+        .set({
+          metadata: { newValue: activity.newValue ?? null, previousValue },
+          createdBy: activity.createdBy,
+        })
         .where(eq(activities.id, last.id));
 
       return;
@@ -92,77 +121,69 @@ const logChange = async (tx: Tx, activity: Activity) => {
   await recordActivity(tx, activity);
 };
 
-/** Logs what changed between `before` and `changes` for the fields the history tracks. */
+/**
+ * Logs what changed between `before` and `changes` for the fields the history
+ * tracks. One field at a time: each merge reads the entry the previous one left.
+ */
 export const recordChanges = async <T extends Record<string, unknown>>(
   tx: Tx,
   context: { orgId: string; contentId: string; userId: string },
   before: T,
   changes: Partial<T>,
 ) => {
-  for (const [field, next] of Object.entries(changes)) {
-    if (next === undefined) continue;
-
+  const entries = Object.entries(changes).flatMap(([field, next]) => {
     const module = MODULES[field];
     const previousValue = asText(before[field]);
     const newValue = asText(next);
 
-    if (!module || previousValue === newValue) continue;
+    if (next === undefined || !module || previousValue === newValue) return [];
 
     let action = 'CHANGED';
 
     if (OPTIONAL.has(field))
       action = previousValue === null ? 'CREATED' : newValue === null ? 'REMOVED' : 'CHANGED';
 
-    await logChange(tx, {
-      ...context,
-      createdBy: context.userId,
-      module,
-      action,
-      newValue,
-      previousValue,
-    });
-  }
+    return [{ ...context, createdBy: context.userId, module, action, newValue, previousValue }];
+  });
+
+  await inOrder(entries, (entry) => logChange(tx, entry));
 };
 
 /** Teams added to and removed from a project. */
-export const recordTeamChanges = async (
+export const recordTeamChanges = (
   tx: Tx,
   context: { orgId: string; contentId: string; userId: string },
   before: string[],
   after: string[],
 ) => {
-  for (const teamId of after.filter((id) => !before.includes(id))) {
-    await recordActivity(tx, {
-      ...context,
-      createdBy: context.userId,
-      module: 'TEAM',
-      action: 'CREATED',
-      newValue: teamId,
-    });
-  }
+  const entry = { ...context, createdBy: context.userId, module: 'TEAM' };
 
-  for (const teamId of before.filter((id) => !after.includes(id))) {
-    await recordActivity(tx, {
-      ...context,
-      createdBy: context.userId,
-      module: 'TEAM',
-      action: 'REMOVED',
-      previousValue: teamId,
-    });
-  }
+  return recordActivities(tx, [
+    ...after
+      .filter((id) => !before.includes(id))
+      .map((teamId) => ({ ...entry, action: 'CREATED', newValue: teamId })),
+    ...before
+      .filter((id) => !after.includes(id))
+      .map((teamId) => ({ ...entry, action: 'REMOVED', previousValue: teamId })),
+  ]);
 };
+
+const { orgId, ...columns } = getTableColumns(activities);
+
+const Activity = createSelectSchema(activities, { metadata: ActivityValues }).omit({ orgId: true });
 
 /** Oldest first, as the history reads top to bottom. */
 const list = reads()
   .input(PageInput.extend({ contentId: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
+  .output(Page(Activity))
+  .handler(async ({ input, context: { tx } }) => {
     const after = decodeCursor(input.cursor);
+
     const rows = await tx
-      .select()
+      .select(columns)
       .from(activities)
       .where(
         and(
-          eq(activities.orgId, member.orgId),
           eq(activities.contentId, input.contentId),
           after
             ? sql`(${activities.createdAt}, ${activities.id}) > (${after[0]}::timestamptz, ${after[1]})`

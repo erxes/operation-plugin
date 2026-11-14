@@ -26,6 +26,7 @@ const TagRow = ({ tag, canManage }: { tag: Tag; canManage: boolean }) => {
   const [name, setName] = useState(tag.name);
   const keys = [orpc.tags.key()];
   const update = useMutation(orpc.tags.update.mutationOptions(useMutationHandlers(keys)));
+
   const remove = useMutation(
     orpc.tags.remove.mutationOptions(
       useMutationHandlers([...keys, orpc.tasks.key(), orpc.projects.key()]),
@@ -85,9 +86,11 @@ export const TagsSettingsPage = () => {
   const me = useMe();
   const tags = useQuery(orpc.tags.list.queryOptions({ input: {} }));
   const [name, setName] = useState('');
+
   const create = useMutation(
     orpc.tags.create.mutationOptions(useMutationHandlers([orpc.tags.key()], () => setName(''))),
   );
+
   const canManage = me.can('tag.manage');
 
   return (
@@ -105,6 +108,7 @@ export const TagsSettingsPage = () => {
               className="flex gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
+
                 if (name.trim()) create.mutate({ name: name.trim() });
               }}
             >

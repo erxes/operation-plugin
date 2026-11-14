@@ -14,6 +14,7 @@ export const GeneralSettingsPage = () => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const settings = useQuery(orpc.settings.get.queryOptions());
+
   const update = useMutation(
     orpc.settings.update.mutationOptions(useMutationHandlers([orpc.settings.key()])),
   );

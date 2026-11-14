@@ -45,14 +45,19 @@ export const publishEvent = async (tx: Tx, event: EventInput) => {
 
 /** Open screens listening with `useLiveSignal('operation', topics)` refetch. */
 export const liveSignal = async (tx: Tx, orgId: string, ...topics: string[]) => {
-  for (const topic of new Set(topics)) {
-    await tx.execute(sql`select core_live_signal(${orgId}, ${PLUGIN}, ${topic})`);
-  }
+  const values = [...new Set(topics)].map((topic) => sql`(${topic})`);
+
+  if (values.length === 0) return;
+
+  await tx.execute(
+    sql`select core_live_signal(${orgId}, ${PLUGIN}, topic) from (values ${sql.join(values, sql`, `)}) as signal(topic)`,
+  );
 };
 
 /** The subject of a record that may belong to a customer or company. */
 export const subjectOf = (record: { customerId: string | null; companyId: string | null }) => {
   if (record.customerId) return { type: 'customer' as const, id: record.customerId };
+
   if (record.companyId) return { type: 'company' as const, id: record.companyId };
 
   return null;

@@ -1,7 +1,7 @@
 # Migrating operation to the new core
 
 From erxes/erxes `origin/main` (3347dbc74a), `operation_api` and `operation_ui`.
-209 items, 10 of them gaps. Follow `.agents/skills/plugin-migrate`: one module at a time,
+209 items, 12 of them gaps. Follow `.agents/skills/plugin-migrate`: one module at a time,
 tick an item when it works on the new core, and tick a gap once filed, ending its line with `(filed <issue url>)`.
 
 The old UI imports 77 symbols from `ui-modules` in 99 files; the host has no `ui-modules`, so each page rebuilds them from `erxes-ui`.
@@ -9,17 +9,22 @@ GraphQL types (44) are listed in `migration/inventory.json` for reference; proce
 
 ## Not ported
 
-162 items are done and 47 are open:
+160 items are done and 49 are open:
 
-- Gaps in core, to file as issues: GitHub's public webhook and setup routes, import and export, segments, default roles.
+- Gaps in core, to file as issues: GitHub's public webhook and setup routes, import and export, segments, default roles, a list of the organisations that installed a plugin.
+- The cycle job (end cycles after their last day, start the next on its first) waits on that list. `runCycleCheck(orgIds)` is written and tested; nothing schedules it. Until then a cycle whose first day is today starts when created, and "End cycle" ends one by hand.
 - GitHub integration (tables, procedures, settings page, `GITHUB_*` env). It waits on core's public routes.
 - Custom fields on tasks (`modules/fields`). The old ones lived in core, but core's fields cover customers, companies and products only.
 - Audit: `sendDbEventLog` is not wired to `core_record_audit()` yet. The plugin's own activity feed records the same changes.
-- Automation triggers "Milestone reached" and "Team work completed": no event is published yet.
+- Automation triggers "Milestone reached" and "Team work completed" are published with `isFirst`, `isLast` and `allReached`, which cover the old "some", "first", "last" and whole-project modes. "Every milestone or team in a chosen set" waits on core: a plugin can't read an automation's trigger settings.
 - `cpGetProjects`, the client-portal query, has no caller until core has a client portal.
 
 Other changes from the old plugin:
 
+- Customer and company merges and deletions in core reach tasks, projects and triage requests through `core.customer.*` and `core.company.*` events (`POST /api/events`, scope `customers:read`), where the old plugin had a TRPC hook.
+- "Project completed" fires when a task completes the project's last open task, as before; the automation actions take the old fields, and "Change a task" and "Change a project" replace the old "set property" action.
+
+- Reads need no permission. Every old `*Read` action was `always: true`, and core's roles can't grant a plugin action by default, so any member of an organisation with the plugin installed reads; changes need their `operation.*` permission.
 - Deleting a team deletes its tasks with it.
 - The project chart counts scope by day, without the old per-status breakdown.
 
@@ -54,8 +59,8 @@ Other changes from the old plugin:
 
 ### Workers and crons
 
-- [x] `operation_api/src/worker/dailyCheckCycles.ts` (path) → plugin-owned: a job in the API process
-- [x] `operation_api/src/worker/index.ts` (createMQWorkerWithListeners, path, upsertJobScheduler) → plugin-owned: a job in the API process
+- [ ] `operation_api/src/worker/dailyCheckCycles.ts` (path) → **gap**: `runCycleCheck(orgIds)` is ready, but core can't list the organisations that installed the plugin
+- [ ] `operation_api/src/worker/index.ts` (createMQWorkerWithListeners, path, upsertJobScheduler) → **gap**: waits on the same list
 
 ### Registrations
 
@@ -66,41 +71,41 @@ Other changes from the old plugin:
 - [x] notification `noteMention` (note) → sdk `manifest.notificationKinds` `operation_api/src/meta/notifications.ts:29`
 - [x] notification `triageCreated` (triage) → sdk `manifest.notificationKinds` `operation_api/src/meta/notifications.ts:43`
 - [x] notification `teamMemberAdded` (team) → sdk `manifest.notificationKinds` `operation_api/src/meta/notifications.ts:56`
-- [x] permission `taskRead` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:26`
+- [x] permission `taskRead` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:26` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `taskCreate` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:32`
 - [x] permission `taskUpdate` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:37`
 - [x] permission `taskRemove` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:42`
 - [x] permission `taskAssign` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:47`
 - [x] permission `taskExportManage` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:53`
 - [x] permission `taskImportManage` (task) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:59`
-- [x] permission `triageRead` (triage) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:86`
+- [x] permission `triageRead` (triage) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:86` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `triageCreate` (triage) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:92`
 - [x] permission `triageUpdate` (triage) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:97`
 - [x] permission `triageConvert` (triage) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:102`
-- [x] permission `projectRead` (project) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:129`
+- [x] permission `projectRead` (project) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:129` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `projectCreate` (project) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:135`
 - [x] permission `projectUpdate` (project) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:140`
 - [x] permission `projectRemove` (project) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:145`
 - [x] permission `projectExportManage` (project) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:150`
-- [x] permission `milestoneRead` (milestone) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:177`
+- [x] permission `milestoneRead` (milestone) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:177` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `milestoneCreate` (milestone) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:183`
 - [x] permission `milestoneUpdate` (milestone) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:188`
 - [x] permission `milestoneRemove` (milestone) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:193`
-- [x] permission `cycleRead` (cycle) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:219`
+- [x] permission `cycleRead` (cycle) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:219` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `cycleCreate` (cycle) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:225`
 - [x] permission `cycleUpdate` (cycle) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:230`
 - [x] permission `cycleRemove` (cycle) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:235`
 - [x] permission `cycleEnd` (cycle) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:240`
-- [x] permission `teamRead` (team) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:265`
+- [x] permission `teamRead` (team) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:265` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `teamCreate` (team) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:271`
 - [x] permission `teamUpdate` (team) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:276`
 - [x] permission `teamRemove` (team) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:281`
 - [x] permission `teamMemberManage` (team) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:286`
-- [x] permission `noteRead` (note) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:308`
+- [x] permission `noteRead` (note) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:308` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `noteCreate` (note) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:314`
 - [x] permission `noteUpdate` (note) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:319`
 - [x] permission `noteRemove` (note) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:324`
-- [x] permission `statusRead` (status) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:346`
+- [x] permission `statusRead` (status) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:346` — not ported: the old action was `always: true`, so any member reads (`reads()` in api/src/orpc.ts)
 - [x] permission `statusCreate` (status) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:352`
 - [x] permission `statusUpdate` (status) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:357`
 - [x] permission `statusRemove` (status) → sdk `manifest.permissions` (<plugin>.<record>.<verb>; own/team/all reach stays in the plugin) `operation_api/src/meta/permissions.ts:362`

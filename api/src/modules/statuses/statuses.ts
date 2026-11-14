@@ -1,4 +1,5 @@
-import { and, asc, eq, max } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, max } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -6,17 +7,18 @@ import { liveSignal } from '#/db/core-functions.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
 import { getTeam } from '#/modules/teams/teams.ts';
-import { Id } from '#/modules/shared.ts';
+import { Id, Removed } from '#/modules/shared.ts';
 
 const StatusType = z.number().int().min(1).max(5);
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
-export const getStatus = async (tx: Tx, orgId: string, id: string) => {
-  const [status] = await tx
-    .select()
-    .from(statuses)
-    .where(and(eq(statuses.id, id), eq(statuses.orgId, orgId)));
+const { orgId, ...columns } = getTableColumns(statuses);
+
+const Status = createSelectSchema(statuses).omit({ orgId: true });
+
+export const getStatus = async (tx: Tx, id: string) => {
+  const [status] = await tx.select(columns).from(statuses).where(eq(statuses.id, id));
 
   if (!status) throw notFound('status');
 
@@ -26,7 +28,7 @@ export const getStatus = async (tx: Tx, orgId: string, id: string) => {
 /** The team's first status of a type: where new tasks land. */
 export const firstStatusOf = async (tx: Tx, teamId: string, type: number) => {
   const [status] = await tx
-    .select()
+    .select(columns)
     .from(statuses)
     .where(and(eq(statuses.teamId, teamId), eq(statuses.type, type)))
     .orderBy(asc(statuses.order), asc(statuses.createdAt))
@@ -38,13 +40,13 @@ export const firstStatusOf = async (tx: Tx, teamId: string, type: number) => {
 /** A team's statuses by type (started, unstarted, backlog, completed, cancelled), then order. */
 const list = reads()
   .input(z.object({ teamId: Id, type: StatusType.optional() }))
-  .handler(async ({ input, context: { tx, member } }) =>
+  .output(z.array(Status))
+  .handler(async ({ input, context: { tx } }) =>
     tx
-      .select()
+      .select(columns)
       .from(statuses)
       .where(
         and(
-          eq(statuses.orgId, member.orgId),
           eq(statuses.teamId, input.teamId),
           input.type ? eq(statuses.type, input.type) : undefined,
         ),
@@ -63,16 +65,19 @@ const create = writes(PERMISSIONS.statusManage)
       type: StatusType,
     }),
   )
+  .output(Status)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getTeam(tx, member.orgId, input.teamId);
+    await getTeam(tx, input.teamId);
+
     const [last] = await tx
       .select({ order: max(statuses.order) })
       .from(statuses)
       .where(and(eq(statuses.teamId, input.teamId), eq(statuses.type, input.type)));
+
     const [status] = await tx
       .insert(statuses)
       .values({ ...input, orgId: member.orgId, order: (last?.order ?? -1) + 1 })
-      .returning();
+      .returning(columns);
 
     await liveSignal(tx, member.orgId, `statuses.${input.teamId}`);
 
@@ -91,9 +96,15 @@ const update = writes(PERMISSIONS.statusManage)
       order: z.number().int().min(0).max(10_000).optional(),
     }),
   )
+  .output(Status)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    const before = await getStatus(tx, member.orgId, id);
-    const [status] = await tx.update(statuses).set(fields).where(eq(statuses.id, id)).returning();
+    const before = await getStatus(tx, id);
+
+    const [status] = await tx
+      .update(statuses)
+      .set(fields)
+      .where(eq(statuses.id, id))
+      .returning(columns);
 
     if (fields.type && fields.type !== before.type) {
       await tx.update(tasks).set({ statusType: fields.type }).where(eq(tasks.statusId, id));
@@ -107,8 +118,10 @@ const update = writes(PERMISSIONS.statusManage)
 /** Only a status no task uses. */
 const remove = writes(PERMISSIONS.statusManage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    const status = await getStatus(tx, member.orgId, input.id);
+    const status = await getStatus(tx, input.id);
+
     const [used] = await tx
       .select({ id: tasks.id })
       .from(tasks)

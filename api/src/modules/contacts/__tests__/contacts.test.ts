@@ -1,0 +1,98 @@
+import type { DeliveredEvent } from '@erxes/plugin-sdk';
+import { call } from '@orpc/server';
+import { describe, expect, it } from 'vite-plus/test';
+import { router } from '#/router.ts';
+import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { applyContactEvent } from '../contacts.ts';
+
+/** An event as core delivers it to `/api/events`. */
+const delivered = (
+  orgId: string,
+  type: string,
+  subject: { type: 'customer' | 'company'; id: string },
+  payload: Record<string, unknown> = {},
+): DeliveredEvent => {
+  const now = new Date().toISOString();
+
+  return {
+    id: `event-${type}`,
+    type,
+    organizationId: orgId,
+    createdAt: now,
+    data: {
+      id: `event-${type}`,
+      source: 'core',
+      type,
+      version: 1,
+      payload,
+      summary: null,
+      link: null,
+      occurredAt: now,
+      createdAt: now,
+      subject,
+      entity: null,
+      actor: { type: 'system', id: null },
+    },
+  };
+};
+
+describe('contact events', () => {
+  it('moves merged customers’ records to the one kept, and clears a deleted company', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Sales' }, as(lead));
+
+    const task = await call(
+      router.tasks.create,
+      { teamId: team.id, name: 'Call back', customerId: 'dup-1', companyId: 'acme' },
+      as(lead),
+    );
+
+    const project = await call(
+      router.projects.create,
+      { name: 'Rollout', teamIds: [team.id], customerId: 'dup-2' },
+      as(lead),
+    );
+
+    expect(
+      await applyContactEvent(
+        delivered(
+          lead.orgId,
+          'core.customer.merged',
+          { type: 'customer', id: 'kept' },
+          { mergedIds: ['dup-1', 'dup-2'] },
+        ),
+      ),
+    ).toBe(2);
+    await applyContactEvent(
+      delivered(lead.orgId, 'core.company.deleted', { type: 'company', id: 'acme' }),
+    );
+
+    expect(await call(router.tasks.get, { id: task.id }, as(lead))).toMatchObject({
+      customerId: 'kept',
+      companyId: null,
+    });
+    expect(await call(router.projects.get, { id: project.id }, as(lead))).toMatchObject({
+      customerId: 'kept',
+    });
+  });
+
+  it('changes only the event’s organisation', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Sales' }, as(lead));
+
+    const task = await call(
+      router.tasks.create,
+      { teamId: team.id, name: 'Call back', customerId: 'shared-id' },
+      as(lead),
+    );
+
+    expect(
+      await applyContactEvent(
+        delivered(newOrg(), 'core.customer.deleted', { type: 'customer', id: 'shared-id' }),
+      ),
+    ).toBe(0);
+    expect(await call(router.tasks.get, { id: task.id }, as(lead))).toMatchObject({
+      customerId: 'shared-id',
+    });
+  });
+});

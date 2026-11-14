@@ -9,7 +9,7 @@
 // explicit nulls stay null. Missing tables/columns are listed at the end.
 import { parseArgs } from 'node:util';
 import { MongoClient, ObjectId } from 'mongodb';
-import pg from 'pg';
+import { Pool } from 'pg';
 import { IMPORT_MAP } from '../migration/import-map.ts';
 
 const BATCH = 500;
@@ -26,7 +26,9 @@ type Column = { array: boolean; json: boolean };
 
 const plain = (value: unknown): unknown => {
   if (value instanceof ObjectId) return value.toHexString();
+
   if (Array.isArray(value)) return value.map(plain);
+
   if (value instanceof Date || value === null || typeof value !== 'object') return value;
 
   return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, plain(inner)]));
@@ -36,15 +38,19 @@ const cell = (value: unknown, column: Column) => {
   const flat = plain(value);
 
   if (flat === undefined || flat === null) return flat;
+
   if (column.json) return JSON.stringify(flat);
-  if (column.array) return Array.isArray(flat) ? flat : [flat];
+
+  // An array column takes an array as it is and a single value as a one-item array.
+  if (column.array) return [flat].flat();
+
   if (typeof flat === 'object' && !(flat instanceof Date)) return JSON.stringify(flat);
 
   return flat;
 };
 
 const mongo = await MongoClient.connect(MONGO_URL);
-const pool = new pg.Pool({ connectionString: DATA_URL });
+const pool = new Pool({ connectionString: DATA_URL });
 const skipped: string[] = [];
 
 try {
@@ -67,11 +73,14 @@ try {
         { array: data_type === 'ARRAY', json: data_type === 'jsonb' || data_type === 'json' },
       ]),
     );
+
     const fields = Object.entries(columns).filter(([field, name]) => {
       if (known.has(name)) return true;
       skipped.push(`${collection}.${field}: no column ${table}.${name}`);
+
       return false;
     });
+
     const names = ['org_id', ...fields.map(([, name]) => name)];
     const cursor = mongo.db().collection(collection).find({}, { batchSize: BATCH });
     let copied = 0;
@@ -79,25 +88,30 @@ try {
 
     const insert = async (batch: unknown[][]) => {
       const parameters: unknown[] = [];
+
       const placeholders = batch.map(
         (row) =>
           `(${row
             .map((value) => {
               if (value === undefined) return 'DEFAULT';
               parameters.push(value);
+
               return `$${parameters.length}`;
             })
             .join(', ')})`,
       );
+
       const client = await pool.connect();
 
       try {
         await client.query('BEGIN');
         await client.query("SELECT set_config('app.org_id', $1, true)", [ORG_ID]);
+
         const result = await client.query(
           `INSERT INTO "${table}" (${names.map((name) => `"${name}"`).join(', ')}) VALUES ${placeholders.join(', ')} ON CONFLICT (${conflictColumns.map((name) => `"${name}"`).join(', ')}) DO NOTHING`,
           parameters,
         );
+
         await client.query('COMMIT');
         copied += result.rowCount ?? 0;
       } catch (error) {
@@ -117,6 +131,7 @@ try {
         ORG_ID,
         ...fields.map(([field, name]) => {
           const column = known.get(name) ?? { array: false, json: false };
+
           return cell(prepared[field], column);
         }),
       ]);

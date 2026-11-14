@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import pg from 'pg';
+import { readFileSync } from 'node:fs';
+import { Client } from 'pg';
 import { afterAll } from 'vite-plus/test';
 
 // Runs before each test file: a throwaway database owned by a role without
@@ -15,23 +16,12 @@ if (!adminUrl) {
 const ROLE = 'operation_test';
 const database = `operation_test_${randomBytes(4).toString('hex')}`;
 
-// Core's tenant functions (erxes packages/db/drizzle), which plugin migrations call.
-const CORE_FUNCTIONS = `
-CREATE OR REPLACE FUNCTION core_tenant_visible(p_org_id text) RETURNS boolean
-LANGUAGE sql STABLE AS $$
-  SELECT p_org_id = current_setting('app.org_id', true)
-      OR coalesce(current_setting('app.system', true), '') = 'on'
-$$;
-CREATE OR REPLACE FUNCTION core_enable_tenant_rls(p_table regclass, p_column text DEFAULT 'org_id') RETURNS void
-LANGUAGE plpgsql AS $$
-BEGIN
-  EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', p_table);
-  EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', p_table);
-  EXECUTE format('DROP POLICY IF EXISTS tenant ON %s', p_table);
-  EXECUTE format('CREATE POLICY tenant ON %s USING (core_tenant_visible(%I)) WITH CHECK (core_tenant_visible(%I))', p_table, p_column, p_column);
-END $$;
--- Stand-ins for core's event and live functions: they record what the
--- plugin sent, for tests to read (test/core.ts).
+// Core's tenant functions, which plugin migrations call, as create-erxes copies them.
+const CORE_FUNCTIONS = readFileSync(new URL('./core-functions.sql', import.meta.url), 'utf8');
+
+// Stand-ins for core's event and live functions: they record what the
+// plugin sent, for tests to read in withOrg (test/helpers.ts).
+const CORE_STAND_INS = `
 CREATE TABLE test_core_events (
   id serial PRIMARY KEY, org_id text, type text, payload jsonb, subject_type text,
   subject_id text, summary text, link text, notify jsonb, dedupe_key text, actor_user_id text
@@ -52,6 +42,8 @@ RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
   INSERT INTO test_core_signals (org_id, plugin, topic) VALUES (p_org_id, p_plugin, p_topic)
 $$;
 GRANT SELECT ON test_core_events, test_core_signals TO ${ROLE};
+SELECT core_enable_tenant_rls('test_core_events');
+SELECT core_enable_tenant_rls('test_core_signals');
 `;
 
 const urlOf = (name: string, role?: string) => {
@@ -68,7 +60,7 @@ const urlOf = (name: string, role?: string) => {
 };
 
 const run = async (url: string, statement: string) => {
-  const client = new pg.Client({ connectionString: url });
+  const client = new Client({ connectionString: url });
 
   await client.connect();
 
@@ -84,8 +76,10 @@ await run(
   `DO $$ BEGIN CREATE ROLE ${ROLE} LOGIN NOBYPASSRLS PASSWORD '${ROLE}';
    EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$`,
 );
+
 await run(adminUrl, `CREATE DATABASE ${database} OWNER ${ROLE}`);
-await run(urlOf(database), CORE_FUNCTIONS);
+
+await run(urlOf(database), CORE_FUNCTIONS + CORE_STAND_INS);
 
 process.env.DATA_URL = urlOf(database, ROLE);
 

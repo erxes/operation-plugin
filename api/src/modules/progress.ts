@@ -1,13 +1,15 @@
 import { and, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
-import { STATUS_TYPES, tasks, type Progress, type ProgressChart } from '#/db/schema.ts';
+import type { Progress, ProgressChart } from '#/db/columns.ts';
+import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 
 // Scope is the sum of estimates, a task without one (or with 0) counting 1.
 // Cancelled tasks are out of scope.
 
 const scope = sql`coalesce(nullif(${tasks.estimatePoint}, 0), 1)`;
 
-const totals = {
+/** Scope sums over the selected tasks, for `select`. */
+export const totals = {
   totalScope: sql<number>`coalesce(sum(${scope}) filter (where ${tasks.statusType} <> ${STATUS_TYPES.cancelled}), 0)::int`,
   totalStartedScope: sql<number>`coalesce(sum(${scope}) filter (where ${tasks.statusType} = ${STATUS_TYPES.started}), 0)::int`,
   totalCompletedScope: sql<number>`coalesce(sum(${scope}) filter (where ${tasks.statusType} = ${STATUS_TYPES.completed}), 0)::int`,
@@ -87,6 +89,7 @@ export const progressChart = async (
 ): Promise<ProgressChart> => {
   const { totalScope } = await progressOf(tx, where);
   const day = sql<string>`to_char(${tasks.statusChangedAt} at time zone ${timeZone}, 'YYYY-MM-DD')`;
+
   const daily = await tx
     .select({
       day,

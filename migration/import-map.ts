@@ -3,7 +3,7 @@
 // Tags and timezone came from core's tags/configs, not operation collections: migrate
 // those separately (including label/tag definitions). There is no action_runs source.
 // GitHub collections are not ported. checklist.ts must not overwrite this map.
-import { mergeTaskTags, noteContentType } from './import-transforms.ts';
+import { cycleStatistics, mergeTaskTags, noteContentType } from './import-transforms.ts';
 import type { Db } from 'mongodb';
 
 export type ImportEntry = {
@@ -99,7 +99,7 @@ export const IMPORT_MAP: ImportEntry[] = [
     },
   },
   {
-    // donePercent is computed. Old statistics.chartData must be renamed to chart before import.
+    // donePercent is computed.
     collection: 'operation_cycles',
     table: 'operation_cycles',
     columns: {
@@ -117,6 +117,7 @@ export const IMPORT_MAP: ImportEntry[] = [
       createdAt: 'created_at',
       updatedAt: 'updated_at',
     },
+    transform: cycleStatistics,
   },
   {
     // labelIds merges into tagIds. GitHub fields and segmentIds have no column.

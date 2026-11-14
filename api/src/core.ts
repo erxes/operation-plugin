@@ -1,6 +1,8 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
+import { actionDefinitions } from '#/modules/automations/manifest.ts';
+import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
 
 /**
  * Core, called as this plugin: `core.forOrg(orgId).customers.get({ id })`.
@@ -51,12 +53,8 @@ export const EVENTS = {
   teamMemberAdded: 'operation.team.member_added',
   projectCreated: 'operation.project.created',
   projectCompleted: 'operation.project.completed',
-} as const;
-
-/** Automation actions core can call at `/automations/actions/<type>`. */
-export const ACTIONS = {
-  taskCreate: 'operation.task.create',
-  projectCreate: 'operation.project.create',
+  milestoneReached: 'operation.milestone.reached',
+  teamWorkCompleted: 'operation.team.work_completed',
 } as const;
 
 const group = 'Operation';
@@ -71,7 +69,9 @@ export const manifest = {
   description: 'Teams, tasks, projects, cycles and triage',
   ui: { remote: 'operation_ui', entry: config.uiEntryUrl },
   api: { url: `${config.publicUrl}/api` },
-  scopes: ['events:write', 'notifications:write', 'live:write'],
+  // customers:read: core sends customer and company merges and deletions (CONTACT_EVENTS).
+  scopes: ['events:write', 'notifications:write', 'live:write', 'customers:read'],
+  subscriptions: [...CONTACT_EVENTS],
   permissions: [
     { action: PERMISSIONS.teamCreate, label: 'Create teams', group },
     { action: PERMISSIONS.teamUpdate, label: 'Change team settings', group },
@@ -110,37 +110,8 @@ export const manifest = {
     { type: EVENTS.teamMemberAdded, label: 'Member added to a team' },
     { type: EVENTS.projectCreated, label: 'Project created' },
     { type: EVENTS.projectCompleted, label: 'Project completed' },
+    { type: EVENTS.milestoneReached, label: 'Milestone reached' },
+    { type: EVENTS.teamWorkCompleted, label: 'Team work completed' },
   ],
-  actions: [
-    {
-      type: ACTIONS.taskCreate,
-      label: 'Create a task',
-      subject: 'any',
-      fields: [
-        { key: 'name', label: 'Name', type: 'text', required: true },
-        { key: 'teamId', label: 'Team id', type: 'text', required: true },
-        { key: 'description', label: 'Description', type: 'longtext', required: false },
-        { key: 'assigneeId', label: 'Assignee', type: 'members', required: false },
-        {
-          key: 'priority',
-          label: 'Priority (0 none, 1 urgent … 4 low)',
-          type: 'number',
-          required: false,
-        },
-        { key: 'targetDate', label: 'Due date', type: 'date', required: false },
-      ],
-    },
-    {
-      type: ACTIONS.projectCreate,
-      label: 'Create a project',
-      subject: 'any',
-      fields: [
-        { key: 'name', label: 'Name', type: 'text', required: true },
-        { key: 'teamId', label: 'Team id', type: 'text', required: true },
-        { key: 'description', label: 'Description', type: 'longtext', required: false },
-        { key: 'leadId', label: 'Lead', type: 'members', required: false },
-        { key: 'targetDate', label: 'Target date', type: 'date', required: false },
-      ],
-    },
-  ],
+  actions: actionDefinitions,
 } satisfies PluginManifest;

@@ -25,6 +25,7 @@ const TeamGroup = ({ team }: { team: Team }) => {
   const base = `/operation/team/${team.id}`;
   const inTeam = pathname.startsWith(`${base}/`);
   const [open, setOpen] = useState(true);
+
   const items = [
     { to: paths.teamTasks(team.id), label: t('tasks', 'Tasks'), icon: IconChecklist },
     ...(team.triageEnabled
@@ -39,7 +40,6 @@ const TeamGroup = ({ team }: { team: Team }) => {
   return (
     <Sidebar.MenuItem>
       <Sidebar.MenuButton
-        className="px-2"
         isActive={inTeam && !open}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -54,11 +54,9 @@ const TeamGroup = ({ team }: { team: Team }) => {
         <Sidebar.Sub>
           {items.map(({ to, label, icon: Icon }) => (
             <Sidebar.SubItem key={to}>
-              <Sidebar.SubButton asChild isActive={pathname.startsWith(to)}>
-                <Link to={to}>
-                  <Icon />
-                  <span>{label}</span>
-                </Link>
+              <Sidebar.SubButton isActive={pathname.startsWith(to)} render={<Link to={to} />}>
+                <Icon />
+                <span>{label}</span>
               </Sidebar.SubButton>
             </Sidebar.SubItem>
           ))}
@@ -78,7 +76,7 @@ export const OperationSidebar = () => {
 
   return (
     <>
-      <Sidebar.Group className="px-2 py-1">
+      <Sidebar.Group>
         <Sidebar.GroupContent>
           <Sidebar.Menu>
             <NavigationMenuLinkItem
@@ -96,7 +94,7 @@ export const OperationSidebar = () => {
           </Sidebar.Menu>
         </Sidebar.GroupContent>
       </Sidebar.Group>
-      <Sidebar.Group className="px-2 py-1">
+      <Sidebar.Group>
         <Sidebar.GroupLabel>{t('your-teams', 'Your teams')}</Sidebar.GroupLabel>
         <Sidebar.GroupContent>
           <Sidebar.Menu>
@@ -115,11 +113,9 @@ export const OperationSidebar = () => {
             )}
             {teams.data?.length === 0 && me.can('team.create') && (
               <Sidebar.MenuItem>
-                <Sidebar.MenuButton asChild className="px-2 text-muted-foreground">
-                  <Link to={paths.settingsTeams}>
-                    <IconUsersGroup />
-                    <span>{t('create-first-team', 'Create a team')}</span>
-                  </Link>
+                <Sidebar.MenuButton render={<Link to={paths.settingsTeams} />}>
+                  <IconUsersGroup />
+                  <span>{t('create-first-team', 'Create a team')}</span>
                 </Sidebar.MenuButton>
               </Sidebar.MenuItem>
             )}

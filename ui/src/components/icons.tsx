@@ -33,7 +33,17 @@ export const StatusIcon = ({
 }) => {
   const Icon = STATUS_ICONS[type] ?? IconCircle;
 
-  return <Icon className={cn('size-4 shrink-0', className)} style={{ color }} aria-hidden />;
+  const cssVariables: Record<`--${string}`, string> = {
+    '--activity-color': color ?? 'currentColor',
+  };
+
+  return (
+    <Icon
+      className={cn('size-4 shrink-0 text-(--activity-color)', className)}
+      style={cssVariables}
+      aria-hidden
+    />
+  );
 };
 
 const PRIORITY_ICONS = [

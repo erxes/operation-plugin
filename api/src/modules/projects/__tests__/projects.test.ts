@@ -18,6 +18,7 @@ describe('projects', () => {
   it('converts a task once, noting it in the task’s history', async () => {
     const { lead, team } = await setup();
     const task = await call(router.tasks.create, { teamId: team.id, name: 'Redesign' }, as(lead));
+
     const project = await call(
       router.projects.create,
       { name: 'Redesign', teamIds: [team.id], convertedFromId: task.id },
@@ -45,6 +46,7 @@ describe('projects', () => {
   it('refuses to delete a project with tasks, or let a team with tasks leave', async () => {
     const { lead, team } = await setup();
     const other = await call(router.teams.create, { name: 'Mobile' }, as(lead));
+
     const project = await call(
       router.projects.create,
       { name: 'Launch', teamIds: [team.id, other.id] },
@@ -75,11 +77,13 @@ describe('projects', () => {
 
   it('adds up scope: estimates, 1 without one, cancelled left out', async () => {
     const { lead, team, status } = await setup();
+
     const project = await call(
       router.projects.create,
       { name: 'Launch', teamIds: [team.id] },
       as(lead),
     );
+
     const add = (statusType: number, estimatePoint?: number) =>
       call(
         router.tasks.create,
@@ -114,13 +118,32 @@ describe('projects', () => {
     expect(chart.chartData.at(-1)).toMatchObject({ started: 3, completed: 1 });
   });
 
-  it('publishes completion once, and lists active projects', async () => {
-    const { lead, team } = await setup();
+  it('publishes completion when its last open task completes, and lists active projects', async () => {
+    const { lead, team, status } = await setup();
+
     const project = await call(
       router.projects.create,
       { name: 'Launch', teamIds: [team.id] },
       as(lead),
     );
+
+    const [first, second] = await Promise.all(
+      ['Build', 'Ship'].map((name) =>
+        call(router.tasks.create, { teamId: team.id, name, projectId: project.id }, as(lead)),
+      ),
+    );
+
+    const done = status(STATUS_TYPES.completed);
+
+    await call(router.tasks.update, { id: first?.id ?? '', statusId: done }, as(lead));
+    expect(await eventsOf(lead.orgId, EVENTS.projectCompleted)).toEqual([]);
+
+    await call(router.tasks.update, { id: second?.id ?? '', statusId: done }, as(lead));
+    await call(router.tasks.update, { id: second?.id ?? '', name: 'Shipped' }, as(lead));
+
+    expect(await eventsOf(lead.orgId, EVENTS.projectCompleted)).toMatchObject([
+      { payload: { projectId: project.id, lastTaskId: second?.id } },
+    ]);
 
     await call(
       router.projects.update,
@@ -128,8 +151,6 @@ describe('projects', () => {
       as(lead),
     );
     await call(router.projects.update, { id: project.id, name: 'Launched' }, as(lead));
-
-    expect(await eventsOf(lead.orgId, EVENTS.projectCompleted)).toHaveLength(1);
     expect((await call(router.projects.list, { active: true }, as(lead))).items).toEqual([]);
     expect(
       (await call(router.projects.list, { active: true, keepId: project.id }, as(lead))).items,
@@ -139,16 +160,19 @@ describe('projects', () => {
 
   it('keeps milestones per project; deleting one keeps its tasks', async () => {
     const { lead, team, status } = await setup();
+
     const project = await call(
       router.projects.create,
       { name: 'Launch', teamIds: [team.id] },
       as(lead),
     );
+
     const milestone = await call(
       router.milestones.create,
       { projectId: project.id, name: 'Beta' },
       as(lead),
     );
+
     const task = await call(
       router.tasks.create,
       {

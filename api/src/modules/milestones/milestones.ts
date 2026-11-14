@@ -1,7 +1,9 @@
-import { and, desc, eq, ilike, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, ilike, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { Progress } from '#/db/columns.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import { milestones, STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { found, notFound, reads, writes } from '#/orpc.ts';
@@ -14,15 +16,18 @@ import {
   decodeCursor,
   Id,
   orderOf,
+  Page,
   PageInput,
   pageOf,
+  Removed,
 } from '#/modules/shared.ts';
 
-const getMilestone = async (tx: Tx, orgId: string, id: string) => {
-  const [milestone] = await tx
-    .select()
-    .from(milestones)
-    .where(and(eq(milestones.id, id), eq(milestones.orgId, orgId)));
+const { orgId, ...columns } = getTableColumns(milestones);
+
+const Milestone = createSelectSchema(milestones).omit({ orgId: true });
+
+const getMilestone = async (tx: Tx, id: string) => {
+  const [milestone] = await tx.select(columns).from(milestones).where(eq(milestones.id, id));
 
   if (!milestone) throw notFound('milestone');
 
@@ -43,13 +48,13 @@ const KEYS = [
 /** A project's milestones, newest first. */
 const list = reads()
   .input(PageInput.extend({ projectId: Id, search: z.string().trim().max(200).optional() }))
-  .handler(async ({ input, context: { tx, member } }) => {
+  .output(Page(Milestone))
+  .handler(async ({ input, context: { tx } }) => {
     const rows = await tx
-      .select()
+      .select(columns)
       .from(milestones)
       .where(
         and(
-          eq(milestones.orgId, member.orgId),
           eq(milestones.projectId, input.projectId),
           input.search ? ilike(milestones.name, contains(input.search)) : undefined,
           afterCursor(KEYS, decodeCursor(input.cursor)),
@@ -63,16 +68,19 @@ const list = reads()
 
 const get = reads()
   .input(z.object({ id: Id }))
-  .handler(({ input, context: { tx, member } }) => getMilestone(tx, member.orgId, input.id));
+  .output(Milestone)
+  .handler(({ input, context: { tx } }) => getMilestone(tx, input.id));
 
 const create = writes(PERMISSIONS.milestoneManage)
   .input(Fields.partial().required({ name: true }).extend({ projectId: Id }))
+  .output(Milestone)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getProject(tx, member.orgId, input.projectId);
+    await getProject(tx, input.projectId);
+
     const [milestone] = await tx
       .insert(milestones)
       .values({ ...input, orgId: member.orgId, createdBy: member.userId })
-      .returning();
+      .returning(columns);
 
     if (!milestone) throw notFound('milestone');
 
@@ -91,13 +99,15 @@ const create = writes(PERMISSIONS.milestoneManage)
 
 const update = writes(PERMISSIONS.milestoneManage)
   .input(Fields.partial().extend({ id: Id }))
+  .output(Milestone)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    const before = await getMilestone(tx, member.orgId, id);
+    const before = await getMilestone(tx, id);
+
     const [milestone] = await tx
       .update(milestones)
       .set(fields)
       .where(eq(milestones.id, id))
-      .returning();
+      .returning(columns);
 
     await liveSignal(tx, member.orgId, `milestones.${before.projectId}`);
 
@@ -107,8 +117,9 @@ const update = writes(PERMISSIONS.milestoneManage)
 /** Its tasks stay in the project without a milestone. */
 const remove = writes(PERMISSIONS.milestoneManage)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    const milestone = await getMilestone(tx, member.orgId, input.id);
+    const milestone = await getMilestone(tx, input.id);
 
     await tx.delete(milestones).where(eq(milestones.id, input.id));
     await recordActivity(tx, {
@@ -129,8 +140,11 @@ const scope = sql`coalesce(nullif(${tasks.estimatePoint}, 0), 1)`;
 /** Each milestone of a project with its scope, started and completed. */
 const progress = reads()
   .input(z.object({ projectId: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    await getProject(tx, member.orgId, input.projectId);
+  .output(
+    z.array(Progress.extend(Milestone.pick({ id: true, name: true, targetDate: true }).shape)),
+  )
+  .handler(async ({ input, context: { tx } }) => {
+    await getProject(tx, input.projectId);
 
     return tx
       .select({
@@ -143,7 +157,7 @@ const progress = reads()
       })
       .from(milestones)
       .leftJoin(tasks, eq(tasks.milestoneId, milestones.id))
-      .where(and(eq(milestones.orgId, member.orgId), eq(milestones.projectId, input.projectId)))
+      .where(eq(milestones.projectId, input.projectId))
       .groupBy(milestones.id)
       .orderBy(desc(milestones.createdAt));
   });

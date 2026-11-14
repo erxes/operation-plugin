@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Button, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
-import { MemberPicker } from '../components/pickers.tsx';
+import { MemberPicker } from '../components/MemberPicker.tsx';
 import { useMe } from '../lib/me.ts';
 import { memberName, useMembers } from '../lib/members.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
@@ -48,7 +48,7 @@ export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[
 
           return (
             <li key={id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <MemberAvatar member={member} />
+              <MemberAvatar member={member} size="md" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">
                   {memberName(member) || t('unknown-member', 'Former member')}

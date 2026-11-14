@@ -13,6 +13,7 @@ import {
 import { z } from 'zod';
 import { EVENTS, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { ProgressChart } from '#/db/columns.ts';
 import { liveSignal, publishEvent, subjectOf } from '#/db/core-functions.ts';
 import { projects, STATUS_TYPES, tasks, teamMembers, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes } from '#/orpc.ts';
@@ -20,6 +21,7 @@ import {
   recordActivity,
   recordChanges,
   recordTeamChanges,
+  removeTrail,
 } from '#/modules/activities/activities.ts';
 import {
   progressByAssignee,
@@ -36,17 +38,17 @@ import {
   Id,
   IdList,
   orderOf,
+  Page,
   PageInput,
   pageOf,
   Priority,
+  Removed,
 } from '#/modules/shared.ts';
-import { getTask } from '#/modules/tasks/service.ts';
+import { getTask } from '#/modules/tasks/queries.ts';
+import { Project, projectColumns, ProjectProgress } from './schemas.ts';
 
-export const getProject = async (tx: Tx, orgId: string, id: string) => {
-  const [project] = await tx
-    .select()
-    .from(projects)
-    .where(and(eq(projects.id, id), eq(projects.orgId, orgId)));
+export const getProject = async (tx: Tx, id: string) => {
+  const [project] = await tx.select().from(projects).where(eq(projects.id, id));
 
   if (!project) throw notFound('project');
 
@@ -70,11 +72,8 @@ const Fields = z.object({
   propertiesData: z.record(z.string(), z.unknown()),
 });
 
-const checkTeams = async (tx: Tx, orgId: string, teamIds: string[]) => {
-  const found = await tx
-    .select({ id: teams.id })
-    .from(teams)
-    .where(and(eq(teams.orgId, orgId), inArray(teams.id, teamIds)));
+const checkTeams = async (tx: Tx, teamIds: string[]) => {
+  const found = await tx.select({ id: teams.id }).from(teams).where(inArray(teams.id, teamIds));
 
   if (found.length !== new Set(teamIds).size) throw notFound('team');
 };
@@ -111,18 +110,20 @@ const list = reads()
       keepId: Id.optional(),
     }),
   )
+  .output(Page(Project))
   .handler(async ({ input, context: { tx, member } }) => {
     const myTeams = tx
       .select({ teamId: teamMembers.teamId })
       .from(teamMembers)
       .where(eq(teamMembers.memberId, member.userId));
+
     const active = notInArray(projects.status, [STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
+
     const rows = await tx
-      .select()
+      .select(projectColumns)
       .from(projects)
       .where(
         and(
-          eq(projects.orgId, member.orgId),
           input.ids ? inArray(projects.id, input.ids) : undefined,
           input.search ? ilike(projects.name, contains(input.search)) : undefined,
           input.status ? eq(projects.status, input.status) : undefined,
@@ -163,16 +164,18 @@ const list = reads()
 
 const get = reads()
   .input(z.object({ id: Id }))
-  .handler(({ input, context: { tx, member } }) => getProject(tx, member.orgId, input.id));
+  .output(Project)
+  .handler(({ input, context: { tx } }) => getProject(tx, input.id));
 
 /** The project a task was converted into, or null. */
 const convertedFrom = reads()
   .input(z.object({ taskId: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
+  .output(Project.nullable())
+  .handler(async ({ input, context: { tx } }) => {
     const [project] = await tx
-      .select()
+      .select(projectColumns)
       .from(projects)
-      .where(and(eq(projects.orgId, member.orgId), eq(projects.convertedFromId, input.taskId)));
+      .where(eq(projects.convertedFromId, input.taskId));
 
     return project ?? null;
   });
@@ -199,16 +202,15 @@ export const createProject = async (
   actor: { orgId: string; userId: string },
   input: z.infer<typeof NewProject>,
 ) => {
-  await checkTeams(tx, actor.orgId, input.teamIds);
+  await checkTeams(tx, input.teamIds);
 
   if (input.convertedFromId) {
-    await getTask(tx, actor.orgId, input.convertedFromId);
+    await getTask(tx, input.convertedFromId);
+
     const [existing] = await tx
       .select({ id: projects.id })
       .from(projects)
-      .where(
-        and(eq(projects.orgId, actor.orgId), eq(projects.convertedFromId, input.convertedFromId)),
-      );
+      .where(eq(projects.convertedFromId, input.convertedFromId));
 
     if (existing) throw conflict('The task was converted to a project already');
   }
@@ -240,60 +242,64 @@ export const createProject = async (
 
 const create = writes(PERMISSIONS.projectCreate)
   .input(NewProject)
+  .output(Project)
   .handler(({ input, context: { tx, member } }) => createProject(tx, member, input));
 
+export const ProjectChanges = Fields.partial();
+
 /** A team leaves only once none of its tasks are in the project. */
+export const updateProject = async (
+  tx: Tx,
+  actor: { orgId: string; userId: string },
+  id: string,
+  changes: z.infer<typeof ProjectChanges>,
+) => {
+  const before = await getProject(tx, id);
+  const context = { orgId: actor.orgId, contentId: id, userId: actor.userId };
+
+  if (changes.teamIds) {
+    await checkTeams(tx, changes.teamIds);
+    const leaving = before.teamIds.filter((teamId) => !changes.teamIds?.includes(teamId));
+
+    const [stays] = leaving.length
+      ? await tx
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(and(eq(tasks.projectId, id), inArray(tasks.teamId, leaving)))
+          .limit(1)
+      : [];
+
+    if (stays) throw refused("A team with tasks in the project can't leave it");
+
+    await recordTeamChanges(tx, context, before.teamIds, changes.teamIds);
+  }
+
+  const { teamIds: _teams, ...tracked } = changes;
+
+  await recordChanges(tx, context, before, tracked);
+
+  const [project] = await tx.update(projects).set(changes).where(eq(projects.id, id)).returning();
+
+  if (!project) throw notFound('project');
+
+  await liveSignal(tx, actor.orgId, 'projects', `project.${id}`);
+
+  return project;
+};
+
 const update = writes(PERMISSIONS.projectUpdate)
-  .input(Fields.partial().extend({ id: Id }))
-  .handler(async ({ input: { id, ...changes }, context: { tx, member } }) => {
-    const before = await getProject(tx, member.orgId, id);
-    const context = { orgId: member.orgId, contentId: id, userId: member.userId };
-
-    if (changes.teamIds) {
-      await checkTeams(tx, member.orgId, changes.teamIds);
-      const leaving = before.teamIds.filter((teamId) => !changes.teamIds?.includes(teamId));
-      const [stays] = leaving.length
-        ? await tx
-            .select({ id: tasks.id })
-            .from(tasks)
-            .where(and(eq(tasks.projectId, id), inArray(tasks.teamId, leaving)))
-            .limit(1)
-        : [];
-
-      if (stays) throw refused("A team with tasks in the project can't leave it");
-
-      await recordTeamChanges(tx, context, before.teamIds, changes.teamIds);
-    }
-
-    const { teamIds: _teams, ...tracked } = changes;
-
-    await recordChanges(tx, context, before, tracked);
-
-    const [project] = await tx.update(projects).set(changes).where(eq(projects.id, id)).returning();
-
-    if (!project) throw notFound('project');
-
-    if (project.status === STATUS_TYPES.completed && before.status !== STATUS_TYPES.completed) {
-      await publishEvent(tx, {
-        orgId: member.orgId,
-        type: EVENTS.projectCompleted,
-        payload: { project },
-        actorUserId: member.userId,
-        entity: { type: 'operation.project', id },
-        link: `/operation/projects/${id}`,
-        dedupeKey: `project:${id}:completed:${project.updatedAt.getTime()}`,
-      });
-    }
-
-    await liveSignal(tx, member.orgId, 'projects', `project.${id}`);
-
-    return project;
-  });
+  .input(ProjectChanges.extend({ id: Id }))
+  .output(Project)
+  .handler(({ input: { id, ...changes }, context: { tx, member } }) =>
+    updateProject(tx, member, id, changes),
+  );
 
 const remove = writes(PERMISSIONS.projectRemove)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getProject(tx, member.orgId, input.id);
+    await getProject(tx, input.id);
+
     const [task] = await tx
       .select({ id: tasks.id })
       .from(tasks)
@@ -302,6 +308,7 @@ const remove = writes(PERMISSIONS.projectRemove)
 
     if (task) throw conflict('The project has tasks: move or delete them first');
 
+    await removeTrail(tx, [input.id]);
     await tx.delete(projects).where(eq(projects.id, input.id));
     await liveSignal(tx, member.orgId, 'projects');
 
@@ -311,9 +318,10 @@ const remove = writes(PERMISSIONS.projectRemove)
 /** Scope, started and completed, in total, by assignee and by team. */
 const progress = reads()
   .input(z.object({ id: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    await getProject(tx, member.orgId, input.id);
-    const where = and(eq(tasks.orgId, member.orgId), eq(tasks.projectId, input.id));
+  .output(ProjectProgress)
+  .handler(async ({ input, context: { tx } }) => {
+    await getProject(tx, input.id);
+    const where = eq(tasks.projectId, input.id);
 
     return {
       total: await progressOf(tx, where),
@@ -325,13 +333,14 @@ const progress = reads()
 /** Cumulative started and completed scope per day, from its start (or creation) to its target. */
 const chart = reads()
   .input(z.object({ id: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const project = await getProject(tx, member.orgId, input.id);
-    const { timezone } = await settingsOf(tx, member.orgId);
+  .output(ProgressChart)
+  .handler(async ({ input, context: { tx } }) => {
+    const project = await getProject(tx, input.id);
+    const { timezone } = await settingsOf(tx);
 
     return progressChart(
       tx,
-      and(eq(tasks.orgId, member.orgId), eq(tasks.projectId, project.id)),
+      eq(tasks.projectId, project.id),
       { from: project.startDate ?? project.createdAt, to: project.targetDate },
       timezone,
     );

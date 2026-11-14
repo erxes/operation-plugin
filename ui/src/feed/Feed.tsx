@@ -1,7 +1,6 @@
 import { IconTrash } from '@tabler/icons-react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Editor, Skeleton, useConfirm } from 'erxes-ui';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { ErrorState } from '../components/States.tsx';
@@ -13,38 +12,7 @@ import type { Activity, Note } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { useTeamsById } from '../tasks/useTasks.ts';
 import { ActivityLine } from './ActivityLine.tsx';
-
-/** A BlockNote document with no text in it. */
-const isBlank = (content: string) => {
-  try {
-    return !JSON.stringify(JSON.parse(content)).match(/"text":"[^"\s]/);
-  } catch {
-    return !content.trim();
-  }
-};
-
-/** Members @-mentioned in a note (BlockNote `mention` inline content). */
-const mentionsOf = (content: string) => {
-  const ids = new Set<string>();
-  const walk = (node: unknown) => {
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-    } else if (node && typeof node === 'object') {
-      const { type, props } = node as { type?: unknown; props?: { _id?: unknown } };
-
-      if (type === 'mention' && typeof props?._id === 'string') ids.add(props._id);
-      for (const value of Object.values(node)) walk(value);
-    }
-  };
-
-  try {
-    walk(JSON.parse(content));
-  } catch {
-    // Not a BlockNote document: no mentions.
-  }
-
-  return [...ids];
-};
+import { NoteComposer } from './NoteComposer.tsx';
 
 const NoteCard = ({
   note,
@@ -57,6 +25,7 @@ const NoteCard = ({
 }) => {
   const { t } = useTranslation('operation');
   const { confirm } = useConfirm();
+
   const remove = useMutation(
     orpc.notes.remove.mutationOptions(
       useMutationHandlers([orpc.notes.key(), orpc.activities.key()]),
@@ -66,7 +35,7 @@ const NoteCard = ({
   return (
     <li className="rounded-lg border bg-background">
       <header className="flex items-center gap-2 border-b px-3 py-2 text-xs">
-        <MemberAvatar member={author} size="xs" />
+        <MemberAvatar member={author} />
         <span className="font-medium">{memberName(author) || t('someone', 'Someone')}</span>
         <time className="text-muted-foreground" dateTime={new Date(note.createdAt).toISOString()}>
           {dateTime(note.createdAt)}
@@ -87,16 +56,67 @@ const NoteCard = ({
           </Button>
         )}
       </header>
-      <div className="px-1 py-1 text-sm">
+      <div className="px-1 pt-2 pb-1 text-sm">
         <Editor
           initialContent={note.content}
           onChange={() => undefined}
           readonly
-          className="h-auto min-h-0 border-none shadow-none"
+          variant="default"
+          className="h-auto min-h-0"
         />
       </div>
     </li>
   );
+};
+
+/** Activities and notes of one record in time order, with the names they mention. */
+const useFeedEntries = (contentId: string, teamId: string | undefined) => {
+  const notes = useQuery(orpc.notes.list.queryOptions({ input: { contentId } }));
+
+  const activities = useInfiniteQuery(
+    orpc.activities.list.infiniteOptions({
+      input: (cursor: string | undefined) => ({ contentId, cursor, limit: 100 }),
+      initialPageParam: undefined,
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+    }),
+  );
+
+  const statuses = useQuery({
+    ...orpc.statuses.list.queryOptions({ input: { teamId: teamId ?? '' } }),
+    enabled: Boolean(teamId),
+  });
+
+  const teams = useTeamsById();
+
+  useLive([`notes.${contentId}`], [orpc.notes.key(), orpc.activities.key()]);
+
+  const history: Activity[] = (activities.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    // Notes show as cards, not as a line.
+    (activity) => activity.module !== 'NOTE',
+  );
+
+  const members = useMembers([
+    ...history.map((activity) => activity.createdBy),
+    ...history.flatMap((activity) =>
+      activity.module === 'ASSIGNEE' || activity.module === 'LEAD'
+        ? [activity.metadata.newValue, activity.metadata.previousValue]
+        : [],
+    ),
+    ...(notes.data ?? []).map((note) => note.createdBy),
+  ]);
+
+  const lookups = {
+    members,
+    statuses: new Map((statuses.data ?? []).map((status) => [status.id, status])),
+    teams,
+  };
+
+  const entries = [
+    ...history.map((activity) => ({ kind: 'activity' as const, at: activity.createdAt, activity })),
+    ...(notes.data ?? []).map((note) => ({ kind: 'note' as const, at: note.createdAt, note })),
+  ].toSorted((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+
+  return { notes, activities, members, lookups, entries };
 };
 
 /**
@@ -116,54 +136,7 @@ export const Feed = ({
   currentUserId?: string;
 }) => {
   const { t } = useTranslation('operation');
-  const notes = useQuery(orpc.notes.list.queryOptions({ input: { contentId } }));
-  const activities = useInfiniteQuery(
-    orpc.activities.list.infiniteOptions({
-      input: (cursor: string | undefined) => ({ contentId, cursor, limit: 100 }),
-      initialPageParam: undefined,
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-    }),
-  );
-  const statuses = useQuery({
-    ...orpc.statuses.list.queryOptions({ input: { teamId: teamId ?? '' } }),
-    enabled: Boolean(teamId),
-  });
-  const teams = useTeamsById();
-  const [draft, setDraft] = useState('');
-  const [composerKey, setComposerKey] = useState(0);
-  const create = useMutation(
-    orpc.notes.create.mutationOptions(
-      useMutationHandlers([orpc.notes.key(), orpc.activities.key()], () => {
-        setDraft('');
-        setComposerKey((key) => key + 1);
-      }),
-    ),
-  );
-
-  useLive([`notes.${contentId}`], [orpc.notes.key(), orpc.activities.key()]);
-
-  const history: Activity[] = (activities.data?.pages.flatMap((page) => page.items) ?? []).filter(
-    // Notes show as cards, not as a line.
-    (activity) => activity.module !== 'NOTE',
-  );
-  const members = useMembers([
-    ...history.map((activity) => activity.createdBy),
-    ...history.flatMap((activity) =>
-      activity.module === 'ASSIGNEE' || activity.module === 'LEAD'
-        ? [activity.metadata.newValue, activity.metadata.previousValue]
-        : [],
-    ),
-    ...(notes.data ?? []).map((note) => note.createdBy),
-  ]);
-  const lookups = {
-    members,
-    statuses: new Map((statuses.data ?? []).map((status) => [status.id, status])),
-    teams,
-  };
-  const entries = [
-    ...history.map((activity) => ({ kind: 'activity' as const, at: activity.createdAt, activity })),
-    ...(notes.data ?? []).map((note) => ({ kind: 'note' as const, at: note.createdAt, note })),
-  ].toSorted((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  const { notes, activities, members, lookups, entries } = useFeedEntries(contentId, teamId);
 
   const error = notes.error ?? activities.error;
 
@@ -198,31 +171,7 @@ export const Feed = ({
           ),
         )}
       </ol>
-      <form
-        className="rounded-lg border bg-background"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!isBlank(draft))
-            create.mutate({ contentType, contentId, content: draft, mentions: mentionsOf(draft) });
-        }}
-      >
-        <label className="sr-only" htmlFor="operation-note">
-          {t('leave-note', 'Leave a note')}
-        </label>
-        <div id="operation-note" className="min-h-20 px-1 py-1 text-sm">
-          <Editor
-            key={composerKey}
-            onChange={setDraft}
-            scope={`operation-note-${contentId}`}
-            className="h-auto min-h-20 border-none shadow-none"
-          />
-        </div>
-        <div className="flex justify-end border-t px-2 py-2">
-          <Button type="submit" size="sm" disabled={isBlank(draft) || create.isPending}>
-            {t('comment', 'Comment')}
-          </Button>
-        </div>
-      </form>
+      <NoteComposer contentType={contentType} contentId={contentId} />
     </section>
   );
 };

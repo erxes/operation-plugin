@@ -3,25 +3,9 @@ import { defineConfig } from '@rsbuild/core';
 import { pluginBabel } from '@rsbuild/plugin-babel';
 import { pluginReact } from '@rsbuild/plugin-react';
 import reactCompiler from 'babel-plugin-react-compiler';
-
-/**
- * core-ui's SHARED list (apps/core-ui/rsbuild.config.ts), name for name. The
- * host provides each one (`import: false`), so the plugin never bundles a
- * second React, router, query client or erxes-ui.
- */
-const SHARED = [
-  'react',
-  'react/jsx-runtime',
-  'react/jsx-dev-runtime',
-  'react-dom',
-  'react-dom/client',
-  'react-router',
-  'react-router-dom',
-  'erxes-ui',
-  'jotai',
-  'react-i18next',
-  '@tanstack/react-query',
-];
+// What web shares. The host provides each one (`import: false`), so the plugin
+// never bundles a second React, router, query client or erxes-ui.
+import { SHARED } from 'erxes-ui/federation';
 
 export default defineConfig({
   plugins: [
@@ -45,7 +29,7 @@ export default defineConfig({
     }),
   ],
   source: { entry: { index: './src/index.ts' } },
-  // Chunks load from wherever remoteEntry.js came from, not from core-ui's origin.
+  // Chunks load from wherever remoteEntry.js came from, not from web's origin.
   output: { assetPrefix: 'auto' },
   dev: { assetPrefix: true, lazyCompilation: false },
   server: { port: Number(process.env.UI_PORT) || 3099, cors: { origin: '*' } },

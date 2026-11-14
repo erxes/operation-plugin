@@ -1,5 +1,5 @@
 /** `ENG-12`: a team's key is the first letters of its name. */
-export const teamKey = (name: string) =>
+const teamKey = (name: string) =>
   name
     .split(/\s+/)
     .filter(Boolean)

@@ -4,33 +4,121 @@ import { Button, Input, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProgressBar } from '../components/Progress.tsx';
-import { DateField } from '../components/pickers.tsx';
+import { DateField } from '../components/DateField.tsx';
 import { fullDate, percent } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
+import type { MilestoneProgress } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
+
+const keys = () => [orpc.milestones.key(), orpc.activities.key()];
+
+/** Name and target date for a new milestone. */
+const MilestoneForm = ({ projectId, onClose }: { projectId: string; onClose: () => void }) => {
+  const { t } = useTranslation('operation');
+  const [name, setName] = useState('');
+  const [targetDate, setTargetDate] = useState<Date | null>(null);
+
+  const create = useMutation(
+    orpc.milestones.create.mutationOptions(
+      useMutationHandlers(keys(), () => {
+        setName('');
+        setTargetDate(null);
+        onClose();
+      }),
+    ),
+  );
+
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        if (name.trim()) create.mutate({ projectId, name: name.trim(), targetDate });
+      }}
+    >
+      <Input
+        aria-label={t('milestone-name', 'Milestone name')}
+        placeholder={t('milestone-name', 'Milestone name')}
+        className="h-8 min-w-0 flex-1"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <DateField
+        variant="outline"
+        value={targetDate}
+        onChange={setTargetDate}
+        placeholder={t('target-date', 'Target date')}
+      />
+      <Button type="submit" size="sm" disabled={!name.trim() || create.isPending}>
+        {t('add', 'Add')}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        {t('cancel', 'Cancel')}
+      </Button>
+    </form>
+  );
+};
+
+const MilestoneRow = ({
+  milestone,
+  canManage,
+}: {
+  milestone: MilestoneProgress;
+  canManage: boolean;
+}) => {
+  const { t } = useTranslation('operation');
+  const { confirm } = useConfirm();
+  const remove = useMutation(orpc.milestones.remove.mutationOptions(useMutationHandlers(keys())));
+
+  return (
+    <li className="flex items-center gap-3 px-3 py-2 text-sm">
+      <IconFlag className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{milestone.name}</span>
+      {milestone.targetDate && (
+        <span className="hidden text-xs text-muted-foreground sm:inline">
+          {fullDate(milestone.targetDate)}
+        </span>
+      )}
+      <span className="w-20">
+        <ProgressBar progress={milestone} />
+      </span>
+      <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
+        {percent(milestone.totalCompletedScope, milestone.totalScope)}%
+      </span>
+      {canManage && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-7"
+          aria-label={t('remove-milestone', 'Remove milestone {{name}}', {
+            name: milestone.name,
+          })}
+          onClick={() =>
+            void confirm({
+              message: t(
+                'remove-milestone-confirm',
+                'Remove {{name}}? Its tasks stay in the project.',
+                { name: milestone.name },
+              ),
+            }).then(() => remove.mutate({ id: milestone.id }))
+          }
+        >
+          <IconTrash className="size-4" />
+        </Button>
+      )}
+    </li>
+  );
+};
 
 /** A project's milestones with their progress; tasks join one from the task page. */
 export const Milestones = ({ projectId }: { projectId: string }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
-  const { confirm } = useConfirm();
   const milestones = useQuery(orpc.milestones.progress.queryOptions({ input: { projectId } }));
-  const [name, setName] = useState('');
-  const [targetDate, setTargetDate] = useState<Date | null>(null);
   const [adding, setAdding] = useState(false);
-  const keys = [orpc.milestones.key(), orpc.activities.key()];
-  const create = useMutation(
-    orpc.milestones.create.mutationOptions(
-      useMutationHandlers(keys, () => {
-        setName('');
-        setTargetDate(null);
-        setAdding(false);
-      }),
-    ),
-  );
-  const remove = useMutation(orpc.milestones.remove.mutationOptions(useMutationHandlers(keys)));
   const canManage = me.can('milestone.manage');
 
   useLive([`milestones.${projectId}`], [orpc.milestones.key()]);
@@ -48,35 +136,7 @@ export const Milestones = ({ projectId }: { projectId: string }) => {
           </Button>
         )}
       </div>
-      {adding && (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (name.trim()) create.mutate({ projectId, name: name.trim(), targetDate });
-          }}
-        >
-          <Input
-            aria-label={t('milestone-name', 'Milestone name')}
-            placeholder={t('milestone-name', 'Milestone name')}
-            className="h-8 min-w-0 flex-1"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <DateField
-            variant="outline"
-            value={targetDate}
-            onChange={setTargetDate}
-            placeholder={t('target-date', 'Target date')}
-          />
-          <Button type="submit" size="sm" disabled={!name.trim() || create.isPending}>
-            {t('add', 'Add')}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>
-            {t('cancel', 'Cancel')}
-          </Button>
-        </form>
-      )}
+      {adding && <MilestoneForm projectId={projectId} onClose={() => setAdding(false)} />}
       {milestones.data?.length === 0 && !adding && (
         <p className="text-sm text-muted-foreground">
           {t('no-milestones', 'No milestones. Add one to split the project into stages.')}
@@ -84,44 +144,16 @@ export const Milestones = ({ projectId }: { projectId: string }) => {
       )}
       {Boolean(milestones.data?.length) && (
         <ul className="flex flex-col divide-y rounded-lg border">
-          {milestones.data?.map((milestone) => (
-            <li key={milestone.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-              <IconFlag className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{milestone.name}</span>
-              {milestone.targetDate && (
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                  {fullDate(milestone.targetDate)}
-                </span>
-              )}
-              <span className="w-20">
-                <ProgressBar progress={milestone} />
-              </span>
-              <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
-                {percent(milestone.totalCompletedScope, milestone.totalScope)}%
-              </span>
-              {canManage && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  aria-label={t('remove-milestone', 'Remove milestone {{name}}', {
-                    name: milestone.name,
-                  })}
-                  onClick={() =>
-                    void confirm({
-                      message: t(
-                        'remove-milestone-confirm',
-                        'Remove {{name}}? Its tasks stay in the project.',
-                        { name: milestone.name },
-                      ),
-                    }).then(() => remove.mutate({ id: milestone.id }))
-                  }
-                >
-                  <IconTrash className="size-4" />
-                </Button>
-              )}
-            </li>
-          ))}
+          {/* By target date, the next one first; undated milestones last. */}
+          {milestones.data
+            ?.toSorted(
+              (a, b) =>
+                (a.targetDate ? new Date(a.targetDate).getTime() : Infinity) -
+                (b.targetDate ? new Date(b.targetDate).getTime() : Infinity),
+            )
+            .map((milestone) => (
+              <MilestoneRow key={milestone.id} milestone={milestone} canManage={canManage} />
+            ))}
         </ul>
       )}
     </section>

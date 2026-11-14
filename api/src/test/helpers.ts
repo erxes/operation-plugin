@@ -1,7 +1,7 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { sql } from 'drizzle-orm';
 import { PERMISSIONS } from '#/core.ts';
-import { db } from '#/db/client.ts';
+import { withOrg } from '#/db/client.ts';
 
 const ALL = Object.values(PERMISSIONS);
 
@@ -39,14 +39,16 @@ type Published = {
 /** What the plugin published through `core_publish_event`, oldest first. */
 export const eventsOf = async (orgId: string, type?: string) =>
   (
-    await db.execute<Published>(
-      sql`select * from test_core_events where org_id = ${orgId} ${type ? sql`and type = ${type}` : sql``} order by id`,
+    await withOrg(orgId, (tx) =>
+      tx.execute<Published>(
+        sql`select * from test_core_events ${type ? sql`where type = ${type}` : sql``} order by id`,
+      ),
     )
   ).rows;
 
 export const signalsOf = async (orgId: string) =>
   (
-    await db.execute<{ topic: string }>(
-      sql`select topic from test_core_signals where org_id = ${orgId} order by id`,
+    await withOrg(orgId, (tx) =>
+      tx.execute<{ topic: string }>(sql`select topic from test_core_signals order by id`),
     )
   ).rows.map((row) => row.topic);
