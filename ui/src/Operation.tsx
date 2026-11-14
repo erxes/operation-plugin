@@ -17,6 +17,20 @@ const TeamTasks = () => <TasksPage teamId={useParams().teamId} />;
 
 const TeamProjects = () => <ProjectsPage teamId={useParams().teamId} />;
 
+// The old plugin's addresses, which notifications, mentions and bookmarks still use.
+const OldTeamHome = () => <Navigate to={paths.teamTasks(useParams().teamId ?? '')} replace />;
+
+const OldTriageLink = () => {
+  const { teamId = '', triageId = '' } = useParams();
+
+  return (
+    <Navigate
+      to={`${paths.teamTriage(teamId)}?${new URLSearchParams({ triage: triageId }).toString()}`}
+      replace
+    />
+  );
+};
+
 const MainRoutes = () => {
   const { t } = useTranslation('operation');
 
@@ -39,7 +53,10 @@ const MainRoutes = () => {
         <Route path="tasks/:taskId" element={<TaskDetailPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId/:tab?" element={<ProjectDetailPage />} />
+        <Route path="team/:teamId" element={<OldTeamHome />} />
         <Route path="team/:teamId/tasks" element={<TeamTasks />} />
+        <Route path="team/:teamId/tasks/:taskId" element={<TaskDetailPage />} />
+        <Route path="team/:teamId/triage/:triageId" element={<OldTriageLink />} />
         <Route path="team/:teamId/triage" element={<TriagePage />} />
         <Route path="team/:teamId/cycles" element={<CyclesPage />} />
         <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />

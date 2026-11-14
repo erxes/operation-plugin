@@ -3,7 +3,6 @@ import { core, manifest } from '#/core.ts';
 import { pool } from '#/db/client.ts';
 import { runMigrations } from '#/db/migrate.ts';
 import { logger } from '#/logger.ts';
-import { scheduleCycleCheck } from '#/modules/cycles/job.ts';
 import { createApp } from '#/server.ts';
 
 const applied = await runMigrations();
@@ -17,13 +16,8 @@ const server = createApp().listen(config.port, () => {
   logger.info(`API on ${config.publicUrl}, UI entry ${manifest.ui.entry}`);
 });
 
-// Ends cycles past their last day and starts those whose first day has come.
-const stopCycleCheck = scheduleCycleCheck();
-
-const stop = () => {
-  stopCycleCheck();
-  server.close(() => void pool.end());
-};
+const stop = () => server.close(() => void pool.end());
 
 process.once('SIGTERM', stop);
+
 process.once('SIGINT', stop);

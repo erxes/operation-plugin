@@ -11,6 +11,7 @@ import { TeamsSettingsPage } from './TeamsSettingsPage.tsx';
 /** As core's own apps keep settings: their own sidebar, with the way back on top. */
 const SettingsSidebar = () => {
   const { t } = useTranslation('operation');
+
   const items = [
     { path: 'teams', name: t('teams', 'Teams'), icon: IconUsersGroup },
     { path: 'tags', name: t('tags', 'Tags'), icon: IconTag },
@@ -19,19 +20,17 @@ const SettingsSidebar = () => {
 
   return (
     <>
-      <Sidebar.Header className="px-2 pt-0 pb-1">
+      <Sidebar.Header>
         <Sidebar.Menu>
           <Sidebar.MenuItem>
-            <Sidebar.MenuButton asChild>
-              <Link to={paths.myTasks}>
-                <IconChevronLeft />
-                <span>{t('exit-settings', 'Exit settings')}</span>
-              </Link>
+            <Sidebar.MenuButton render={<Link to={paths.myTasks} />}>
+              <IconChevronLeft />
+              <span>{t('exit-settings', 'Exit settings')}</span>
             </Sidebar.MenuButton>
           </Sidebar.MenuItem>
         </Sidebar.Menu>
       </Sidebar.Header>
-      <Sidebar.Content className="styled-scroll gap-1">
+      <Sidebar.Content>
         <Sidebar.Group>
           <Sidebar.GroupContent>
             <Sidebar.Menu>

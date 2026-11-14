@@ -2,10 +2,10 @@ import {
   and,
   arrayOverlaps,
   eq,
+  getTableColumns,
   gt,
   gte,
   ilike,
-  inArray,
   isNull,
   lt,
   lte,
@@ -15,7 +15,7 @@ import {
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { cycles, milestones, projects, statuses, STATUS_TYPES, tasks } from '#/db/schema.ts';
-import { refused, reads, writes } from '#/orpc.ts';
+import { notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
@@ -24,12 +24,19 @@ import {
   Id,
   IdList,
   orderOf,
+  Page,
   PageInput,
   pageOf,
   Priority,
+  Removed,
   type SortKey,
 } from '#/modules/shared.ts';
-import { createTask, getTask, NewTask, removeTask, TaskChanges, updateTask } from './service.ts';
+import { BulkChanges, updateTasks } from './bulk.ts';
+import { getTask } from './queries.ts';
+import { Task } from './schemas.ts';
+import { createTask, NewTask, removeTasks, TaskChanges, updateTask } from './service.ts';
+
+const { orgId, ...columns } = getTableColumns(tasks);
 
 const Range = z
   .object({ from: DateInput.optional(), to: DateInput.optional() })
@@ -103,17 +110,17 @@ const cycleWindow = (window: z.infer<typeof CycleWindow>, teamId: string | undef
   return sql`${tasks.cycleId} in (select ${cycles.id} from ${cycles} where ${and(team, when)})`;
 };
 
-export const taskConditions = (
-  orgId: string,
-  userId: string,
-  filter: TaskFilter,
-): SQL | undefined => {
-  const byProject = filter.projectStatus || filter.projectPriority || filter.projectLeadId;
+export const taskConditions = (userId: string, filter: TaskFilter): SQL | undefined => {
+  // Priority 0 ("no priority") is a filter too, so test for presence.
+  const byProject =
+    filter.projectStatus !== undefined ||
+    filter.projectPriority !== undefined ||
+    filter.projectLeadId !== undefined;
+
   // A project's view shows the tasks of all its teams.
   const inProject = filter.projectId && filter.projectId !== 'none';
 
   return and(
-    eq(tasks.orgId, orgId),
     filter.search ? ilike(tasks.name, contains(filter.search)) : undefined,
     filter.teamId && !inProject ? eq(tasks.teamId, filter.teamId) : undefined,
     filter.statusId ? eq(tasks.statusId, filter.statusId) : undefined,
@@ -140,7 +147,6 @@ export const taskConditions = (
     filter.companyId ? eq(tasks.companyId, filter.companyId) : undefined,
     byProject
       ? sql`${tasks.projectId} in (select ${projects.id} from ${projects} where ${and(
-          eq(projects.orgId, orgId),
           filter.projectStatus ? eq(projects.status, filter.projectStatus) : undefined,
           filter.projectPriority === undefined
             ? undefined
@@ -186,18 +192,20 @@ const SORTS = {
   ],
 } satisfies Record<string, SortKey[]>;
 
-const list = reads()
+const list = reads(PERMISSIONS.taskView)
   .input(
     TaskFilter.extend(PageInput.shape).extend({
       sort: z.enum(['status', 'updated', 'created']).default('status'),
     }),
   )
+  .output(Page(Task).extend({ totalCount: z.number() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = SORTS[input.sort];
-    const where = taskConditions(member.orgId, member.userId, input);
+    const where = taskConditions(member.userId, input);
+
     const rows = await tx
       .select({
-        task: tasks,
+        task: columns,
         statusOrder: statuses.order,
         statusName: sql<string>`lower(${statuses.name})`,
       })
@@ -206,10 +214,12 @@ const list = reads()
       .where(and(where, afterCursor(keys, decodeCursor(input.cursor))))
       .orderBy(...orderOf(keys))
       .limit(input.limit + 1);
+
     const [count] = await tx
       .select({ total: sql<number>`count(*)::int` })
       .from(tasks)
       .where(where);
+
     const page = pageOf(rows, input.limit, ({ task, statusOrder, statusName }) =>
       input.sort === 'status'
         ? [task.statusType, statusOrder, statusName, task.updatedAt.toISOString(), task.id]
@@ -223,16 +233,19 @@ const list = reads()
     };
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.taskView)
   .input(z.object({ id: Id }))
-  .handler(({ input, context: { tx, member } }) => getTask(tx, member.orgId, input.id));
+  .output(Task)
+  .handler(({ input, context: { tx } }) => getTask(tx, input.id));
 
 const create = writes(PERMISSIONS.taskCreate)
   .input(NewTask)
+  .output(Task)
   .handler(({ input, context: { tx, member } }) => createTask(tx, member, input));
 
 const update = writes(PERMISSIONS.taskUpdate)
   .input(TaskChanges.extend({ id: Id }))
+  .output(Task)
   .handler(({ input: { id, ...changes }, context: { tx, member } }) => {
     if (Object.keys(changes).length === 0) throw refused('Nothing to change');
 
@@ -241,24 +254,31 @@ const update = writes(PERMISSIONS.taskUpdate)
 
 const remove = writes(PERMISSIONS.taskRemove)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await removeTask(tx, member, input.id);
+    const [id] = await removeTasks(tx, member, [input.id]);
 
-    return { id: input.id };
+    if (!id) throw notFound('task');
+
+    return { id };
   });
 
 /** Several tasks at once from the list's selection. */
 const removeMany = writes(PERMISSIONS.taskRemove)
   .input(z.object({ ids: z.array(Id).min(1).max(100) }))
+  .output(z.object({ ids: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const found = await tx
-      .select({ id: tasks.id })
-      .from(tasks)
-      .where(and(eq(tasks.orgId, member.orgId), inArray(tasks.id, input.ids)));
-
-    for (const { id } of found) await removeTask(tx, member, id);
-
-    return { ids: found.map((row) => row.id) };
+    return { ids: await removeTasks(tx, member, input.ids) };
   });
 
-export const taskProcedures = { list, get, create, update, remove, removeMany };
+/** The same changes to several tasks from the list's selection. */
+const updateMany = writes(PERMISSIONS.taskUpdate)
+  .input(z.object({ ids: z.array(Id).min(1).max(200), changes: BulkChanges }))
+  .output(z.array(Task))
+  .handler(({ input: { ids, changes }, context: { tx, member } }) => {
+    if (Object.keys(changes).length === 0) throw refused('Nothing to change');
+
+    return updateTasks(tx, member, ids, changes);
+  });
+
+export const taskProcedures = { list, get, create, update, updateMany, remove, removeMany };

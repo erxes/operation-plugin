@@ -1,9 +1,21 @@
+import { ColorMark } from './ColorMark.tsx';
+import { cn } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { percent, shortDate } from '../lib/format.ts';
 import type { Progress, ProgressChart as Chart } from '../lib/types.ts';
 
 const STARTED = '#F59E0B';
 const COMPLETED = '#16A34A';
+
+const ProgressSegment = ({ value, color }: { value: number; color: string }) => {
+  const cssVariables: Record<`--${string}`, string> = {
+    '--bar-width': `${value}%`,
+    '--item-color': color,
+  };
+
+  return <span aria-hidden className="w-(--bar-width) bg-(--item-color)" style={cssVariables} />;
+};
 
 /** Completed and started scope as one bar, completed first. */
 export const ProgressBar = ({ progress }: { progress: Progress }) => {
@@ -14,8 +26,8 @@ export const ProgressBar = ({ progress }: { progress: Progress }) => {
   return (
     // Two segments, so not a native <progress>; the text says the same for screen readers.
     <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-      <span aria-hidden style={{ width: `${done}%`, background: COMPLETED }} />
-      <span aria-hidden style={{ width: `${started}%`, background: STARTED }} />
+      <ProgressSegment value={done} color={COMPLETED} />
+      <ProgressSegment value={started} color={STARTED} />
       <span className="sr-only">
         {t('progress-text', '{{done}}% completed, {{started}}% started', { done, started })}
       </span>
@@ -26,6 +38,7 @@ export const ProgressBar = ({ progress }: { progress: Progress }) => {
 /** Scope, started and completed, as three figures and a bar. */
 export const ProgressSummary = ({ progress }: { progress: Progress }) => {
   const { t } = useTranslation('operation');
+
   const figures = [
     { label: t('scope', 'Scope'), value: progress.totalScope, color: undefined },
     {
@@ -46,9 +59,7 @@ export const ProgressSummary = ({ progress }: { progress: Progress }) => {
         {figures.map((figure) => (
           <div key={figure.label} className="flex flex-col gap-0.5">
             <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {figure.color && (
-                <span className="size-2 rounded-full" style={{ background: figure.color }} />
-              )}
+              {figure.color && <ColorMark className="size-2 rounded-full" color={figure.color} />}
               {figure.label}
             </dt>
             <dd className="text-lg font-semibold tabular-nums">
@@ -69,8 +80,123 @@ export const ProgressSummary = ({ progress }: { progress: Progress }) => {
 
 const WIDTH = 640;
 const HEIGHT = 160;
+
 // The labels sit outside the SVG, so only room for the stroke at the top and bottom.
 const PAD = { top: 4, right: 0, bottom: 2, left: 0 };
+
+type Day = Chart['chartData'][number];
+
+/** Lines and areas, scaled to the SVG's viewBox; the lines stop at the last day in `drawn`. */
+const ChartPlot = ({
+  days,
+  drawn,
+  totalScope,
+}: {
+  days: Day[];
+  drawn: Day[];
+  totalScope: number;
+}) => {
+  const top = Math.max(totalScope, ...days.map((day) => day.started + day.completed), 1);
+
+  const x = (index: number) =>
+    PAD.left +
+    (days.length === 1 ? 0 : (index / (days.length - 1)) * (WIDTH - PAD.left - PAD.right));
+
+  const y = (value: number) => PAD.top + (1 - value / top) * (HEIGHT - PAD.top - PAD.bottom);
+
+  const line = (value: (day: Day) => number) =>
+    drawn.map((day, index) => `${index ? 'L' : 'M'}${x(index)},${y(value(day))}`).join(' ');
+
+  const area = (value: (day: Day) => number) =>
+    `${line(value)} L${x(drawn.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+
+  return (
+    // Stretched to the width; strokes keep their size and the labels are text.
+    <svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      preserveAspectRatio="none"
+      className="w-full text-muted-foreground"
+      height={HEIGHT}
+      aria-hidden
+    >
+      <line
+        x1={0}
+        x2={WIDTH}
+        y1={y(totalScope)}
+        y2={y(totalScope)}
+        stroke="currentColor"
+        strokeOpacity={0.5}
+        strokeDasharray="4 4"
+        vectorEffect="non-scaling-stroke"
+      />
+      <line
+        x1={0}
+        x2={WIDTH}
+        y1={y(0)}
+        y2={y(0)}
+        stroke="currentColor"
+        strokeOpacity={0.2}
+        vectorEffect="non-scaling-stroke"
+      />
+      {drawn.length > 0 && (
+        <>
+          <path d={area((day) => day.started + day.completed)} fill={STARTED} fillOpacity={0.18} />
+          <path
+            d={line((day) => day.started + day.completed)}
+            fill="none"
+            stroke={STARTED}
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+          />
+          <path d={area((day) => day.completed)} fill={COMPLETED} fillOpacity={0.22} />
+          <path
+            d={line((day) => day.completed)}
+            fill="none"
+            stroke={COMPLETED}
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+          />
+        </>
+      )}
+      {drawn.length > 0 && drawn.length < days.length && (
+        // Today, where the lines stop.
+        <line
+          x1={x(drawn.length - 1)}
+          x2={x(drawn.length - 1)}
+          y1={0}
+          y2={HEIGHT}
+          stroke="currentColor"
+          strokeOpacity={0.35}
+          strokeDasharray="2 3"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+    </svg>
+  );
+};
+
+const ChartLegend = () => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <figcaption className="flex gap-4 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <ColorMark className="h-0.5 w-3" color={STARTED} />
+        {t('started', 'Started')}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <ColorMark className="h-0.5 w-3" color={COMPLETED} />
+        {t('completed', 'Completed')}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <svg width="12" height="1" aria-hidden>
+          <line x1="0" x2="12" y1="0.5" y2="0.5" stroke="currentColor" strokeDasharray="3 3" />
+        </svg>
+        {t('scope', 'Scope')}
+      </span>
+    </figcaption>
+  );
+};
 
 /**
  * Cumulative started and completed scope per day, under the total scope
@@ -78,23 +204,19 @@ const PAD = { top: 4, right: 0, bottom: 2, left: 0 };
  */
 export const ProgressChart = ({ chart }: { chart: Chart }) => {
   const { t } = useTranslation('operation');
+  const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
   const days = chart.chartData;
 
   if (!days.length) return null;
 
-  const top = Math.max(chart.totalScope, ...days.map((day) => day.started + day.completed), 1);
-  const x = (index: number) =>
-    PAD.left +
-    (days.length === 1 ? 0 : (index / (days.length - 1)) * (WIDTH - PAD.left - PAD.right));
-  const y = (value: number) => PAD.top + (1 - value / top) * (HEIGHT - PAD.top - PAD.bottom);
-  const line = (value: (day: (typeof days)[number]) => number) =>
-    days.map((day, index) => `${index ? 'L' : 'M'}${x(index)},${y(value(day))}`).join(' ');
-  const area = (value: (day: (typeof days)[number]) => number) =>
-    `${line(value)} L${x(days.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  // The axis spans the whole period; the lines stop at today, as the days after haven't happened.
+  const drawn = days.filter((day) => day.date <= today);
+
   const labels = [0, Math.floor((days.length - 1) / 2), days.length - 1].filter(
     (index, position, all) => all.indexOf(index) === position,
   );
-  const last = days.at(-1);
+
+  const last = drawn.at(-1);
 
   return (
     <figure className="flex flex-col gap-2">
@@ -108,92 +230,63 @@ export const ProgressChart = ({ chart }: { chart: Chart }) => {
       <span className="text-xs text-muted-foreground tabular-nums">
         {t('scope-points', '{{count}} points in scope', { count: chart.totalScope })}
       </span>
-      {/* Stretched to the width; strokes keep their size and the labels are text. */}
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="none"
-        className="w-full text-muted-foreground"
-        style={{ height: HEIGHT }}
-        aria-hidden
-      >
-        <line
-          x1={0}
-          x2={WIDTH}
-          y1={y(chart.totalScope)}
-          y2={y(chart.totalScope)}
-          stroke="currentColor"
-          strokeOpacity={0.5}
-          strokeDasharray="4 4"
-          vectorEffect="non-scaling-stroke"
-        />
-        <line
-          x1={0}
-          x2={WIDTH}
-          y1={y(0)}
-          y2={y(0)}
-          stroke="currentColor"
-          strokeOpacity={0.2}
-          vectorEffect="non-scaling-stroke"
-        />
-        <path d={area((day) => day.started + day.completed)} fill={STARTED} fillOpacity={0.18} />
-        <path
-          d={line((day) => day.started + day.completed)}
-          fill="none"
-          stroke={STARTED}
-          strokeWidth={2}
-          vectorEffect="non-scaling-stroke"
-        />
-        <path d={area((day) => day.completed)} fill={COMPLETED} fillOpacity={0.22} />
-        <path
-          d={line((day) => day.completed)}
-          fill="none"
-          stroke={COMPLETED}
-          strokeWidth={2}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <ChartPlot days={days} drawn={drawn} totalScope={chart.totalScope} />
       <div className="flex justify-between text-xs text-muted-foreground tabular-nums" aria-hidden>
         {labels.map((index) => (
           <span key={index}>{shortDate(`${days[index]?.date}T00:00:00`)}</span>
         ))}
       </div>
-      <figcaption className="flex gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-3" style={{ background: STARTED }} />
-          {t('started', 'Started')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-3" style={{ background: COMPLETED }} />
-          {t('completed', 'Completed')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-3 border-t border-dashed" style={{ borderColor: 'currentColor' }} />
-          {t('scope', 'Scope')}
-        </span>
-      </figcaption>
+      <ChartLegend />
     </figure>
   );
 };
 
-/** One row per assignee, team or project: name, bar, completed share. */
+const BreakdownRow = ({ label, progress }: { label: React.ReactNode; progress: Progress }) => (
+  <>
+    <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+    <span className="w-24 shrink-0">
+      <ProgressBar progress={progress} />
+    </span>
+    <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+      {percent(progress.totalCompletedScope, progress.totalScope)}%
+    </span>
+  </>
+);
+
+/**
+ * One row per assignee, team or project: name, bar, completed share. With
+ * `onSelect`, each row is a toggle button and `selected` is the pressed one.
+ */
 export const ProgressBreakdown = ({
   rows,
+  selected,
+  onSelect,
 }: {
   rows: { key: string; label: React.ReactNode; progress: Progress }[];
+  selected?: string;
+  onSelect?: (key: string) => void;
 }) => (
-  <ul className="flex flex-col gap-3">
-    {rows.map((row) => (
-      <li
-        key={row.key}
-        className="grid items-center gap-3 text-sm"
-        style={{ gridTemplateColumns: 'minmax(0, 1fr) 6rem 3rem' }}
-      >
-        <span className="min-w-0 truncate">{row.label}</span>
-        <ProgressBar progress={row.progress} />
-        <span className="text-right text-xs text-muted-foreground tabular-nums">
-          {percent(row.progress.totalCompletedScope, row.progress.totalScope)}%
-        </span>
-      </li>
-    ))}
+  <ul className={onSelect ? 'flex flex-col gap-1' : 'flex flex-col gap-3'}>
+    {rows.map((row) =>
+      onSelect ? (
+        <li key={row.key}>
+          <button
+            type="button"
+            aria-pressed={selected === row.key}
+            onClick={() => onSelect(row.key)}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent/50',
+              selected === row.key && 'bg-accent',
+            )}
+          >
+            <BreakdownRow label={row.label} progress={row.progress} />
+          </button>
+        </li>
+      ) : (
+        <li key={row.key} className="flex items-center gap-3 text-sm">
+          <BreakdownRow label={row.label} progress={row.progress} />
+        </li>
+      ),
+    )}
   </ul>
 );

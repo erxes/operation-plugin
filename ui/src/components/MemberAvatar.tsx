@@ -11,13 +11,16 @@ const initials = (name: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join('');
 
+// erxes-ui's small avatars (12 and 14px) are too small to read initials.
+const SIZES = { sm: 'size-5', md: 'size-7 text-xs' } as const;
+
 export const MemberAvatar = ({
   member,
   size = 'sm',
   className,
 }: {
   member: Member | undefined;
-  size?: 'xs' | 'sm' | 'default';
+  size?: keyof typeof SIZES;
   className?: string;
 }) => {
   const { t } = useTranslation('operation');
@@ -25,7 +28,7 @@ export const MemberAvatar = ({
   if (!member) {
     return (
       <IconUserCircle
-        className={cn('size-5 shrink-0 text-muted-foreground', className)}
+        className={cn(SIZES[size], 'shrink-0 text-muted-foreground', className)}
         aria-label={t('unassigned', 'Unassigned')}
       />
     );
@@ -34,17 +37,24 @@ export const MemberAvatar = ({
   const name = memberName(member);
 
   return (
-    <Tooltip.Provider>
-      <Tooltip>
-        <Tooltip.Trigger asChild>
-          <Avatar size={size} className={className}>
+    <span className={cn('inline-flex shrink-0', className)}>
+      <Tooltip.Provider>
+        <Tooltip>
+          <Tooltip.Trigger
+            render={
+              <Avatar
+                size={size === 'sm' ? 'sm' : 'default'}
+                className={size === 'sm' ? 'size-5 shrink-0' : 'size-7 shrink-0'}
+              />
+            }
+          >
             {member.avatarUrl && <Avatar.Image src={member.avatarUrl} alt="" />}
             <Avatar.Fallback>{initials(name)}</Avatar.Fallback>
-          </Avatar>
-        </Tooltip.Trigger>
-        <Tooltip.Content>{name}</Tooltip.Content>
-      </Tooltip>
-    </Tooltip.Provider>
+          </Tooltip.Trigger>
+          <Tooltip.Content>{name}</Tooltip.Content>
+        </Tooltip>
+      </Tooltip.Provider>
+    </span>
   );
 };
 
@@ -54,7 +64,7 @@ export const MemberLabel = ({ member }: { member: Member | undefined }) => {
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <MemberAvatar member={member} size="xs" />
+      <MemberAvatar member={member} />
       <span className="truncate">
         {member ? memberName(member) : t('unassigned', 'Unassigned')}
       </span>

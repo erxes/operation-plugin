@@ -1,132 +1,75 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Dialog, Editor, Input, Label, Select } from 'erxes-ui';
-import { useState } from 'react';
+import { Button, Checkbox, Dialog, Editor } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import {
-  DateField,
-  MemberPicker,
-  PriorityPicker,
-  ProjectPicker,
-  StatusPicker,
-} from '../components/pickers.tsx';
-import { paths } from '../layout/paths.ts';
-import { useMutationHandlers } from '../lib/mutations.ts';
-import { orpc } from '../orpc.ts';
+import { DraftOptions } from './TaskDraftFields.tsx';
+import { DraftAvailability } from './DraftAvailability.tsx';
+import type { DraftContext } from './useDraftState.ts';
+import { useTaskDraft } from './useTaskDraft.ts';
 
-type Draft = {
-  teamId: string;
-  name: string;
-  description: string | null;
-  statusId: string | null;
-  priority: number;
-  assigneeId: string | null;
-  projectId: string | null;
-  targetDate: Date | null;
+const CreateFooter = ({ form }: { form: ReturnType<typeof useTaskDraft> }) => {
+  const { t } = useTranslation('operation');
+  const { draft } = form;
+
+  return (
+    <Dialog.Footer>
+      <label className="flex flex-1 items-center gap-2 text-sm">
+        <Checkbox
+          checked={form.createMore}
+          onCheckedChange={(checked) => form.setCreateMore(checked)}
+        />
+        {t('create-more', 'Create more')}
+      </label>
+      <Button type="button" variant="ghost" onClick={form.close}>
+        {t('cancel', 'Cancel')}
+      </Button>
+      <Button
+        type="submit"
+        disabled={!form.canCreate || !form.current || !draft.name.trim() || form.pending}
+      >
+        {t('create-task', 'Create task')}
+      </Button>
+    </Dialog.Footer>
+  );
 };
 
-const blank = (teamId: string, projectId?: string): Draft => ({
-  teamId,
-  name: '',
-  description: null,
-  statusId: null,
-  priority: 0,
-  assigneeId: null,
-  projectId: projectId ?? null,
-  targetDate: null,
-});
+type TaskCreateProps = DraftContext & { open: boolean; onOpenChange: (open: boolean) => void };
 
-const pick = <T,>(value: unknown, is: (value: unknown) => value is T, fallback: T) =>
-  is(value) ? value : fallback;
+const cssVariables: Record<`--${string}`, string> = { '--available-height': '90dvh' };
 
-const isString = (value: unknown): value is string => typeof value === 'string';
+export const TaskCreateDialog = (props: TaskCreateProps) => (
+  <TaskCreateForm
+    key={[props.teamId, props.projectId, props.cycleId, props.defaultStatusId].join(':')}
+    {...props}
+  />
+);
 
-const isNumber = (value: unknown): value is number => typeof value === 'number';
-
-/**
- * A new task. `teamId`, `projectId` and `cycleId` come from the page it was
- * opened on; a team's template fills in its defaults.
- */
-export const TaskCreateDialog = ({
+const TaskCreateForm = ({
   open,
   onOpenChange,
   teamId,
   projectId,
   projectTeamIds,
   cycleId,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  teamId?: string;
-  projectId?: string;
-  /** In a project: only its teams can take the task. */
-  projectTeamIds?: string[];
-  cycleId?: string;
-}) => {
+  defaultStatusId,
+}: TaskCreateProps) => {
   const { t } = useTranslation('operation');
-  const navigate = useNavigate();
-  const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
-  const choices = (teams.data ?? []).filter(
-    (team) => !projectTeamIds || projectTeamIds.includes(team.id),
-  );
-  const firstTeam = teamId ?? choices[0]?.id ?? '';
-  const [draft, setDraft] = useState<Draft>(() => blank(firstTeam, projectId));
-  const [editorKey, setEditorKey] = useState(0);
-  const current = draft.teamId || firstTeam;
-  const templates = useQuery({
-    ...orpc.templates.list.queryOptions({ input: { teamId: current } }),
-    enabled: Boolean(current),
+
+  const form = useTaskDraft({
+    teamId,
+    projectId,
+    projectTeamIds,
+    cycleId,
+    defaultStatusId,
+    onOpenChange,
   });
-  const set = (changes: Partial<Draft>) => setDraft((before) => ({ ...before, ...changes }));
-  const close = () => {
-    onOpenChange(false);
-    setDraft(blank(firstTeam, projectId));
-    setEditorKey((key) => key + 1);
-  };
-  const create = useMutation(
-    orpc.tasks.create.mutationOptions(useMutationHandlers([orpc.tasks.key(), orpc.projects.key()])),
-  );
 
-  const applyTemplate = (id: string) => {
-    const defaults = templates.data?.find((template) => template.id === id)?.defaults ?? {};
-
-    set({
-      name: pick(defaults.name, isString, draft.name),
-      description: pick(defaults.description, isString, draft.description ?? '') || null,
-      priority: pick(defaults.priority, isNumber, draft.priority),
-      assigneeId: pick(defaults.assigneeId, isString, draft.assigneeId ?? '') || null,
-      statusId: pick(defaults.statusId, isString, draft.statusId ?? '') || null,
-    });
-    setEditorKey((key) => key + 1);
-  };
-
-  const submit = () => {
-    if (!current || !draft.name.trim()) return;
-
-    create.mutate(
-      {
-        teamId: current,
-        name: draft.name.trim(),
-        description: draft.description,
-        statusId: draft.statusId ?? undefined,
-        priority: draft.priority,
-        assigneeId: draft.assigneeId,
-        projectId: draft.projectId,
-        targetDate: draft.targetDate,
-        cycleId: cycleId ?? undefined,
-      },
-      {
-        onSuccess: (task) => {
-          close();
-          void navigate(paths.task(task.id));
-        },
-      },
-    );
-  };
+  const { draft, set } = form;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <Dialog.Content className="max-w-2xl">
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : form.close())}>
+      <Dialog.Content
+        className="max-h-(--available-height) max-w-2xl overflow-y-auto"
+        style={cssVariables}
+      >
         <Dialog.Header>
           <Dialog.Title>{t('new-task', 'New task')}</Dialog.Title>
           <Dialog.Description className="sr-only">
@@ -134,127 +77,40 @@ export const TaskCreateDialog = ({
           </Dialog.Description>
         </Dialog.Header>
         <form
+          aria-label={t('new-task', 'New task')}
           className="flex flex-col gap-4"
+          onKeyDownCapture={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+              event.preventDefault();
+              form.submit();
+            }
+          }}
           onSubmit={(event) => {
             event.preventDefault();
-            submit();
+            form.submit();
           }}
         >
-          <div className="flex flex-wrap gap-2">
-            {!teamId && (
-              <Select
-                value={current}
-                onValueChange={(next) =>
-                  set({
-                    teamId: next,
-                    statusId: null,
-                    assigneeId: null,
-                    projectId: projectId ?? null,
-                  })
-                }
-              >
-                <Select.Trigger className="h-8 w-auto min-w-32" aria-label={t('team', 'Team')}>
-                  <Select.Value placeholder={t('team', 'Team')} />
-                </Select.Trigger>
-                <Select.Content>
-                  {choices.map((team) => (
-                    <Select.Item key={team.id} value={team.id}>
-                      {team.name}
-                    </Select.Item>
-                  ))}
-                </Select.Content>
-              </Select>
-            )}
-            {Boolean(templates.data?.length) && (
-              <Select onValueChange={applyTemplate}>
-                <Select.Trigger
-                  className="h-8 w-auto min-w-32"
-                  aria-label={t('template', 'Template')}
-                >
-                  <Select.Value placeholder={t('use-template', 'Use a template')} />
-                </Select.Trigger>
-                <Select.Content>
-                  {templates.data?.map((template) => (
-                    <Select.Item key={template.id} value={template.id}>
-                      {template.name}
-                    </Select.Item>
-                  ))}
-                </Select.Content>
-              </Select>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="task-name">{t('name', 'Name')}</Label>
-            <Input
-              id="task-name"
-              required
-              maxLength={500}
-              value={draft.name}
-              onChange={(event) => set({ name: event.target.value })}
+          {/* First in the form, so the dialog opens with the cursor in it. */}
+          <input
+            aria-label={t('name', 'Name')}
+            placeholder={t('task-name-placeholder', 'Task name')}
+            required
+            maxLength={500}
+            value={draft.name}
+            onChange={(event) => set({ name: event.target.value })}
+            className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground"
+          />
+          <div className="text-sm">
+            <Editor
+              key={form.editorKey}
+              initialContent={draft.description ?? undefined}
+              onChange={(description) => set({ description })}
+              scope="operation-new-task"
             />
           </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{t('description', 'Description')}</span>
-            <div>
-              <Editor
-                key={editorKey}
-                initialContent={draft.description ?? undefined}
-                onChange={(description) => set({ description })}
-                scope="operation-new-task"
-              />
-            </div>
-          </div>
-          {current && (
-            <div className="flex flex-wrap gap-2">
-              <StatusPicker
-                variant="outline"
-                teamId={current}
-                value={draft.statusId ?? ''}
-                onChange={(statusId) => set({ statusId })}
-                placeholder={t('default-status', 'Default status')}
-              />
-              <PriorityPicker
-                variant="outline"
-                value={draft.priority}
-                onChange={(priority) => set({ priority: priority ?? 0 })}
-              />
-              <MemberPicker
-                variant="outline"
-                className="max-w-48"
-                teamIds={[current]}
-                value={draft.assigneeId}
-                onChange={(assigneeId) => set({ assigneeId })}
-              />
-              {!projectId && (
-                <ProjectPicker
-                  variant="outline"
-                  className="max-w-48"
-                  teamId={current}
-                  value={draft.projectId}
-                  onChange={(next) => set({ projectId: next })}
-                />
-              )}
-              <DateField
-                variant="outline"
-                value={draft.targetDate}
-                onChange={(targetDate) => set({ targetDate })}
-                placeholder={t('due-date', 'Due date')}
-              />
-            </div>
-          )}
-          {!choices.length && !teams.isPending && (
-            <p className="text-sm text-muted-foreground">
-              {t('join-team-first', 'Join a team in Operation settings to create tasks.')}
-            </p>
-          )}
-          <Dialog.Footer>
-            <Button type="button" variant="ghost" onClick={close}>
-              {t('cancel', 'Cancel')}
-            </Button>
-            <Button type="submit" disabled={!current || !draft.name.trim() || create.isPending}>
-              {t('create-task', 'Create task')}
-            </Button>
-          </Dialog.Footer>
+          <DraftOptions form={form} teamId={teamId} projectId={projectId} />
+          <DraftAvailability form={form} />
+          <CreateFooter form={form} />
         </form>
       </Dialog.Content>
     </Dialog>

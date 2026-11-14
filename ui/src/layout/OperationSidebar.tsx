@@ -23,8 +23,17 @@ const TeamGroup = ({ team }: { team: Team }) => {
   const { t } = useTranslation('operation');
   const { pathname } = useLocation();
   const base = `/operation/team/${team.id}`;
-  const inTeam = pathname.startsWith(`${base}/`);
+  const taskId = pathname.match(/^\/operation\/tasks\/([^/]+)$/)?.[1];
+
+  const detail = useQuery({
+    ...orpc.tasks.get.queryOptions({ input: { id: taskId ?? '' } }),
+    enabled: Boolean(taskId),
+  });
+
+  const taskInTeam = detail.data?.teamId === team.id;
+  const inTeam = pathname.startsWith(`${base}/`) || taskInTeam;
   const [open, setOpen] = useState(true);
+
   const items = [
     { to: paths.teamTasks(team.id), label: t('tasks', 'Tasks'), icon: IconChecklist },
     ...(team.triageEnabled
@@ -39,7 +48,6 @@ const TeamGroup = ({ team }: { team: Team }) => {
   return (
     <Sidebar.MenuItem>
       <Sidebar.MenuButton
-        className="px-2"
         isActive={inTeam && !open}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -54,11 +62,14 @@ const TeamGroup = ({ team }: { team: Team }) => {
         <Sidebar.Sub>
           {items.map(({ to, label, icon: Icon }) => (
             <Sidebar.SubItem key={to}>
-              <Sidebar.SubButton asChild isActive={pathname.startsWith(to)}>
-                <Link to={to}>
-                  <Icon />
-                  <span>{label}</span>
-                </Link>
+              <Sidebar.SubButton
+                isActive={
+                  pathname.startsWith(to) || (taskInTeam && to === paths.teamTasks(team.id))
+                }
+                render={<Link to={to} />}
+              >
+                <Icon />
+                <span>{label}</span>
               </Sidebar.SubButton>
             </Sidebar.SubItem>
           ))}
@@ -73,20 +84,24 @@ export const OperationSidebar = () => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
+  const { pathname } = useLocation();
 
   useLive(['teams'], [orpc.teams.key()]);
 
   return (
     <>
-      <Sidebar.Group className="px-2 py-1">
+      <Sidebar.Group>
         <Sidebar.GroupContent>
           <Sidebar.Menu>
-            <NavigationMenuLinkItem
-              pathPrefix="operation"
-              path="tasks"
-              name={t('my-tasks', 'My tasks')}
-              icon={IconSquareCheck}
-            />
+            <Sidebar.MenuItem>
+              <Sidebar.MenuButton
+                isActive={pathname === paths.myTasks}
+                render={<Link to={paths.myTasks} />}
+              >
+                <IconSquareCheck />
+                <span>{t('my-tasks', 'My tasks')}</span>
+              </Sidebar.MenuButton>
+            </Sidebar.MenuItem>
             <NavigationMenuLinkItem
               pathPrefix="operation"
               path="projects"
@@ -96,7 +111,7 @@ export const OperationSidebar = () => {
           </Sidebar.Menu>
         </Sidebar.GroupContent>
       </Sidebar.Group>
-      <Sidebar.Group className="px-2 py-1">
+      <Sidebar.Group>
         <Sidebar.GroupLabel>{t('your-teams', 'Your teams')}</Sidebar.GroupLabel>
         <Sidebar.GroupContent>
           <Sidebar.Menu>
@@ -115,11 +130,9 @@ export const OperationSidebar = () => {
             )}
             {teams.data?.length === 0 && me.can('team.create') && (
               <Sidebar.MenuItem>
-                <Sidebar.MenuButton asChild className="px-2 text-muted-foreground">
-                  <Link to={paths.settingsTeams}>
-                    <IconUsersGroup />
-                    <span>{t('create-first-team', 'Create a team')}</span>
-                  </Link>
+                <Sidebar.MenuButton render={<Link to={paths.settingsTeams} />}>
+                  <IconUsersGroup />
+                  <span>{t('create-first-team', 'Create a team')}</span>
                 </Sidebar.MenuButton>
               </Sidebar.MenuItem>
             )}

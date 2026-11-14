@@ -10,6 +10,7 @@ const setup = async () => {
   const lead = memberOf(orgId, 'lead');
   const team = await call(router.teams.create, { name: 'Platform', memberIds: ['dev'] }, as(lead));
   const statuses = await call(router.statuses.list, { teamId: team.id }, as(lead));
+
   const statusOf = (type: number) => {
     const status = statuses.find((candidate) => candidate.type === type);
 
@@ -24,11 +25,13 @@ const setup = async () => {
 describe('tasks', () => {
   it('numbers tasks per team and starts them in the first to-do status', async () => {
     const { lead, team, statusOf } = await setup();
+
     const first = await call(
       router.tasks.create,
       { teamId: team.id, name: 'Login page' },
       as(lead),
     );
+
     const second = await call(router.tasks.create, { teamId: team.id, name: 'Sign-up' }, as(lead));
 
     expect(first).toMatchObject({
@@ -113,6 +116,7 @@ describe('tasks', () => {
     const { lead, team } = await setup();
     const other = await call(router.teams.create, { name: 'Design' }, as(lead));
     const [foreign] = await call(router.statuses.list, { teamId: other.id }, as(lead));
+
     const project = await call(
       router.projects.create,
       { name: 'Brand', teamIds: [other.id] },
@@ -132,12 +136,15 @@ describe('tasks', () => {
     const other = await call(router.teams.create, { name: 'Design' }, as(lead));
 
     await call(router.tasks.create, { teamId: other.id, name: 'Existing' }, as(lead));
+
     const task = await call(
       router.tasks.create,
       { teamId: team.id, name: 'Logo', statusId: statusOf(STATUS_TYPES.started).id },
       as(lead),
     );
+
     const moved = await call(router.tasks.update, { id: task.id, teamId: other.id }, as(lead));
+
     const otherStarted = (
       await call(router.statuses.list, { teamId: other.id, type: STATUS_TYPES.started }, as(lead))
     )[0];
@@ -155,12 +162,15 @@ describe('tasks', () => {
 
     await call(router.teams.update, { id: team.id, cycleEnabled: true }, as(lead));
     const start = new Date(Date.now() + 86_400_000);
+
     const cycle = await call(
       router.cycles.create,
       { teamId: team.id, startDate: start, endDate: new Date(start.getTime() + 7 * 86_400_000) },
       as(lead),
     );
+
     const task = await call(router.tasks.create, { teamId: team.id, name: 'Due soon' }, as(lead));
+
     const updated = await call(
       router.tasks.update,
       { id: task.id, targetDate: new Date(start.getTime() + 2 * 86_400_000) },
@@ -172,11 +182,13 @@ describe('tasks', () => {
 
   it('lists by status type, then status order, in pages, with filters', async () => {
     const { lead, team, statusOf } = await setup();
+
     const backlog = await call(
       router.tasks.create,
       { teamId: team.id, name: 'Later', statusId: statusOf(STATUS_TYPES.backlog).id },
       as(lead),
     );
+
     const doing = await call(
       router.tasks.create,
       {
@@ -187,6 +199,7 @@ describe('tasks', () => {
       },
       as(lead),
     );
+
     const todo = await call(
       router.tasks.create,
       { teamId: team.id, name: 'Next', priority: 1 },
@@ -243,13 +256,16 @@ describe('tasks', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('lets every member read, and only those granted change', async () => {
+  it('lets only those granted read, and only those granted change', async () => {
     const { orgId, lead, team } = await setup();
-    const reader = memberOf(orgId, 'reader', []);
+    const reader = memberOf(orgId, 'reader', [PERMISSIONS.taskView]);
 
     await call(router.tasks.create, { teamId: team.id, name: 'Visible' }, as(lead));
 
     expect((await call(router.tasks.list, { teamId: team.id }, as(reader))).items).toHaveLength(1);
+    await expect(
+      call(router.tasks.list, { teamId: team.id }, as(memberOf(orgId, 'none', []))),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(
       call(router.tasks.create, { teamId: team.id, name: 'Nope' }, as(reader)),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });

@@ -4,6 +4,7 @@ import { withOrg } from '#/db/client.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
 import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { runCycleCheck } from '../job.ts';
 import { checkCycles } from '../service.ts';
 
 const DAY = 86_400_000;
@@ -51,8 +52,70 @@ describe('cycles', () => {
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
+  it('edits an upcoming cycle like a new one: no past start, no overlap', async () => {
+    const { lead, team } = await setup();
+    const soon = new Date(Date.now() + 2 * DAY);
+    const later = new Date(soon.getTime() + 10 * DAY);
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: soon, endDate: new Date(soon.getTime() + 7 * DAY) },
+      as(lead),
+    );
+
+    await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: later, endDate: new Date(later.getTime() + 7 * DAY) },
+      as(lead),
+    );
+
+    const renamed = await call(router.cycles.update, { id: cycle.id, name: 'Polish' }, as(lead));
+
+    expect(renamed.name).toBe('Polish');
+    await expect(
+      call(
+        router.cycles.update,
+        { id: cycle.id, startDate: new Date(Date.now() - 2 * DAY) },
+        as(lead),
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(
+      call(
+        router.cycles.update,
+        { id: cycle.id, endDate: new Date(later.getTime() + DAY) },
+        as(lead),
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('lets an active cycle keep its past start while its end moves', async () => {
+    const { lead, team } = await setup();
+    const today = new Date();
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: today, endDate: new Date(today.getTime() + 7 * DAY) },
+      as(lead),
+    );
+
+    expect(cycle.isActive).toBe(true);
+
+    const moved = await call(
+      router.cycles.update,
+      {
+        id: cycle.id,
+        startDate: new Date(today.getTime() - DAY),
+        endDate: new Date(today.getTime() + 9 * DAY),
+      },
+      as(lead),
+    );
+
+    expect(moved.endDate.getTime()).toBe(today.getTime() + 9 * DAY);
+  });
+
   it('starts a cycle beginning today at once', async () => {
     const { lead, team } = await setup();
+
     const cycle = await call(
       router.cycles.create,
       { teamId: team.id, startDate: new Date(), endDate: new Date(Date.now() + 7 * DAY) },
@@ -62,14 +125,42 @@ describe('cycles', () => {
     expect(cycle.isActive).toBe(true);
   });
 
+  it('sums each cycle’s scope by status type, leaving cancelled tasks out', async () => {
+    const { lead, team, status } = await setup();
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: new Date(), endDate: new Date(Date.now() + 7 * DAY) },
+      as(lead),
+    );
+
+    const add = (name: string, type: number, estimatePoint?: number) =>
+      call(
+        router.tasks.create,
+        { teamId: team.id, name, cycleId: cycle.id, statusId: status(type), estimatePoint },
+        as(lead),
+      );
+
+    await add('waiting', STATUS_TYPES.backlog);
+    await add('doing', STATUS_TYPES.started, 3);
+    await add('done', STATUS_TYPES.completed, 2);
+    await add('dropped', STATUS_TYPES.cancelled, 5);
+
+    expect(await call(router.cycles.summaries, { teamId: team.id }, as(lead))).toEqual([
+      { id: cycle.id, totalScope: 6, startedScope: 3, completedScope: 2 },
+    ]);
+  });
+
   it('ends with statistics frozen, and moves open tasks into a new cycle as long', async () => {
     const { lead, team, status } = await setup();
     const start = new Date();
+
     const cycle = await call(
       router.cycles.create,
       { teamId: team.id, startDate: start, endDate: new Date(start.getTime() + 7 * DAY) },
       as(lead),
     );
+
     const open = await call(
       router.tasks.create,
       { teamId: team.id, name: 'open', cycleId: cycle.id },
@@ -118,24 +209,25 @@ describe('cycles', () => {
   it('the daily check ends a cycle after its last day and starts the next on its first', async () => {
     const { lead, team } = await setup();
     const now = Date.now();
+
     const first = await call(
       router.cycles.create,
       { teamId: team.id, startDate: new Date(now), endDate: new Date(now + 2 * DAY) },
       as(lead),
     );
+
     const second = await call(
       router.cycles.create,
       { teamId: team.id, startDate: new Date(now + 3 * DAY), endDate: new Date(now + 9 * DAY) },
       as(lead),
     );
 
+    expect(await withOrg(lead.orgId, (tx) => checkCycles(tx, new Date(now + DAY)))).toEqual({
+      ended: 0,
+      started: 0,
+    });
     expect(
-      await withOrg(lead.orgId, (tx) => checkCycles(tx, lead.orgId, new Date(now + DAY))),
-    ).toEqual({ ended: 0, started: 0 });
-    expect(
-      await withOrg(lead.orgId, (tx) =>
-        checkCycles(tx, lead.orgId, new Date(now + 3 * DAY + 3_600_000)),
-      ),
+      await withOrg(lead.orgId, (tx) => checkCycles(tx, new Date(now + 3 * DAY + 3_600_000))),
     ).toEqual({
       ended: 1,
       started: 0,
@@ -147,5 +239,95 @@ describe('cycles', () => {
     expect(await call(router.cycles.get, { id: second.id }, as(lead))).toMatchObject({
       isActive: true,
     });
+  });
+
+  it('the check starts only the earliest due cycle of each team without an active one', async () => {
+    const { lead, team } = await setup();
+    const other = await call(router.teams.create, { name: 'Web', cycleEnabled: true }, as(lead));
+    const now = Date.now();
+
+    const cycle = (teamId: string, fromDay: number) =>
+      call(
+        router.cycles.create,
+        {
+          teamId,
+          startDate: new Date(now + fromDay * DAY),
+          endDate: new Date(now + (fromDay + 2) * DAY),
+        },
+        as(lead),
+      );
+
+    const early = await cycle(team.id, 1);
+    const late = await cycle(team.id, 4);
+    const web = await cycle(other.id, 2);
+
+    expect(await withOrg(lead.orgId, (tx) => checkCycles(tx, new Date(now + 5 * DAY)))).toEqual({
+      ended: 0,
+      started: 2,
+    });
+
+    const [first, second, third] = await Promise.all(
+      [early, late, web].map(({ id }) => call(router.cycles.get, { id }, as(lead))),
+    );
+
+    expect(first).toMatchObject({ isActive: true });
+    expect(second).toMatchObject({ isActive: false });
+    expect(third).toMatchObject({ isActive: true });
+  });
+
+  it('the job checks every organisation it is given, each under its own row-level security', async () => {
+    const now = Date.now();
+
+    const twoDays = (lead: ReturnType<typeof memberOf>, teamId: string) =>
+      call(
+        router.cycles.create,
+        { teamId, startDate: new Date(now), endDate: new Date(now + 2 * DAY) },
+        as(lead),
+      );
+
+    const one = await setup();
+    const two = await setup();
+    const left = await setup();
+
+    const cycles = await Promise.all([
+      twoDays(one.lead, one.team.id),
+      twoDays(two.lead, two.team.id),
+      twoDays(left.lead, left.team.id),
+    ]);
+
+    await runCycleCheck(
+      ['org-without-the-plugin', one.lead.orgId, two.lead.orgId],
+      new Date(now + 4 * DAY),
+    );
+
+    const [first, second, untouched] = await Promise.all(
+      [one, two, left].map(({ lead }, index) =>
+        call(router.cycles.get, { id: cycles[index]?.id ?? '' }, as(lead)),
+      ),
+    );
+
+    expect(first).toMatchObject({ isCompleted: true });
+    expect(second).toMatchObject({ isCompleted: true });
+    expect(untouched).toMatchObject({ isActive: true, isCompleted: false });
+  });
+
+  it('the job leaves alone the cycles of a team that switched cycles off', async () => {
+    const { lead, team } = await setup();
+    const now = Date.now();
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: new Date(now), endDate: new Date(now + 2 * DAY) },
+      as(lead),
+    );
+
+    await call(router.teams.update, { id: team.id, cycleEnabled: false }, as(lead));
+    await runCycleCheck([lead.orgId], new Date(now + 4 * DAY));
+
+    expect(await call(router.cycles.get, { id: cycle.id }, as(lead))).toMatchObject({
+      isActive: true,
+      isCompleted: false,
+    });
+    expect((await call(router.cycles.list, { teamId: team.id }, as(lead))).items).toHaveLength(1);
   });
 });

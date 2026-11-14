@@ -16,13 +16,15 @@ export type Lookups = {
   members: Map<string, Member>;
   statuses: Map<string, Status>;
   teams: Map<string, Team>;
+  projects: Map<string, string>;
+  cycles: Map<string, string>;
 };
 
 const valueOf = (
   t: TFunction,
   module: string,
   value: string | null | undefined,
-  { members, statuses, teams }: Lookups,
+  { members, statuses, teams, projects, cycles }: Lookups,
 ) => {
   if (value === null || value === undefined || value === '') return null;
 
@@ -34,16 +36,22 @@ const valueOf = (
 
       return status?.name ?? (label ? t(label[0], label[1]) : null);
     }
+
     case 'ASSIGNEE':
     case 'LEAD':
       return memberName(members.get(value)) || null;
     case 'TEAM':
       return teams.get(value)?.name ?? null;
+    case 'PROJECT':
+      return projects.get(value) ?? t('unavailable-project', 'Unavailable project');
+    case 'CYCLE':
+      return cycles.get(value) ?? t('unavailable-cycle', 'Unavailable cycle');
     case 'PRIORITY': {
       const priority = PRIORITIES.find(([number]) => String(number) === value);
 
       return priority ? t(priority[1], priority[2]) : null;
     }
+
     case 'START_DATE':
     case 'END_DATE':
       return fullDate(value);
@@ -90,6 +98,7 @@ const sentence = (t: TFunction, activity: Activity, lookups: Lookups) => {
     case 'TEAM':
       if (action === 'CREATED')
         return t('activity-team-added', 'added team {{name}}', { name: next });
+
       if (action === 'REMOVED') {
         return t('activity-team-removed', 'removed team {{name}}', { name: previous ?? next });
       }
@@ -118,6 +127,7 @@ const sentence = (t: TFunction, activity: Activity, lookups: Lookups) => {
 export const ActivityLine = ({ activity, lookups }: { activity: Activity; lookups: Lookups }) => {
   const { t } = useTranslation('operation');
   const actor = activity.createdBy ? lookups.members.get(activity.createdBy) : undefined;
+
   const actorName =
     activity.createdBy === 'system'
       ? t('operation', 'Operation')
@@ -125,7 +135,7 @@ export const ActivityLine = ({ activity, lookups }: { activity: Activity; lookup
 
   return (
     <li className="flex items-start gap-2 py-1.5 text-xs text-muted-foreground">
-      <MemberAvatar member={actor} size="xs" className="mt-0.5" />
+      <MemberAvatar member={actor} />
       <p className="min-w-0 flex-1">
         <span className="font-medium text-foreground">{actorName}</span>{' '}
         {sentence(t, activity, lookups)}

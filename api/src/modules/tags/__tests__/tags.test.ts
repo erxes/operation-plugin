@@ -13,6 +13,7 @@ describe('tags', () => {
     });
 
     const team = await call(router.teams.create, { name: 'Ops' }, as(lead));
+
     const task = await call(
       router.tasks.create,
       { teamId: team.id, name: 'x', tagIds: [bug.id, 'other'] },

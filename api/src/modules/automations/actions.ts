@@ -1,42 +1,78 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { ACTIONS } from '#/core.ts';
 import { withOrg, type Tx } from '#/db/client.ts';
 import { actionRuns } from '#/db/schema.ts';
-import { createProject } from '#/modules/projects/projects.ts';
-import { DateInput, Id, Priority } from '#/modules/shared.ts';
-import { createTask } from '#/modules/tasks/service.ts';
+import { createProject, updateProject } from '#/modules/projects/projects.ts';
+import { DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
+import { createTask, type Task, updateTask } from '#/modules/tasks/service.ts';
+import { ACTIONS } from './manifest.ts';
 
 // Core runs these for automations: `POST <api>/automations/actions/<type>`
 // with `{ input, context }`. The answer is the step's output.
 
 /** Automation inputs arrive as strings from templates; empty means not set. */
-const blank = (value: unknown) => (value === '' ? undefined : value);
+const blank = (value: unknown) => (value === '' || value === null ? undefined : value);
 
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.optional());
 
-const TaskAction = z.object({
-  name: z.string().trim().min(1).max(500),
-  teamId: Id,
+/** A member field sends one id or a list; a single-member field takes the first. */
+const OneMember = z.union([Id, z.array(Id).transform((list) => list[0])]);
+
+/** A list of ids: an array, or text with the ids separated by commas. */
+const Ids = z.preprocess(
+  (value) =>
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean)
+      : value,
+  IdList,
+);
+
+const TaskFields = z.object({
+  statusId: optional(Id),
   description: optional(z.string().max(200_000)),
-  assigneeId: optional(z.union([Id, z.array(Id).transform((ids) => ids[0])])),
   priority: optional(z.coerce.number().pipe(Priority)),
+  assigneeId: optional(OneMember),
+  projectId: optional(Id),
+  milestoneId: optional(Id),
+  cycleId: optional(Id),
+  tagIds: optional(Ids),
+  estimatePoint: optional(z.coerce.number().int().min(0).max(1000)),
+  startDate: optional(DateInput),
   targetDate: optional(DateInput),
 });
 
-const ProjectAction = z.object({
-  name: z.string().trim().min(1).max(500),
-  teamId: Id,
+const NewTask = TaskFields.extend({ name: z.string().trim().min(1).max(500), teamId: Id });
+
+const TaskUpdate = TaskFields.extend({ taskId: Id, name: optional(z.string().trim().min(1)) });
+
+const ProjectFields = z.object({
   description: optional(z.string().max(200_000)),
-  leadId: optional(z.union([Id, z.array(Id).transform((ids) => ids[0])])),
+  status: optional(z.coerce.number().int().min(1).max(5)),
+  priority: optional(z.coerce.number().pipe(Priority)),
+  leadId: optional(OneMember),
+  memberIds: optional(Ids),
+  tagIds: optional(Ids),
+  startDate: optional(DateInput),
   targetDate: optional(DateInput),
+});
+
+const NewProject = ProjectFields.extend({
+  name: z.string().trim().min(1).max(500),
+  teamIds: Ids.pipe(z.array(Id).min(1)),
+});
+
+const ProjectUpdate = ProjectFields.extend({
+  projectId: Id,
+  name: optional(z.string().trim().min(1)),
 });
 
 const Body = z.object({
   input: z.record(z.string(), z.unknown()).default({}),
   context: z
-    .object({ subject: z.object({ type: z.string(), id: z.string() }).nullish() })
-    .passthrough()
+    .looseObject({ subject: z.object({ type: z.string(), id: z.string() }).nullish() })
     .default({}),
 });
 
@@ -51,25 +87,47 @@ const customerOf = (subject: Subject) =>
       ? { companyId: subject.id }
       : {};
 
+/** What later steps can use from a task. */
+const taskOutput = (task: Task) => ({
+  taskId: task.id,
+  number: task.number,
+  name: task.name,
+  teamId: task.teamId,
+  statusId: task.statusId,
+  statusType: task.statusType,
+  projectId: task.projectId,
+  milestoneId: task.milestoneId,
+  assigneeId: task.assigneeId,
+});
+
+const projectOutput = (project: Awaited<ReturnType<typeof createProject>>) => ({
+  projectId: project.id,
+  name: project.name,
+  teamIds: project.teamIds,
+  status: project.status,
+  priority: project.priority,
+  leadId: project.leadId,
+});
+
 const HANDLERS: Record<
   string,
   (tx: Tx, caller: Caller, input: unknown, subject: Subject) => Promise<Record<string, unknown>>
 > = {
-  [ACTIONS.taskCreate]: async (tx, caller, input, subject) => {
-    const fields = TaskAction.parse(input);
-    const task = await createTask(tx, caller, { ...fields, ...customerOf(subject) });
+  [ACTIONS.taskCreate]: async (tx, caller, input, subject) =>
+    taskOutput(await createTask(tx, caller, { ...NewTask.parse(input), ...customerOf(subject) })),
+  [ACTIONS.taskUpdate]: async (tx, caller, input) => {
+    const { taskId, ...changes } = TaskUpdate.parse(input);
 
-    return { taskId: task.id, number: task.number, name: task.name };
+    return taskOutput(await updateTask(tx, caller, taskId, changes));
   },
-  [ACTIONS.projectCreate]: async (tx, caller, input, subject) => {
-    const { teamId, ...fields } = ProjectAction.parse(input);
-    const project = await createProject(tx, caller, {
-      ...fields,
-      teamIds: [teamId],
-      ...customerOf(subject),
-    });
+  [ACTIONS.projectCreate]: async (tx, caller, input, subject) =>
+    projectOutput(
+      await createProject(tx, caller, { ...NewProject.parse(input), ...customerOf(subject) }),
+    ),
+  [ACTIONS.projectUpdate]: async (tx, caller, input) => {
+    const { projectId, ...changes } = ProjectUpdate.parse(input);
 
-    return { projectId: project.id, name: project.name };
+    return projectOutput(await updateProject(tx, caller, projectId, changes));
   },
 };
 
@@ -84,7 +142,7 @@ export const runAction = (caller: Caller, type: string, key: string, body: unkno
     const [done] = await tx
       .select({ output: actionRuns.output })
       .from(actionRuns)
-      .where(and(eq(actionRuns.orgId, caller.orgId), eq(actionRuns.key, key)));
+      .where(eq(actionRuns.key, key));
 
     if (done) return done.output;
 

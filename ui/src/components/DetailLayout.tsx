@@ -5,14 +5,17 @@ import { useWide } from '../lib/useWide.ts';
 
 /**
  * A record page: the content with its properties at the side, each scrolling
- * on its own; on a phone, the properties come first and the page scrolls.
+ * on its own. On a phone the page scrolls as one column: `head` (the name and
+ * description) first, then the properties, then the rest.
  */
 export const DetailLayout = ({
+  head,
   main,
   aside,
   asideWidth = '20rem',
   asideLabel,
 }: {
+  head?: ReactNode;
   main: ReactNode;
   aside: ReactNode;
   asideWidth?: string;
@@ -21,24 +24,45 @@ export const DetailLayout = ({
   const { t } = useTranslation('operation');
   const wide = useWide();
 
-  return (
-    <div
-      className={cn('flex min-h-0 flex-1', wide ? 'overflow-hidden' : 'flex-col overflow-y-auto')}
+  const cssVariables: Record<`--${string}`, string> = {
+    '--panel-width': wide ? asideWidth : 'auto',
+    '--tile-height': '70vh',
+  };
+
+  const properties = (
+    <aside
+      aria-label={asideLabel ?? t('properties', 'Properties')}
+      className={cn(
+        'shrink-0 w-(--panel-width)',
+        wide ? 'overflow-y-auto border-l' : 'border-t border-b',
+      )}
+      style={cssVariables}
     >
-      <main
-        className={cn('flex min-w-0 flex-1 flex-col', wide && 'overflow-y-auto')}
-        // A task list inside keeps a usable height under the properties.
-        style={wide ? undefined : { order: 1, minHeight: '70vh' }}
-      >
+      {aside}
+    </aside>
+  );
+
+  if (!wide) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {head}
+        {properties}
+        {/* A task list inside keeps a usable height under the properties. */}
+        <main className="grid min-w-0 shrink-0" style={cssVariables}>
+          <div aria-hidden className="col-start-1 row-start-1 h-(--tile-height)" />
+          <div className="col-start-1 row-start-1 flex min-w-0 flex-col">{main}</div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        {head}
         {main}
       </main>
-      <aside
-        aria-label={asideLabel ?? t('properties', 'Properties')}
-        className={cn('shrink-0', wide ? 'overflow-y-auto border-l' : 'border-b')}
-        style={wide ? { width: asideWidth } : undefined}
-      >
-        {aside}
-      </aside>
+      {properties}
     </div>
   );
 };

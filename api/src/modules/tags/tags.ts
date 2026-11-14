@@ -1,42 +1,43 @@
-import { and, asc, eq, ilike, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, ilike, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import { uniqueViolation } from '#/db/client.ts';
 import { projects, tags, tasks, triages } from '#/db/schema.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
-import { contains, Id } from '#/modules/shared.ts';
+import { contains, Id, Removed } from '#/modules/shared.ts';
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(100),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 });
 
-const isTaken = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'cause' in error
-    ? isTaken(error.cause)
-    : typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+const { orgId, ...columns } = getTableColumns(tags);
 
-const list = reads()
+const Tag = createSelectSchema(tags).omit({ orgId: true });
+
+const isTaken = (error: unknown) => uniqueViolation(error) !== undefined;
+
+const list = reads(PERMISSIONS.taskView)
   .input(z.object({ search: z.string().trim().max(100).optional() }))
-  .handler(({ input, context: { tx, member } }) =>
+  .output(z.array(Tag))
+  .handler(({ input, context: { tx } }) =>
     tx
-      .select()
+      .select(columns)
       .from(tags)
-      .where(
-        and(
-          eq(tags.orgId, member.orgId),
-          input.search ? ilike(tags.name, contains(input.search)) : undefined,
-        ),
-      )
+      .where(and(input.search ? ilike(tags.name, contains(input.search)) : undefined))
       .orderBy(asc(sql`lower(${tags.name})`)),
   );
 
 const create = writes(PERMISSIONS.tagManage)
   .input(Fields.partial({ color: true }))
+  .output(Tag)
   .handler(async ({ input, context: { tx, member } }) => {
     const [tag] = await tx
       .insert(tags)
       .values({ ...input, orgId: member.orgId })
-      .returning()
+      .returning(columns)
       .catch((error: unknown) => {
         throw isTaken(error) ? conflict(`A tag named ${input.name} exists`) : error;
       });
@@ -46,12 +47,13 @@ const create = writes(PERMISSIONS.tagManage)
 
 const update = writes(PERMISSIONS.tagManage)
   .input(Fields.partial().extend({ id: Id }))
-  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+  .output(Tag)
+  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
     const [tag] = await tx
       .update(tags)
       .set(fields)
-      .where(and(eq(tags.id, id), eq(tags.orgId, member.orgId)))
-      .returning()
+      .where(eq(tags.id, id))
+      .returning(columns)
       .catch((error: unknown) => {
         throw isTaken(error) ? conflict(`A tag named ${fields.name} exists`) : error;
       });
@@ -64,20 +66,18 @@ const update = writes(PERMISSIONS.tagManage)
 /** Taken off every task, triage request and project too. */
 const remove = writes(PERMISSIONS.tagManage)
   .input(z.object({ id: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const [tag] = await tx
-      .delete(tags)
-      .where(and(eq(tags.id, input.id), eq(tags.orgId, member.orgId)))
-      .returning();
+  .output(Removed)
+  .handler(async ({ input, context: { tx } }) => {
+    const [tag] = await tx.delete(tags).where(eq(tags.id, input.id)).returning({ id: tags.id });
 
     if (!tag) throw notFound('tag');
 
-    for (const table of [tasks, triages, projects]) {
-      await tx
+    await inOrder([tasks, triages, projects], (table) =>
+      tx
         .update(table)
         .set({ tagIds: sql`array_remove(${table.tagIds}, ${input.id})` })
-        .where(and(eq(table.orgId, member.orgId), sql`${input.id} = any(${table.tagIds})`));
-    }
+        .where(sql`${input.id} = any(${table.tagIds})`),
+    );
 
     return { id: input.id };
   });

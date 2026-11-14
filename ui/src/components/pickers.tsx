@@ -1,8 +1,7 @@
+import { ColorMark } from './ColorMark.tsx';
 import { useQuery } from '@tanstack/react-query';
-import { DatePicker } from 'erxes-ui';
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { memberName, useMemberSearch, useMembers } from '../lib/members.ts';
 import {
   ESTIMATE_POINTS,
   PRIORITIES,
@@ -13,15 +12,16 @@ import {
 } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { PriorityIcon, StatusIcon } from './icons.tsx';
-import { MemberAvatar } from './MemberAvatar.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
 
-type Variant = {
+export type Variant = {
   variant?: 'ghost' | 'outline';
   disabled?: boolean;
   className?: string;
   placeholder?: string;
   iconOnly?: boolean;
+  /** What the closed control shows instead of the value, as in a bulk action bar. */
+  display?: ReactNode;
 };
 
 export const StatusPicker = ({
@@ -32,6 +32,7 @@ export const StatusPicker = ({
 }: Variant & { teamId: string; value: string; onChange: (id: string) => void }) => {
   const { t } = useTranslation('operation');
   const { data = [] } = useQuery(orpc.statuses.list.queryOptions({ input: { teamId } }));
+
   const sorted = data.toSorted(
     (a, b) =>
       STATUS_TYPE_ORDER.indexOf(a.type) - STATUS_TYPE_ORDER.indexOf(b.type) || a.order - b.order,
@@ -108,64 +109,6 @@ export const PriorityPicker = ({
   );
 };
 
-/**
- * A team member of the given teams, or anyone in the organisation when no
- * team is given (project leads, team settings).
- */
-export const MemberPicker = ({
-  teamIds,
-  value,
-  onChange,
-  label,
-  none,
-  ...rest
-}: Variant & {
-  teamIds?: string[];
-  value: string | null | undefined;
-  onChange: (id: string | null) => void;
-  label?: string;
-  none?: string;
-}) => {
-  const { t } = useTranslation('operation');
-  const [search, setSearch] = useState('');
-  const inTeams = Boolean(teamIds?.length);
-  const teamMembers = useQuery({
-    ...orpc.teams.members.queryOptions({ input: { teamIds: teamIds ?? [] } }),
-    enabled: inTeams,
-  });
-  const byId = useMembers([...(teamMembers.data ?? []).map((row) => row.memberId), value]);
-  const found = useMemberSearch(search);
-  const members = inTeams
-    ? (teamMembers.data ?? []).flatMap((row) => byId.get(row.memberId) ?? [])
-    : (found.data ?? []);
-  const current = value ? byId.get(value) : undefined;
-
-  return (
-    <Picker
-      {...rest}
-      label={label ?? t('assignee', 'Assignee')}
-      value={value}
-      onChange={onChange}
-      none={none ?? t('unassigned', 'Unassigned')}
-      onSearch={inTeams ? undefined : setSearch}
-      loading={inTeams ? teamMembers.isPending : found.isFetching}
-      display={
-        current ? (
-          <>
-            <MemberAvatar member={current} size="xs" />
-            <span className="truncate">{memberName(current)}</span>
-          </>
-        ) : undefined
-      }
-      options={members.map((member) => ({
-        value: member.id,
-        label: memberName(member),
-        icon: <MemberAvatar member={member} size="xs" />,
-      }))}
-    />
-  );
-};
-
 export const ProjectPicker = ({
   teamId,
   value,
@@ -177,6 +120,7 @@ export const ProjectPicker = ({
   onChange: (id: string | null) => void;
 }) => {
   const { t } = useTranslation('operation');
+
   const { data } = useQuery(
     orpc.projects.list.queryOptions({
       input: { teamIds: [teamId], active: true, limit: 100, keepId: value ?? undefined },
@@ -210,6 +154,7 @@ export const MilestonePicker = ({
   onChange: (id: string | null) => void;
 }) => {
   const { t } = useTranslation('operation');
+
   const { data } = useQuery(
     orpc.milestones.list.queryOptions({ input: { projectId, limit: 100 } }),
   );
@@ -278,7 +223,7 @@ export const TagsPicker = ({
       options={data.map((tag) => ({
         value: tag.id,
         label: tag.name,
-        icon: <span className="size-2.5 shrink-0 rounded-full" style={{ background: tag.color }} />,
+        icon: <ColorMark className="size-2.5 shrink-0 rounded-full" color={tag.color} />,
       }))}
     />
   );
@@ -310,25 +255,3 @@ export const EstimatePicker = ({
     />
   );
 };
-
-export const DateField = ({
-  value,
-  onChange,
-  placeholder,
-  variant = 'ghost',
-}: {
-  value: Date | null;
-  onChange: (date: Date | null) => void;
-  placeholder: string;
-  variant?: 'ghost' | 'outline';
-}) => (
-  <DatePicker
-    value={value ?? undefined}
-    onChange={(date) => onChange(date instanceof Date ? date : null)}
-    placeholder={placeholder}
-    variant={variant}
-    clearable
-    allowNull
-    className="h-8 justify-start font-normal"
-  />
-);

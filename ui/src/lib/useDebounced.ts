@@ -16,6 +16,7 @@ export const useDebounced = <T>(save: (value: T) => void, delay = 800) => {
   useEffect(
     () => () => {
       clearTimeout(timer.current);
+
       if (pending.current) latest.current(pending.current.value);
     },
     [],

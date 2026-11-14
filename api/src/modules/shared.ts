@@ -47,7 +47,8 @@ export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');
 export const contains = (text: string) => `%${escapeLike(text)}%`;
 
 export const PageInput = z.object({
-  cursor: z.string().max(500).optional(),
+  // A name sort's cursor carries the name (500 characters, multibyte, as base64 JSON).
+  cursor: z.string().max(4000).optional(),
   limit: z.number().int().min(1).max(100).default(50),
 });
 
@@ -71,6 +72,13 @@ export const decodeCursor = (cursor: string | undefined) => {
     return null;
   }
 };
+
+/** A page of `item`s as `pageOf` returns it. */
+export const Page = <T extends z.ZodType>(item: T) =>
+  z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+
+/** What a delete answers. */
+export const Removed = z.object({ id: z.string() });
 
 /** One page from `limit + 1` rows: `nextCursor` comes from the last row shown. */
 export const pageOf = <T>(rows: T[], limit: number, cursorOf: (row: T) => unknown[]) => {

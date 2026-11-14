@@ -3,7 +3,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, ColorPicker, Input, PageContainer, PageHeader, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
+import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Tag } from '../lib/types.ts';
@@ -26,6 +28,7 @@ const TagRow = ({ tag, canManage }: { tag: Tag; canManage: boolean }) => {
   const [name, setName] = useState(tag.name);
   const keys = [orpc.tags.key()];
   const update = useMutation(orpc.tags.update.mutationOptions(useMutationHandlers(keys)));
+
   const remove = useMutation(
     orpc.tags.remove.mutationOptions(
       useMutationHandlers([...keys, orpc.tasks.key(), orpc.projects.key()]),
@@ -85,17 +88,20 @@ export const TagsSettingsPage = () => {
   const me = useMe();
   const tags = useQuery(orpc.tags.list.queryOptions({ input: {} }));
   const [name, setName] = useState('');
+
   const create = useMutation(
     orpc.tags.create.mutationOptions(useMutationHandlers([orpc.tags.key()], () => setName(''))),
   );
+
   const canManage = me.can('tag.manage');
 
   return (
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <IconTag />
-          <h1 className="text-sm font-semibold">{t('tags', 'Tags')}</h1>
+          <PageTitle
+            items={[{ label: t('tags', 'Tags'), to: paths.settingsTags, icon: IconTag }]}
+          />
         </PageHeader.Start>
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -105,6 +111,7 @@ export const TagsSettingsPage = () => {
               className="flex gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
+
                 if (name.trim()) create.mutate({ name: name.trim() });
               }}
             >

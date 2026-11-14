@@ -9,6 +9,7 @@ describe('teams', () => {
   it('starts a team with its creator, the members given and the default statuses', async () => {
     const orgId = newOrg();
     const lead = memberOf(orgId, 'lead');
+
     const team = await call(
       router.teams.create,
       { name: 'Ops', memberIds: ['a', 'lead'] },
@@ -64,11 +65,13 @@ describe('teams', () => {
 
   it('clears estimates when the team stops using them', async () => {
     const lead = memberOf(newOrg(), 'lead');
+
     const team = await call(
       router.teams.create,
       { name: 'Ops', estimateType: ESTIMATE_TYPES.fibonacci },
       as(lead),
     );
+
     const task = await call(
       router.tasks.create,
       { teamId: team.id, name: 'x', estimatePoint: 3 },
@@ -89,11 +92,13 @@ describe('teams', () => {
     const team = await call(router.teams.create, { name: 'Gone' }, as(lead));
     const stays = await call(router.teams.create, { name: 'Stays' }, as(lead));
     const solo = await call(router.projects.create, { name: 'Solo', teamIds: [team.id] }, as(lead));
+
     const shared = await call(
       router.projects.create,
       { name: 'Shared', teamIds: [team.id, stays.id] },
       as(lead),
     );
+
     const task = await call(
       router.tasks.create,
       { teamId: team.id, name: 'x', projectId: shared.id },
@@ -130,5 +135,42 @@ describe('teams', () => {
 
     expect(added.order).toBe(1);
     await call(router.statuses.remove, { id: added.id }, as(lead));
+  });
+
+  it('deleting a team takes its tasks’ and only-team projects’ notes and history too', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Gone' }, as(lead));
+    const other = await call(router.teams.create, { name: 'Stays' }, as(lead));
+    const task = await call(router.tasks.create, { teamId: team.id, name: 'Old' }, as(lead));
+    const solo = await call(router.projects.create, { name: 'Solo', teamIds: [team.id] }, as(lead));
+
+    const shared = await call(
+      router.projects.create,
+      { name: 'Shared', teamIds: [team.id, other.id] },
+      as(lead),
+    );
+
+    for (const [contentType, contentId] of [
+      ['task', task.id],
+      ['project', solo.id],
+      ['project', shared.id],
+    ] as const) {
+      await call(router.notes.create, { contentType, contentId, content: 'note' }, as(lead));
+    }
+
+    await call(router.tasks.update, { id: task.id, priority: 2 }, as(lead));
+    await call(router.teams.remove, { id: team.id }, as(lead));
+
+    const notesOf = (contentId: string) => call(router.notes.list, { contentId }, as(lead));
+
+    expect(await notesOf(task.id)).toEqual([]);
+    expect(await notesOf(solo.id)).toEqual([]);
+    expect(await notesOf(shared.id)).toHaveLength(1);
+    expect((await call(router.activities.list, { contentId: task.id }, as(lead))).items).toEqual(
+      [],
+    );
+    expect(await call(router.projects.get, { id: shared.id }, as(lead))).toMatchObject({
+      teamIds: [other.id],
+    });
   });
 });

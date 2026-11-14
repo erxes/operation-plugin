@@ -15,12 +15,65 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { EmptyState, ErrorState } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import { orpc } from '../orpc.ts';
+
+/** Icon, name and description of a new team. */
+const TeamFields = ({
+  name,
+  description,
+  icon,
+  onNameChange,
+  onDescriptionChange,
+  onIconChange,
+}: {
+  name: string;
+  description: string;
+  icon: string;
+  onNameChange: (name: string) => void;
+  onDescriptionChange: (description: string) => void;
+  onIconChange: (icon: string) => void;
+}) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <>
+      <div className="flex items-end gap-2">
+        <div className="shrink-0">
+          <IconPicker
+            aria-label={t('icon', 'Icon')}
+            value={icon}
+            onValueChange={(next) => next && onIconChange(next)}
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Label htmlFor="team-name">{t('name', 'Name')}</Label>
+          <Input
+            id="team-name"
+            required
+            maxLength={100}
+            value={name}
+            onChange={(event) => onNameChange(event.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="team-description">{t('description', 'Description')}</Label>
+        <Textarea
+          id="team-description"
+          rows={3}
+          value={description}
+          onChange={(event) => onDescriptionChange(event.target.value)}
+        />
+      </div>
+    </>
+  );
+};
 
 const CreateTeamDialog = ({
   open,
@@ -34,6 +87,7 @@ const CreateTeamDialog = ({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('IconUsersGroup');
+
   const create = useMutation(
     orpc.teams.create.mutationOptions(useMutationHandlers([orpc.teams.key()])),
   );
@@ -54,6 +108,7 @@ const CreateTeamDialog = ({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
+
             if (!name.trim()) return;
             create.mutate(
               { name: name.trim(), description: description.trim(), icon },
@@ -66,32 +121,14 @@ const CreateTeamDialog = ({
             );
           }}
         >
-          <div className="flex items-end gap-2">
-            <IconPicker
-              aria-label={t('icon', 'Icon')}
-              value={icon}
-              onValueChange={(next) => next && setIcon(next)}
-            />
-            <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="team-name">{t('name', 'Name')}</Label>
-              <Input
-                id="team-name"
-                required
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="team-description">{t('description', 'Description')}</Label>
-            <Textarea
-              id="team-description"
-              rows={3}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </div>
+          <TeamFields
+            name={name}
+            description={description}
+            icon={icon}
+            onNameChange={setName}
+            onDescriptionChange={setDescription}
+            onIconChange={setIcon}
+          />
           <Dialog.Footer>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('cancel', 'Cancel')}
@@ -127,8 +164,9 @@ export const TeamsSettingsPage = () => {
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <IconUsersGroup />
-          <h1 className="text-sm font-semibold">{t('teams', 'Teams')}</h1>
+          <PageTitle
+            items={[{ label: t('teams', 'Teams'), to: paths.settingsTeams, icon: IconUsersGroup }]}
+          />
         </PageHeader.Start>
         <PageHeader.End>{newTeam}</PageHeader.End>
       </PageHeader>
@@ -159,7 +197,7 @@ export const TeamsSettingsPage = () => {
                   to={paths.settingsTeam(team.id)}
                   className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50"
                 >
-                  <IconComponent name={team.icon} className="size-5 text-muted-foreground" />
+                  <IconComponent name={team.icon} className="size-5" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{team.name}</span>
                     {team.description && (

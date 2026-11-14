@@ -1,47 +1,139 @@
-import { IconBriefcase, IconCalendar, IconPlus, IconSearch } from '@tabler/icons-react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Button, Input, PageContainer, PageHeader, Select, Skeleton } from 'erxes-ui';
-import { useState } from 'react';
+import { IconBriefcase, IconPlus } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { Button, PageContainer, PageHeader, Select, Skeleton, Switch } from 'erxes-ui';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { PriorityIcon, StatusIcon } from '../components/icons.tsx';
-import { MemberAvatar } from '../components/MemberAvatar.tsx';
+import { SearchField, StatusTypeSelect } from '../components/ListFilters.tsx';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { EmptyState, ErrorState } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
-import { shortDate } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
-import { useMembers } from '../lib/members.ts';
-import { STATUS_TYPE_COLORS, STATUS_TYPE_LABELS, STATUS_TYPE_ORDER } from '../lib/types.ts';
+import { useWide } from '../lib/useWide.ts';
 import { orpc } from '../orpc.ts';
 import { ProjectCreateDialog } from './ProjectCreateDialog.tsx';
+import { ProjectList } from './ProjectList.tsx';
+import { type ProjectView, SORTS, useProjectList, useProjectView } from './useProjectList.ts';
 
-/** All projects, or a team's. Active ones first: the API sorts by status. */
+const SORT_LABELS: Record<(typeof SORTS)[number], [key: string, english: string]> = {
+  name: ['name', 'Name'],
+  status: ['status', 'Status'],
+  priority: ['priority', 'Priority'],
+  lead: ['lead', 'Lead'],
+  targetDate: ['target-date', 'Target date'],
+  progress: ['progress', 'Progress'],
+};
+
+/** Search, status, sort and grouping; all of them are in the address. */
+const ProjectToolbar = ({ view, wide }: { view: ProjectView; wide: boolean }) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+      <SearchField
+        label={t('search-projects', 'Search projects')}
+        wide={wide}
+        value={view.search}
+        onChange={(q) => view.set({ q: q || null }, { replace: true })}
+      />
+      <StatusTypeSelect
+        value={view.status}
+        onChange={(status) => view.set({ status: status ?? null })}
+      />
+      <Select
+        value={view.sort}
+        onValueChange={(sort) => {
+          const next = SORTS.find((candidate) => candidate === sort);
+
+          if (next) view.set({ sort: next, desc: null });
+        }}
+      >
+        <Select.Trigger className="h-8 w-auto min-w-32" aria-label={t('sort', 'Sort')}>
+          <Select.Value />
+        </Select.Trigger>
+        <Select.Content>
+          {SORTS.map((sort) => {
+            const [key, english] = SORT_LABELS[sort];
+
+            return (
+              <Select.Item key={sort} value={sort}>
+                {t('sort-by', 'Sort by {{column}}', { column: t(key, english) })}
+              </Select.Item>
+            );
+          })}
+        </Select.Content>
+      </Select>
+      <div className="flex items-center gap-2">
+        <Switch
+          id="projects-group"
+          checked={view.grouped}
+          onCheckedChange={(group) => view.set({ group: group ? 'status' : null })}
+        />
+        {/* Native label: erxes-ui's Label is an uppercase form caption. */}
+        <label htmlFor="projects-group" className="text-xs text-muted-foreground">
+          {t('group-by-status', 'Group by status')}
+        </label>
+      </div>
+    </div>
+  );
+};
+
+const NoProjects = ({
+  filtered,
+  action,
+  onClear,
+}: {
+  filtered: boolean;
+  action: ReactNode;
+  onClear: () => void;
+}) => {
+  const { t } = useTranslation('operation');
+
+  return filtered ? (
+    <EmptyState
+      icon={<IconBriefcase />}
+      title={t('no-matching-projects', 'No projects match')}
+      description={t('no-matching-tasks-hint', 'Clear a filter to see more.')}
+      action={
+        <Button variant="outline" onClick={onClear}>
+          {t('clear-filters', 'Clear filters')}
+        </Button>
+      }
+    />
+  ) : (
+    <EmptyState
+      icon={<IconBriefcase />}
+      title={t('no-projects', 'No projects yet')}
+      description={t(
+        'no-projects-hint',
+        'Group related tasks across teams, with a lead and a target date.',
+      )}
+      action={action}
+    />
+  );
+};
+
+const ListSkeleton = () => (
+  <div className="flex flex-col gap-2 p-3" aria-busy>
+    {Array.from({ length: 6 }, (_, index) => (
+      <Skeleton key={index} className="h-10" />
+    ))}
+  </div>
+);
+
+/** All projects, or a team's: sortable columns, grouped by status if asked. */
 export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<number | undefined>();
   const [creating, setCreating] = useState(false);
+  const view = useProjectView();
+  const list = useProjectList(teamId, view);
+  const wide = useWide();
+
   const team = useQuery({
     ...orpc.teams.get.queryOptions({ input: { id: teamId ?? '' } }),
     enabled: Boolean(teamId),
   });
-  const projects = useInfiniteQuery(
-    orpc.projects.list.infiniteOptions({
-      input: (cursor: string | undefined) => ({
-        cursor,
-        limit: 50,
-        search: search || undefined,
-        status,
-        teamIds: teamId ? [teamId] : undefined,
-      }),
-      initialPageParam: undefined,
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-    }),
-  );
-  const list = projects.data?.pages.flatMap((page) => page.items) ?? [];
-  const leads = useMembers(list.map((project) => project.leadId));
 
   useLive(['projects'], [orpc.projects.key()]);
 
@@ -56,125 +148,34 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <IconBriefcase />
-          <h1 className="truncate text-sm font-semibold">
-            {teamId && team.data
-              ? t('team-projects', '{{team}} projects', { team: team.data.name })
-              : t('projects', 'Projects')}
-          </h1>
+          <PageTitle
+            items={[
+              {
+                label:
+                  teamId && team.data
+                    ? t('team-projects', '{{team}} projects', { team: team.data.name })
+                    : t('projects', 'Projects'),
+                to: teamId ? paths.teamProjects(teamId) : paths.projects,
+                icon: IconBriefcase,
+              },
+            ]}
+          />
         </PageHeader.Start>
         <PageHeader.End>{newProject}</PageHeader.End>
       </PageHeader>
-      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <label className="relative w-full sm:w-48">
-          <span className="sr-only">{t('search-projects', 'Search projects')}</span>
-          <IconSearch
-            className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            className="h-8 pl-8"
-            placeholder={t('search-projects', 'Search projects')}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <Select
-          value={status ? String(status) : 'all'}
-          onValueChange={(value) => setStatus(value === 'all' ? undefined : Number(value))}
-        >
-          <Select.Trigger className="h-8 w-auto min-w-32" aria-label={t('status', 'Status')}>
-            <Select.Value />
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value="all">{t('any-status', 'Any status')}</Select.Item>
-            {STATUS_TYPE_ORDER.map((type) => {
-              const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
-
-              return (
-                <Select.Item key={type} value={String(type)}>
-                  {t(key, english)}
-                </Select.Item>
-              );
-            })}
-          </Select.Content>
-        </Select>
-      </div>
-      {projects.error ? (
-        <ErrorState error={projects.error} retry={() => void projects.refetch()} />
-      ) : projects.isPending ? (
-        <div className="flex flex-col gap-2 p-3" aria-busy>
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-10" />
-          ))}
-        </div>
-      ) : list.length === 0 ? (
-        <EmptyState
-          icon={<IconBriefcase />}
-          title={
-            search || status
-              ? t('no-matching-projects', 'No projects match')
-              : t('no-projects', 'No projects yet')
-          }
-          description={
-            search || status
-              ? t('no-matching-tasks-hint', 'Clear a filter to see more.')
-              : t(
-                  'no-projects-hint',
-                  'Group related tasks across teams, with a lead and a target date.',
-                )
-          }
-          action={!search && !status ? newProject : undefined}
+      <ProjectToolbar view={view} wide={wide} />
+      {list.query.error ? (
+        <ErrorState error={list.query.error} retry={() => void list.query.refetch()} />
+      ) : list.query.isPending ? (
+        <ListSkeleton />
+      ) : list.projects.length === 0 ? (
+        <NoProjects
+          filtered={Boolean(view.search || view.status)}
+          action={newProject}
+          onClear={() => view.set({ q: null, status: null })}
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ul>
-            {list.map((project) => {
-              const [key, english] = STATUS_TYPE_LABELS[project.status] ?? ['', ''];
-
-              return (
-                <li key={project.id} className="border-b hover:bg-accent/50">
-                  <Link
-                    to={paths.project(project.id)}
-                    className="flex h-12 items-center gap-3 px-3 text-sm"
-                  >
-                    <StatusIcon type={project.status} color={STATUS_TYPE_COLORS[project.status]} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-                    <span className="hidden w-28 text-xs text-muted-foreground sm:block">
-                      {t(key, english)}
-                    </span>
-                    <PriorityIcon priority={project.priority} />
-                    <span className="hidden w-20 items-center gap-1 text-xs text-muted-foreground md:flex">
-                      {project.targetDate && (
-                        <>
-                          <IconCalendar className="size-3.5" aria-hidden />
-                          {shortDate(project.targetDate)}
-                        </>
-                      )}
-                    </span>
-                    <MemberAvatar
-                      member={project.leadId ? leads.get(project.leadId) : undefined}
-                      size="xs"
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {projects.hasNextPage && (
-            <div className="p-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={projects.isFetchingNextPage}
-                onClick={() => void projects.fetchNextPage()}
-              >
-                {t('load-more', 'Load more')}
-              </Button>
-            </div>
-          )}
-        </div>
+        <ProjectList list={list} view={view} wide={wide} showTeams={!teamId} />
       )}
       <ProjectCreateDialog open={creating} onOpenChange={setCreating} teamId={teamId} />
     </PageContainer>

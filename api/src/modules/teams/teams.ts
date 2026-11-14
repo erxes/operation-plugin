@@ -1,4 +1,5 @@
-import { and, arrayContains, asc, eq, exists, inArray, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, exists, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { EVENTS, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -11,9 +12,11 @@ import {
   tasks,
   teamMembers,
   teams,
+  triages,
 } from '#/db/schema.ts';
+import { removeTrail } from '#/modules/activities/activities.ts';
 import { notFound, reads, writes } from '#/orpc.ts';
-import { Id, IdList } from '#/modules/shared.ts';
+import { Id, IdList, Removed } from '#/modules/shared.ts';
 
 export const DEFAULT_STATUSES = [
   { name: 'Backlog', type: STATUS_TYPES.backlog, color: '#6B7280' },
@@ -23,11 +26,14 @@ export const DEFAULT_STATUSES = [
   { name: 'Cancelled', type: STATUS_TYPES.cancelled, color: '#EF4444' },
 ];
 
-export const getTeam = async (tx: Tx, orgId: string, id: string) => {
-  const [team] = await tx
-    .select()
-    .from(teams)
-    .where(and(eq(teams.id, id), eq(teams.orgId, orgId)));
+const { orgId, ...columns } = getTableColumns(teams);
+
+const Team = createSelectSchema(teams).omit({ orgId: true });
+
+const MemberIds = z.object({ memberIds: z.array(z.string()) });
+
+export const getTeam = async (tx: Tx, id: string) => {
+  const [team] = await tx.select(columns).from(teams).where(eq(teams.id, id));
 
   if (!team) throw notFound('team');
 
@@ -55,7 +61,7 @@ const Fields = z.object({
  * Teams, oldest first. `mine`: the member's own teams; `triageEnabled`: those
  * taking triage requests; `projectId`: the project's teams.
  */
-const list = reads()
+const list = reads(PERMISSIONS.teamView)
   .input(
     z.object({
       mine: z.boolean().optional(),
@@ -64,13 +70,14 @@ const list = reads()
       ids: IdList.optional(),
     }),
   )
+  .output(z.array(Team))
   .handler(async ({ input, context: { tx, member } }) => {
     const project = input.projectId
       ? (
           await tx
             .select({ teamIds: projects.teamIds })
             .from(projects)
-            .where(and(eq(projects.id, input.projectId), eq(projects.orgId, member.orgId)))
+            .where(eq(projects.id, input.projectId))
         )[0]
       : undefined;
 
@@ -84,11 +91,10 @@ const list = reads()
     );
 
     return tx
-      .select()
+      .select(columns)
       .from(teams)
       .where(
         and(
-          eq(teams.orgId, member.orgId),
           input.mine ? mine : undefined,
           input.triageEnabled ? eq(teams.triageEnabled, true) : undefined,
           project ? inArray(teams.id, project.teamIds) : undefined,
@@ -98,10 +104,11 @@ const list = reads()
       .orderBy(asc(teams.createdAt), asc(teams.id));
   });
 
-const get = reads()
+const get = reads(PERMISSIONS.teamView)
   .input(z.object({ id: Id }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, member.orgId, input.id);
+  .output(Team.extend(MemberIds.shape))
+  .handler(async ({ input, context: { tx } }) => {
+    const team = await getTeam(tx, input.id);
 
     return { ...team, memberIds: await teamMemberIds(tx, team.id) };
   });
@@ -113,11 +120,12 @@ const create = writes(PERMISSIONS.teamCreate)
       .required({ name: true })
       .extend({ memberIds: IdList.default([]) }),
   )
+  .output(Team)
   .handler(async ({ input: { memberIds, ...fields }, context: { tx, member } }) => {
     const [team] = await tx
       .insert(teams)
       .values({ ...fields, orgId: member.orgId })
-      .returning();
+      .returning(columns);
 
     if (!team) throw notFound('team');
 
@@ -144,13 +152,10 @@ const create = writes(PERMISSIONS.teamCreate)
 
 const update = writes(PERMISSIONS.teamUpdate)
   .input(Fields.partial().extend({ id: Id }))
+  .output(Team)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    const before = await getTeam(tx, member.orgId, id);
-    const [team] = await tx
-      .update(teams)
-      .set(fields)
-      .where(and(eq(teams.id, id), eq(teams.orgId, member.orgId)))
-      .returning();
+    const before = await getTeam(tx, id);
+    const [team] = await tx.update(teams).set(fields).where(eq(teams.id, id)).returning(columns);
 
     // Estimates switched off: the team's tasks lose theirs.
     if (
@@ -168,22 +173,28 @@ const update = writes(PERMISSIONS.teamUpdate)
 /** Deletes the team with its statuses, cycles, tasks, triage and templates. */
 const remove = writes(PERMISSIONS.teamRemove)
   .input(z.object({ id: Id }))
+  .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getTeam(tx, member.orgId, input.id);
-    await tx.delete(teams).where(and(eq(teams.id, input.id), eq(teams.orgId, member.orgId)));
+    await getTeam(tx, input.id);
     // A project of this team only goes with it; projects of several teams drop it.
-    await tx
-      .delete(projects)
-      .where(
-        and(
-          eq(projects.orgId, member.orgId),
-          sql`${projects.teamIds} = array[${input.id}]::text[]`,
-        ),
-      );
+    const onlyThisTeam = sql`${projects.teamIds} = array[${input.id}]::text[]`;
+
+    // Tasks and triage requests cascade with the team; their notes and history don't.
+    await removeTrail(
+      tx,
+      tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.teamId, input.id)),
+    );
+    await removeTrail(
+      tx,
+      tx.select({ id: triages.id }).from(triages).where(eq(triages.teamId, input.id)),
+    );
+    await removeTrail(tx, tx.select({ id: projects.id }).from(projects).where(onlyThisTeam));
+    await tx.delete(teams).where(eq(teams.id, input.id));
+    await tx.delete(projects).where(onlyThisTeam);
     await tx
       .update(projects)
       .set({ teamIds: sql`array_remove(${projects.teamIds}, ${input.id})` })
-      .where(and(eq(projects.orgId, member.orgId), arrayContains(projects.teamIds, [input.id])));
+      .where(arrayContains(projects.teamIds, [input.id]));
     await liveSignal(tx, member.orgId, 'teams', 'tasks', 'projects');
 
     return { id: input.id };
@@ -213,24 +224,26 @@ const notifyAdded = async (
 };
 
 /** Members of one team, or of several (each member once). */
-const members = reads()
+const members = reads(PERMISSIONS.teamView)
   .input(z.object({ teamIds: z.array(Id).min(1).max(100) }))
-  .handler(async ({ input, context: { tx, member } }) =>
+  .output(z.array(z.object({ memberId: z.string(), teamId: z.string() })))
+  .handler(async ({ input, context: { tx } }) =>
     tx
       .selectDistinctOn([teamMembers.memberId], {
         memberId: teamMembers.memberId,
         teamId: teamMembers.teamId,
       })
       .from(teamMembers)
-      .where(and(eq(teamMembers.orgId, member.orgId), inArray(teamMembers.teamId, input.teamIds)))
+      .where(inArray(teamMembers.teamId, input.teamIds))
       .orderBy(asc(teamMembers.memberId)),
   );
 
 /** Makes the team's members exactly `memberIds`; those new to it are notified. */
 const setMembers = writes(PERMISSIONS.teamMembers)
   .input(z.object({ id: Id, memberIds: IdList }))
+  .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, member.orgId, input.id);
+    const team = await getTeam(tx, input.id);
     const current = await teamMemberIds(tx, team.id);
     const wanted = [...new Set(input.memberIds)];
     const added = wanted.filter((id) => !current.includes(id));
@@ -261,8 +274,10 @@ const setMembers = writes(PERMISSIONS.teamMembers)
 
 const addMembers = writes(PERMISSIONS.teamMembers)
   .input(z.object({ id: Id, memberIds: IdList.min(1) }))
+  .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, member.orgId, input.id);
+    const team = await getTeam(tx, input.id);
+
     const added = await tx
       .insert(teamMembers)
       .values(
@@ -288,12 +303,14 @@ const addMembers = writes(PERMISSIONS.teamMembers)
 
 const removeMember = writes(PERMISSIONS.teamMembers)
   .input(z.object({ id: Id, memberId: Id }))
+  .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getTeam(tx, member.orgId, input.id);
+    await getTeam(tx, input.id);
+
     const [removed] = await tx
       .delete(teamMembers)
       .where(and(eq(teamMembers.teamId, input.id), eq(teamMembers.memberId, input.memberId)))
-      .returning();
+      .returning({ memberId: teamMembers.memberId });
 
     if (!removed) throw notFound('team member');
 

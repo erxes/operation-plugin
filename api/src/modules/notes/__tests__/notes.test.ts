@@ -30,6 +30,7 @@ describe('notes', () => {
     const other = memberOf(lead.orgId, 'other');
     const team = await call(router.teams.create, { name: 'Ops' }, as(lead));
     const task = await call(router.tasks.create, { teamId: team.id, name: 'Deploy' }, as(lead));
+
     const note = await call(
       router.notes.create,
       { contentType: 'task', contentId: task.id, content: 'v1' },

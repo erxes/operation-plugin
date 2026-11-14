@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -11,26 +10,19 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import {
+  type ActivityValues,
+  type CycleStatistics,
+  date,
+  id,
+  priority,
+  timestamps,
+} from './columns.ts';
 import { table } from './table.ts';
 
 // Every table has `org_id` (the core organisation) under row-level security
 // (`core_enable_tenant_rls` in the migrations). Ids are text, so imported
 // Mongo `_id`s keep their value and references survive the import.
-
-const id = () =>
-  text()
-    .primaryKey()
-    .$defaultFn(() => randomUUID());
-
-const timestamps = {
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp({ withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-};
-
-const date = () => timestamp({ withTimezone: true });
 
 /** Status types, in the order lists show them: started, unstarted, backlog, completed, cancelled. */
 export const STATUS_TYPES = {
@@ -44,9 +36,6 @@ export const STATUS_TYPES = {
 
 /** How a team estimates tasks; `notInUse` hides estimates and clears them. */
 export const ESTIMATE_TYPES = { notInUse: 1, linear: 2, fibonacci: 3, exponential: 4 } as const;
-
-/** Priority 0 is none; 1 urgent, 2 high, 3 medium, 4 low. */
-const priority = () => integer().notNull().default(0);
 
 export const teams = table(
   'teams',
@@ -76,7 +65,7 @@ export const teamMembers = table(
       .references(() => teams.id, { onDelete: 'cascade' }),
     memberId: text().notNull(),
     orgId: text().notNull(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ name: 'operation_team_members_pkey', columns: [t.teamId, t.memberId] }),
@@ -156,24 +145,6 @@ export const milestones = table(
   },
   (t) => [index('operation_milestones_project_idx').on(t.projectId, t.createdAt.desc())],
 );
-
-export type CycleStatistics = {
-  progress: Progress;
-  progressByMember: (Progress & { assigneeId: string | null })[];
-  progressByProject: (Progress & { projectId: string | null })[];
-  chart: ProgressChart;
-};
-
-export type Progress = {
-  totalScope: number;
-  totalStartedScope: number;
-  totalCompletedScope: number;
-};
-
-export type ProgressChart = {
-  totalScope: number;
-  chartData: { date: string; started: number; completed: number }[];
-};
 
 export const cycles = table(
   'cycles',
@@ -262,6 +233,8 @@ export const triages = table(
     description: text(),
     /** STATUS_TYPES.triage while waiting, STATUS_TYPES.cancelled once declined. */
     status: integer().notNull().default(STATUS_TYPES.triage),
+    /** Why it was declined, shown on the declined request. */
+    declineReason: text(),
     priority: priority(),
     tagIds: text().array().notNull().default([]),
     customerId: text(),
@@ -303,13 +276,10 @@ export const activities = table(
     module: text().notNull(),
     /** CREATED, CHANGED, REMOVED, CONVERTED, ACCEPTED */
     action: text().notNull(),
-    metadata: jsonb()
-      .$type<{ newValue?: string | null; previousValue?: string | null }>()
-      .notNull()
-      .default({}),
+    metadata: jsonb().$type<ActivityValues>().notNull().default({}),
     createdBy: text(),
     // The moment of the change, not of the transaction: one change can log several lines.
-    createdAt: timestamp({ withTimezone: true })
+    createdAt: timestamp({ withTimezone: true, precision: 3 })
       .notNull()
       .default(sql`clock_timestamp()`),
     updatedAt: timestamps.updatedAt,
@@ -355,7 +325,7 @@ export const actionRuns = table(
     key: text().notNull(),
     type: text().notNull(),
     output: jsonb().$type<Record<string, unknown>>().notNull(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ name: 'operation_action_runs_pkey', columns: [t.orgId, t.key] })],
 );

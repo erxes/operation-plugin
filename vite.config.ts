@@ -1,24 +1,27 @@
-import { defineConfig } from 'vite-plus';
+import { resolve } from 'node:path';
+import { preset } from '@erxes/lint';
+import { configDefaults, defineConfig } from 'vite-plus';
+import { noSkips } from './tools/test/no-skips.ts';
 
-// Core owns these; the plugin reaches them through erxes-ui's public exports.
-const restrictedImports = {
-  patterns: [
-    {
-      group: [
-        '@radix-ui/*',
-        'radix-ui',
-        '@apollo/*',
-        'graphql',
-        'mongoose',
-        'erxes-ui/*',
-        '!erxes-ui/*.css',
-      ],
-      message: 'Use erxes-ui through its public exports; data goes through oRPC (ui/src/orpc.ts).',
-    },
-  ],
-};
+// The type check is tsrs (TypeScript 7) running as oxlint's tsgolint.
+const tsrs = 'OXLINT_TSGOLINT_PATH=node_modules/.bin/tsrs-lint';
+
+// Vite Task tracks the files each command reads; the lockfile is listed too, so an
+// install that changes a dependency always reruns the task.
+const tracked = { input: [{ auto: true }, 'pnpm-lock.yaml'] };
 
 export default defineConfig({
+  run: {
+    tasks: {
+      // A rerun with no edits replays the last result.
+      check: {
+        command: `erxes-check-escapes && ${tsrs} vp check && knip && erxes-check-docs && pnpm check:generated`,
+        cache: tracked,
+      },
+      fix: { command: `${tsrs} vp check --fix`, cache: false },
+      test: { command: 'vp test run', cache: { ...tracked, env: ['DATA_TEST_URL'] } },
+    },
+  },
   fmt: {
     singleQuote: true,
     sortPackageJson: true,
@@ -27,55 +30,18 @@ export default defineConfig({
       '**/dist/**',
       'coverage/**',
       'api/drizzle/**',
+      'api/openapi.json',
       'pnpm-lock.yaml',
     ],
   },
+  // The rules core and every plugin share, with the overrides for a plugin's api/, ui/ and
+  // migration kit. Change them in core's packages/lint; a new @erxes/lint brings them here.
   lint: {
-    plugins: ['typescript', 'unicorn', 'oxc', 'import', 'vitest'],
-    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
-    categories: { correctness: 'error' },
-    options: { typeAware: true, typeCheck: true },
+    ...preset,
     ignorePatterns: ['**/node_modules/**', '**/dist/**', 'coverage/**'],
-    rules: {
-      'vite-plus/prefer-vite-plus-imports': 'error',
-      'no-unused-vars': 'error',
-      'no-restricted-imports': ['error', restrictedImports],
-      'import/no-default-export': 'error',
-      'import/no-cycle': 'error',
-      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
-      'no-debugger': 'error',
-      'typescript/no-explicit-any': 'error',
-      'typescript/no-unsafe-type-assertion': 'error',
-      'typescript/switch-exhaustiveness-check': [
-        'error',
-        { considerDefaultExhaustiveForUnions: true },
-      ],
-      'oxc/no-accumulating-spread': 'error',
-    },
-    overrides: [
-      {
-        files: ['api/**'],
-        env: { node: true },
-      },
-      {
-        files: ['ui/**'],
-        plugins: ['react', 'jsx-a11y'],
-        env: { browser: true },
-        rules: {
-          'no-restricted-globals': [
-            'error',
-            { name: 'fetch', message: 'Call the API through ui/src/orpc.ts.' },
-          ],
-        },
-      },
-      {
-        // Tools load these through their default export.
-        files: ['vite.config.ts', 'api/drizzle.config.ts', 'ui/rsbuild.config.ts'],
-        rules: { 'import/no-default-export': 'off' },
-      },
-    ],
   },
   test: {
+    reporters: [...configDefaults.reporters, noSkips()],
     projects: [
       {
         root: 'api',
@@ -83,7 +49,7 @@ export default defineConfig({
           name: 'api',
           include: ['src/**/*.test.ts'],
           environment: 'node',
-          setupFiles: ['src/test/setup.ts'],
+          setupFiles: [resolve(import.meta.dirname, 'api/src/test/setup.ts')],
           // config.ts needs these; tests never reach core.
           env: {
             CORE_URL: 'http://127.0.0.1:9',

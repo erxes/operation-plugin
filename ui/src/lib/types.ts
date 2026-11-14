@@ -2,23 +2,47 @@ import type { InferClientInputs, InferClientOutputs } from '@orpc/client';
 import type { Client } from '@operation/api';
 
 type Outputs = InferClientOutputs<Client>;
+
 type Inputs = InferClientInputs<Client>;
 
 export type Team = Outputs['teams']['list'][number];
+
 export type Status = Outputs['statuses']['list'][number];
+
 export type Task = Outputs['tasks']['get'];
+
 export type TaskFilter = Omit<Inputs['tasks']['list'], 'cursor' | 'limit'>;
+
+export type TaskPage = Outputs['tasks']['list'];
+
+export type BulkTaskChanges = Inputs['tasks']['updateMany']['changes'];
+
 export type TaskChanges = Omit<Inputs['tasks']['update'], 'id'>;
+
 export type Project = Outputs['projects']['get'];
+
+export type ProjectSummary = Outputs['projects']['list']['items'][number];
+
 export type ProjectChanges = Omit<Inputs['projects']['update'], 'id'>;
-export type Milestone = Outputs['milestones']['get'];
+
+export type MilestoneProgress = Outputs['milestones']['progress'][number];
+
 export type Cycle = Outputs['cycles']['get'];
+
+export type CycleSummary = Outputs['cycles']['summaries'][number];
+
 export type Triage = Outputs['triages']['get'];
+
 export type Note = Outputs['notes']['get'];
+
 export type Activity = Outputs['activities']['list']['items'][number];
+
 export type Tag = Outputs['tags']['list'][number];
+
 export type Template = Outputs['templates']['get'];
+
 export type Progress = Outputs['projects']['progress']['total'];
+
 export type ProgressChart = Outputs['projects']['chart'];
 
 /** As in api/src/db/schema.ts; lists show them in this order. */
