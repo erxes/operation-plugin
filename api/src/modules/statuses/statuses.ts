@@ -1,0 +1,126 @@
+import { and, asc, eq, max } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { liveSignal } from '#/db/core-functions.ts';
+import { statuses, tasks } from '#/db/schema.ts';
+import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
+import { getTeam } from '#/modules/teams/teams.ts';
+import { Id } from '#/modules/shared.ts';
+
+const StatusType = z.number().int().min(1).max(5);
+
+const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+export const getStatus = async (tx: Tx, orgId: string, id: string) => {
+  const [status] = await tx
+    .select()
+    .from(statuses)
+    .where(and(eq(statuses.id, id), eq(statuses.orgId, orgId)));
+
+  if (!status) throw notFound('status');
+
+  return status;
+};
+
+/** The team's first status of a type: where new tasks land. */
+export const firstStatusOf = async (tx: Tx, teamId: string, type: number) => {
+  const [status] = await tx
+    .select()
+    .from(statuses)
+    .where(and(eq(statuses.teamId, teamId), eq(statuses.type, type)))
+    .orderBy(asc(statuses.order), asc(statuses.createdAt))
+    .limit(1);
+
+  return status;
+};
+
+/** A team's statuses by type (started, unstarted, backlog, completed, cancelled), then order. */
+const list = reads()
+  .input(z.object({ teamId: Id, type: StatusType.optional() }))
+  .handler(async ({ input, context: { tx, member } }) =>
+    tx
+      .select()
+      .from(statuses)
+      .where(
+        and(
+          eq(statuses.orgId, member.orgId),
+          eq(statuses.teamId, input.teamId),
+          input.type ? eq(statuses.type, input.type) : undefined,
+        ),
+      )
+      .orderBy(asc(statuses.type), asc(statuses.order), asc(statuses.createdAt)),
+  );
+
+/** Added after the type's last status. */
+const create = writes(PERMISSIONS.statusManage)
+  .input(
+    z.object({
+      teamId: Id,
+      name: z.string().trim().min(1).max(100),
+      description: z.string().trim().max(1000).optional(),
+      color: Color,
+      type: StatusType,
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    await getTeam(tx, member.orgId, input.teamId);
+    const [last] = await tx
+      .select({ order: max(statuses.order) })
+      .from(statuses)
+      .where(and(eq(statuses.teamId, input.teamId), eq(statuses.type, input.type)));
+    const [status] = await tx
+      .insert(statuses)
+      .values({ ...input, orgId: member.orgId, order: (last?.order ?? -1) + 1 })
+      .returning();
+
+    await liveSignal(tx, member.orgId, `statuses.${input.teamId}`);
+
+    return found(status, 'status');
+  });
+
+/** A changed type moves the status's tasks with it, so progress stays right. */
+const update = writes(PERMISSIONS.statusManage)
+  .input(
+    z.object({
+      id: Id,
+      name: z.string().trim().min(1).max(100).optional(),
+      description: z.string().trim().max(1000).optional(),
+      color: Color.optional(),
+      type: StatusType.optional(),
+      order: z.number().int().min(0).max(10_000).optional(),
+    }),
+  )
+  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    const before = await getStatus(tx, member.orgId, id);
+    const [status] = await tx.update(statuses).set(fields).where(eq(statuses.id, id)).returning();
+
+    if (fields.type && fields.type !== before.type) {
+      await tx.update(tasks).set({ statusType: fields.type }).where(eq(tasks.statusId, id));
+    }
+
+    await liveSignal(tx, member.orgId, `statuses.${before.teamId}`, 'tasks');
+
+    return status ?? before;
+  });
+
+/** Only a status no task uses. */
+const remove = writes(PERMISSIONS.statusManage)
+  .input(z.object({ id: Id }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const status = await getStatus(tx, member.orgId, input.id);
+    const [used] = await tx
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(eq(tasks.statusId, input.id))
+      .limit(1);
+
+    if (used) throw conflict('Tasks use this status: move them first');
+
+    await tx.delete(statuses).where(eq(statuses.id, input.id));
+    await liveSignal(tx, member.orgId, `statuses.${status.teamId}`);
+
+    return { id: input.id };
+  });
+
+export const statusProcedures = { list, create, update, remove };

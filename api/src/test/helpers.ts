@@ -1,0 +1,52 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { sql } from 'drizzle-orm';
+import { PERMISSIONS } from '#/core.ts';
+import { db } from '#/db/client.ts';
+
+const ALL = Object.values(PERMISSIONS);
+
+/** A member of `orgId` holding `permissions` (all of the plugin's by default). */
+export const memberOf = (
+  orgId: string,
+  userId = `user-${orgId}`,
+  permissions: string[] = ALL,
+): PluginMember => ({
+  userId,
+  orgId,
+  role: 'member',
+  permissions,
+  can: (action) => permissions.includes(action),
+  tier: 'pro',
+  access: 'full',
+  canChange: () => true,
+});
+
+/** Call options for `call(procedure, input, as(member))`. */
+export const as = (member: PluginMember) => ({ context: { member } });
+
+/** A fresh organisation id, so test cases don't see each other's rows. */
+export const newOrg = () => `org-${Math.random().toString(36).slice(2, 10)}`;
+
+type Published = {
+  type: string;
+  payload: Record<string, unknown>;
+  subject_type: string | null;
+  subject_id: string | null;
+  summary: string | null;
+  notify: { userIds: string[]; title: string } | null;
+};
+
+/** What the plugin published through `core_publish_event`, oldest first. */
+export const eventsOf = async (orgId: string, type?: string) =>
+  (
+    await db.execute<Published>(
+      sql`select * from test_core_events where org_id = ${orgId} ${type ? sql`and type = ${type}` : sql``} order by id`,
+    )
+  ).rows;
+
+export const signalsOf = async (orgId: string) =>
+  (
+    await db.execute<{ topic: string }>(
+      sql`select topic from test_core_signals where org_id = ${orgId} order by id`,
+    )
+  ).rows.map((row) => row.topic);

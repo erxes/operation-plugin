@@ -1,0 +1,235 @@
+import { and, asc, eq, gte, lte, max, ne, sql } from 'drizzle-orm';
+import type { Tx } from '#/db/client.ts';
+import { liveSignal } from '#/db/core-functions.ts';
+import { cycles, tasks, teams, type CycleStatistics } from '#/db/schema.ts';
+import { found, notFound, refused } from '#/orpc.ts';
+import {
+  dayIn,
+  progressByAssignee,
+  progressByProject,
+  progressChart,
+  progressOf,
+} from '#/modules/progress.ts';
+import { settingsOf } from '#/modules/settings/settings.ts';
+import { moveOpenTasks } from '#/modules/tasks/service.ts';
+
+export type Cycle = typeof cycles.$inferSelect;
+
+export const getCycle = async (tx: Tx, orgId: string, id: string) => {
+  const [cycle] = await tx
+    .select()
+    .from(cycles)
+    .where(and(eq(cycles.id, id), eq(cycles.orgId, orgId)));
+
+  if (!cycle) throw notFound('cycle');
+
+  return cycle;
+};
+
+export const checkOverlap = async (
+  tx: Tx,
+  teamId: string,
+  range: { startDate: Date; endDate: Date },
+  except?: string,
+) => {
+  const [other] = await tx
+    .select({ id: cycles.id })
+    .from(cycles)
+    .where(
+      and(
+        eq(cycles.teamId, teamId),
+        except ? ne(cycles.id, except) : undefined,
+        lte(cycles.startDate, range.endDate),
+        gte(cycles.endDate, range.startDate),
+      ),
+    )
+    .limit(1);
+
+  if (other) throw refused('The dates overlap another cycle of the team');
+};
+
+/** The team's next cycle number; locks the team so two cycles never share one. */
+export const nextCycleNumber = async (tx: Tx, teamId: string) => {
+  await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).for('update');
+  const [row] = await tx
+    .select({ number: max(cycles.number) })
+    .from(cycles)
+    .where(eq(cycles.teamId, teamId));
+
+  return (row?.number ?? 0) + 1;
+};
+
+/** Progress of a cycle's tasks, optionally one assignee's, as of now. */
+export const cycleStatistics = async (
+  tx: Tx,
+  cycle: Cycle,
+  assigneeId?: string,
+): Promise<CycleStatistics> => {
+  const { timezone } = await settingsOf(tx, cycle.orgId);
+  const where = and(
+    eq(tasks.orgId, cycle.orgId),
+    eq(tasks.cycleId, cycle.id),
+    assigneeId ? eq(tasks.assigneeId, assigneeId) : undefined,
+  );
+
+  return {
+    progress: await progressOf(tx, where),
+    progressByMember: await progressByAssignee(tx, where),
+    progressByProject: await progressByProject(tx, where),
+    chart: await progressChart(tx, where, { from: cycle.startDate, to: cycle.endDate }, timezone),
+  };
+};
+
+/** Starts a cycle, unless the team has another active one. */
+export const startCycle = async (tx: Tx, cycle: Cycle) => {
+  if (cycle.isActive) throw refused('The cycle is active already');
+  if (cycle.isCompleted) throw refused('The cycle has ended');
+
+  const [active] = await tx
+    .select({ id: cycles.id })
+    .from(cycles)
+    .where(
+      and(
+        eq(cycles.teamId, cycle.teamId),
+        eq(cycles.isActive, true),
+        eq(cycles.isCompleted, false),
+      ),
+    )
+    .limit(1);
+
+  if (active) throw refused('Another cycle of the team is active');
+
+  const [started] = await tx
+    .update(cycles)
+    .set({ isActive: true })
+    .where(eq(cycles.id, cycle.id))
+    .returning();
+
+  await liveSignal(tx, cycle.orgId, 'cycles');
+
+  return found(started, 'cycle');
+};
+
+/**
+ * Ends a cycle with its statistics frozen. The team's next cycle becomes
+ * active, or, if there is none, a new one as long as this one; open tasks
+ * move to it.
+ */
+export const endCycle = async (tx: Tx, cycle: Cycle) => {
+  if (cycle.isCompleted) throw refused('The cycle has ended already');
+
+  const statistics = await cycleStatistics(tx, cycle);
+  const [ended] = await tx
+    .update(cycles)
+    .set({ isCompleted: true, isActive: false, statistics })
+    .where(eq(cycles.id, cycle.id))
+    .returning();
+
+  let [next] = await tx
+    .select()
+    .from(cycles)
+    .where(and(eq(cycles.teamId, cycle.teamId), eq(cycles.isCompleted, false)))
+    .orderBy(asc(cycles.startDate))
+    .limit(1);
+
+  if (next) {
+    [next] = await tx
+      .update(cycles)
+      .set({ isActive: true })
+      .where(eq(cycles.id, next.id))
+      .returning();
+  } else {
+    const startDate = new Date(cycle.endDate.getTime() + 1);
+    const endDate = new Date(
+      startDate.getTime() + (cycle.endDate.getTime() - cycle.startDate.getTime()),
+    );
+
+    [next] = await tx
+      .insert(cycles)
+      .values({
+        orgId: cycle.orgId,
+        teamId: cycle.teamId,
+        number: await nextCycleNumber(tx, cycle.teamId),
+        name: `Cycle ${dayIn(startDate, 'UTC')}`,
+        startDate,
+        endDate,
+        isActive: true,
+      })
+      .returning();
+  }
+
+  if (!next || !ended) throw notFound('cycle');
+
+  const unfinishedTaskIds = await moveOpenTasks(tx, cycle.orgId, cycle.id, next.id);
+
+  await tx.update(cycles).set({ unfinishedTaskIds }).where(eq(cycles.id, cycle.id));
+  await liveSignal(tx, cycle.orgId, 'cycles', 'tasks');
+
+  return { ended: { ...ended, unfinishedTaskIds }, next, unfinishedTaskIds };
+};
+
+/**
+ * What the daily check does for one organisation, by its time zone: ends
+ * active cycles whose last day has passed, then starts cycles whose first day
+ * has come. Safe to run any number of times a day.
+ */
+export const checkCycles = async (tx: Tx, orgId: string, now = new Date()) => {
+  const { timezone } = await settingsOf(tx, orgId);
+  const today = dayIn(now, timezone);
+  const localDay = (column: typeof cycles.endDate | typeof cycles.startDate) =>
+    sql`to_char(${column} at time zone ${timezone}, 'YYYY-MM-DD')`;
+  const toEnd = await tx
+    .select()
+    .from(cycles)
+    .where(
+      and(
+        eq(cycles.orgId, orgId),
+        eq(cycles.isActive, true),
+        eq(cycles.isCompleted, false),
+        sql`${localDay(cycles.endDate)} < ${today}`,
+      ),
+    );
+  let ended = 0;
+  let started = 0;
+
+  for (const cycle of toEnd) {
+    await endCycle(tx, cycle);
+    ended += 1;
+  }
+
+  const toStart = await tx
+    .select()
+    .from(cycles)
+    .where(
+      and(
+        eq(cycles.orgId, orgId),
+        eq(cycles.isActive, false),
+        eq(cycles.isCompleted, false),
+        sql`${localDay(cycles.startDate)} <= ${today}`,
+      ),
+    )
+    .orderBy(asc(cycles.startDate));
+
+  for (const cycle of toStart) {
+    const [active] = await tx
+      .select({ id: cycles.id })
+      .from(cycles)
+      .where(
+        and(
+          eq(cycles.teamId, cycle.teamId),
+          eq(cycles.isActive, true),
+          eq(cycles.isCompleted, false),
+        ),
+      )
+      .limit(1);
+
+    if (active) continue;
+
+    await tx.update(cycles).set({ isActive: true }).where(eq(cycles.id, cycle.id));
+    started += 1;
+  }
+
+  if (started) await liveSignal(tx, orgId, 'cycles');
+
+  return { ended, started };
+};
