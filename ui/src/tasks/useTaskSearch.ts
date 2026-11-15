@@ -1,135 +1,89 @@
-import { type inferParserType, type Options, useQueryStates } from 'nuqs';
+import { parseAsString, useQueryState, useQueryStates } from 'nuqs';
 import { z } from 'zod';
 import { fits } from '../lib/query.ts';
-import type { TaskFilter } from '../lib/types.ts';
 
-// The list's filters and sort live in the address, so a link reproduces the
-// view and the back button undoes a filter.
-
-/** A real calendar day: `2026-02-30` and `2026-99-99` match the pattern but aren't. */
-const isDay = (day: string) => {
-  const [year = 0, month = 0, date = 0] = day.split('-').map(Number);
-  const parsed = new Date(Date.UTC(year, month - 1, date));
-
-  return (
-    parsed.getUTCFullYear() === year &&
-    parsed.getUTCMonth() === month - 1 &&
-    parsed.getUTCDate() === date
-  );
-};
-
-const Day = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine(isDay);
+// The list's order and "My tasks" scope live in the address beside the filter bar's own
+// keys (erxes-ui's `ListFilter`), so a link reproduces the view and back undoes a change.
 
 const PARSERS = {
-  q: fits(z.string().max(200)),
-  status: fits(z.coerce.number().int().min(1).max(5)),
-  priority: fits(z.coerce.number().int().min(0).max(4)),
-  assignee: fits(z.string().max(64)),
-  creator: fits(z.string().max(64)),
-  project: fits(z.string().max(64)),
-  milestone: fits(z.string().max(64)),
-  cycle: fits(z.enum(['current', 'previous', 'upcoming', 'none'])),
-  /** Tag ids, comma separated. */
-  tags: fits(z.string().max(2000)),
-  dueFrom: fits(Day),
-  dueTo: fits(Day),
   sort: fits(z.enum(['status', 'updated', 'created'])),
   /** On "My tasks": the ones assigned to me, or the ones I created. */
   who: fits(z.enum(['assigned', 'created'])),
 };
 
 /** Each key's value, or null when the address hasn't one. */
-export type TaskSearch = inferParserType<typeof PARSERS>;
+export const useTaskSearch = () => useQueryStates(PARSERS, { history: 'push' });
 
-export type TaskSearchKey = keyof TaskSearch;
+/** A member id, or `none` for the unassigned tasks. */
+export const UNASSIGNED = 'none';
 
-/** The keys a member sets as filters; `sort`, `who` and the search aren't counted. */
-const FILTER_KEYS = [
-  'status',
-  'priority',
-  'assignee',
-  'creator',
-  'project',
-  'milestone',
-  'cycle',
-  'tags',
-  'dueFrom',
-  'dueTo',
-] as const satisfies TaskSearchKey[];
+const Rule = z.looseObject({ path: z.string(), op: z.string(), value: z.unknown() });
 
-/** The address's filters. A filter change adds a history entry, so the back button undoes it. */
-export const useTaskSearch = () => {
-  const [search, setQueries] = useQueryStates(PARSERS, { history: 'push' });
+/** The bar's filter (`advanced` in the address): core's condition group. */
+const Group = z.object({
+  match: z.enum(['all', 'any']),
+  rules: z.array(z.union([Rule, z.looseObject({ rules: z.array(z.unknown()) })])),
+});
 
-  const current: Record<string, unknown> = search;
-
-  /** Null clears a key; a key left out stays as it is. */
-  const set = (values: Partial<TaskSearch>, options?: Options) => {
-    const changes = Object.entries(values).some(
-      ([key, value]) => value !== undefined && value !== current[key],
-    );
-
-    if (changes) void setQueries(values, options);
-  };
-
-  return [search, set] as const;
+const read = (text: string | null) => {
+  try {
+    return Group.safeParse(JSON.parse(text ?? '')).data;
+  } catch {
+    return undefined;
+  }
 };
 
-export type SetTaskSearch = ReturnType<typeof useTaskSearch>[1];
+const ASSIGNEE = 'subject.assigneeId';
 
-/** Whether the member narrowed the list: a search, or a filter the page doesn't fix. */
-export const isFiltered = (search: TaskSearch, fixed: TaskSearchKey[]) =>
-  Boolean(search.q) || FILTER_KEYS.some((key) => !fixed.includes(key) && search[key] !== null);
+const OneMember = z
+  .union([z.string(), z.tuple([z.string()])])
+  .transform((value) => [value].flat()[0]);
 
-/** Every filter and the search off; sort and "My tasks" scope stay. */
-export const clearedSearch = Object.fromEntries(
-  [...FILTER_KEYS, 'q'].map((key) => [key, null]),
-) satisfies Partial<Record<TaskSearchKey, null>>;
+/** The assignee a rule picks alone: one member, or the unassigned. */
+const assigneeOf = (rule: unknown) => {
+  const parsed = Rule.safeParse(rule).data;
 
-export const tagList = (tags: string | null) => (tags ? tags.split(',').filter(Boolean) : []);
+  if (parsed?.path !== ASSIGNEE) return undefined;
 
-const startOf = (day: string) => new Date(`${day}T00:00:00`);
+  if (parsed.op === 'not_exists') return UNASSIGNED;
 
-const endOf = (day: string) => new Date(`${day}T23:59:59.999`);
-
-/** What the address asks the API for, before the page's fixed filters. */
-export const filterOf = (search: TaskSearch, me: string | undefined): TaskFilter => {
-  const tagIds = tagList(search.tags);
-
-  // A range typed backwards in the address means the same days; ISO days compare as text.
-  const [dueFrom, dueTo] =
-    search.dueFrom && search.dueTo && search.dueFrom > search.dueTo
-      ? [search.dueTo, search.dueFrom]
-      : [search.dueFrom, search.dueTo];
-
-  return {
-    search: search.q || undefined,
-    statusType: search.status ?? undefined,
-    priority: search.priority ?? undefined,
-    assigneeId: search.assignee ?? undefined,
-    createdBy: search.creator ?? (search.who === 'created' ? me : undefined),
-    projectId: search.project ?? undefined,
-    milestoneId: (search.project && search.milestone) || undefined,
-    cycle: search.cycle ?? undefined,
-    tagIds: tagIds.length ? tagIds : undefined,
-    targetDate:
-      dueFrom || dueTo
-        ? {
-            from: dueFrom ? startOf(dueFrom) : undefined,
-            to: dueTo ? endOf(dueTo) : undefined,
-          }
-        : undefined,
-    sort: search.sort ?? 'status',
-  };
+  return parsed.op === 'in' || parsed.op === 'eq'
+    ? OneMember.safeParse(parsed.value).data
+    : undefined;
 };
 
-/** `2026-11-14` in the viewer's time zone. */
-export const dayOf = (date: Date) =>
-  [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
+/**
+ * One assignee picked in the filter bar, as a chip the member can clear there too: a cycle's
+ * report narrows the cycle's tasks to one member's work this way.
+ */
+export const useAssigneeFocus = () => {
+  const [advanced, setAdvanced] = useQueryState(
+    'advanced',
+    parseAsString.withOptions({ history: 'push' }),
+  );
+
+  const group = read(advanced);
+  const rules = group?.rules ?? [];
+  const picked = rules.flatMap((rule) => assigneeOf(rule) ?? []);
+  const focus = picked.length === 1 ? picked[0] : undefined;
+
+  const setFocus = (assignee: string | null) => {
+    const rest = rules.filter((rule) => Rule.safeParse(rule).data?.path !== ASSIGNEE);
+
+    const added = assignee
+      ? [
+          assignee === UNASSIGNED
+            ? { path: ASSIGNEE, op: 'not_exists' }
+            : { path: ASSIGNEE, op: 'in', value: [assignee] },
+        ]
+      : [];
+
+    // Any of several rules stays a group of its own, which the assignee narrows.
+    const kept = group?.match === 'any' && rest.length > 1 ? [{ match: 'any', rules: rest }] : rest;
+    const next = [...kept, ...added];
+
+    void setAdvanced(next.length ? JSON.stringify({ match: 'all', rules: next }) : null);
+  };
+
+  return [focus, setFocus] as const;
+};

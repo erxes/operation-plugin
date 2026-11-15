@@ -5,3 +5,6 @@
 @import 'erxes-ui/theme.css' theme(inline);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source '..';
+/* erxes-ui's classes too: this sheet loads after erxes-ui's, so its `hidden` would otherwise win
+   over erxes-ui's `md:inline` (the list bar's count) in the same layer. */
+@source '../../node_modules/erxes-ui/dist';

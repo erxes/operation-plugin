@@ -1,137 +1,66 @@
-import {
-  IconAdjustmentsHorizontal,
-  IconChecklist,
-  IconLayoutKanban,
-  IconPlus,
-  IconList,
-  IconTable,
-} from '@tabler/icons-react';
+import { IconChecklist, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
+  DisplayMenu,
   Kbd,
+  ListFilter,
   PageContainer,
   PageHeader,
-  PageSubHeader,
-  Popover,
   Select,
-  stored,
-  ToggleGroup,
+  TabButton,
+  type TListDisplay,
+  useListDisplay,
+  useListFilterParams,
   useScopedHotkeys,
+  ViewBar,
 } from 'erxes-ui';
-import { useAtom } from 'jotai';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { ErrorState } from '../components/States.tsx';
 import { PageTitle } from '../components/PageTitle.tsx';
 import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
+import { memberQueries } from '../lib/members.ts';
 import type { Status, TaskFilter } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { TaskCreateDialog } from './TaskCreateDialog.tsx';
 import { NoTasks, TasksBoard } from './TasksBoard.tsx';
-import { TasksFilter } from './TasksFilter.tsx';
 import { TasksList } from './TasksList.tsx';
 import { TasksTable } from './TasksTable.tsx';
+import { type TaskScope, useTaskFields } from './useTaskFields.tsx';
 import { TASKS_SCOPE, useTasksScope } from './useTaskKeys.ts';
 import { totalOf, useTasks } from './useTasks.ts';
-import {
-  clearedSearch,
-  filterOf,
-  isFiltered,
-  type SetTaskSearch,
-  type TaskSearch,
-  type TaskSearchKey,
-  useTaskSearch,
-} from './useTaskSearch.ts';
+import { useTaskSearch } from './useTaskSearch.ts';
 
-const VIEWS = ['list', 'board', 'table'] as const;
+/** The list's name for its filter bar and Display menu, kept per browser. */
+const LIST = 'operation-tasks';
 
-type View = (typeof VIEWS)[number];
-
-/** List, board or table, kept in this browser. */
-const viewState = stored({
-  key: 'erxes:operation:tasks-view',
-  schema: z.enum(VIEWS),
-  initial: 'list',
-});
+const DISPLAYS = ['list', 'board', 'table'] as const;
 
 const SORTS = ['status', 'updated', 'created'] as const;
 
-/** The View menu: list or board, and the order. */
-const ViewControl = ({
-  view,
-  setView,
-  search,
-  set,
-}: {
-  view: View;
-  setView: (view: View) => void;
-  search: TaskSearch;
-  set: SetTaskSearch;
-}) => {
+/** The order, before the Display menu: by status (grouped), last updated or newest. */
+const SortMenu = () => {
   const { t } = useTranslation('operation');
-  const [open, setOpen] = useState(false);
+  const [search, set] = useTaskSearch();
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <Popover.Trigger render={<Button variant="ghost" />}>
-        <IconAdjustmentsHorizontal />
-        {t('view', 'View')}
-      </Popover.Trigger>
-      <Popover.Content align="end" className="w-64">
-        <div className="flex flex-col gap-3">
-          <ToggleGroup
-            aria-label={t('view', 'View')}
-            className="grid grid-cols-3"
-            value={[view]}
-            onValueChange={([next]) => {
-              const picked = VIEWS.find((each) => each === next);
-
-              if (!picked) return;
-
-              setView(picked);
-              setOpen(false);
-            }}
-          >
-            <ToggleGroup.Item value="list" className="h-11 flex-col">
-              <IconList />
-              <span className="text-xs">{t('list', 'List')}</span>
-            </ToggleGroup.Item>
-            <ToggleGroup.Item value="board" className="h-11 flex-col">
-              <IconLayoutKanban />
-              <span className="text-xs">{t('board', 'Board')}</span>
-            </ToggleGroup.Item>
-            <ToggleGroup.Item value="table" className="h-11 flex-col">
-              <IconTable />
-              <span className="text-xs">{t('table', 'Table')}</span>
-            </ToggleGroup.Item>
-          </ToggleGroup>
-          <div className="flex items-center justify-between gap-2 text-sm">
-            {t('ordering', 'Ordering')}
-            <Select
-              value={search.sort ?? 'status'}
-              onValueChange={(sort) =>
-                set({ sort: SORTS.find((each) => each === sort && each !== 'status') ?? null })
-              }
-            >
-              <Select.Trigger
-                className="h-8 w-auto min-w-32"
-                aria-label={t('ordering', 'Ordering')}
-              >
-                <Select.Value />
-              </Select.Trigger>
-              <Select.Content>
-                <Select.Item value="status">{t('sort-status', 'Status')}</Select.Item>
-                <Select.Item value="updated">{t('sort-updated', 'Last updated')}</Select.Item>
-                <Select.Item value="created">{t('sort-created', 'Newest')}</Select.Item>
-              </Select.Content>
-            </Select>
-          </div>
-        </div>
-      </Popover.Content>
-    </Popover>
+    <Select
+      value={search.sort ?? 'status'}
+      onValueChange={(sort) =>
+        void set({ sort: SORTS.find((each) => each === sort && each !== 'status') ?? null })
+      }
+    >
+      <Select.Trigger className="h-8 w-auto min-w-32" aria-label={t('ordering', 'Ordering')}>
+        <Select.Value />
+      </Select.Trigger>
+      <Select.Content>
+        <Select.Item value="status">{t('sort-status', 'Status')}</Select.Item>
+        <Select.Item value="updated">{t('sort-updated', 'Last updated')}</Select.Item>
+        <Select.Item value="created">{t('sort-created', 'Newest')}</Select.Item>
+      </Select.Content>
+    </Select>
   );
 };
 
@@ -166,7 +95,10 @@ const BoardHeader = ({ title, create }: { title: ReactNode; create?: () => void 
 };
 
 /** The tasks in the chosen view. */
-const TaskView = ({ view, ...props }: ComponentProps<typeof TasksList> & { view: View }) => {
+const TaskView = ({
+  view,
+  ...props
+}: ComponentProps<typeof TasksList> & { view: TListDisplay }) => {
   if (view === 'board') return <TasksBoard {...props} />;
 
   if (view === 'table') return <TasksTable {...props} />;
@@ -174,40 +106,69 @@ const TaskView = ({ view, ...props }: ComponentProps<typeof TasksList> & { view:
   return <TasksList {...props} />;
 };
 
-/** The address's filters with what the page fixes: its team, project or cycle. */
+/** What the page fixes (its team, project or cycle; "My tasks"), then the bar's filter. */
 const useBoardFilter = ({ mine, teamId, projectId, cycleId }: BoardProps) => {
-  const me = useMe();
-  const [search, set] = useTaskSearch();
+  const [search] = useTaskSearch();
+  const bar = useListFilterParams();
 
-  const fixed: TaskSearchKey[] = [
-    ...(projectId ? (['project'] as const) : []),
-    ...(cycleId ? (['cycle'] as const) : []),
-    // "My tasks" are mine as assignee, or as creator when it lists the ones I created.
-    ...(mine ? [search.who === 'created' ? ('creator' as const) : ('assignee' as const)] : []),
-  ];
-
-  const filter: TaskFilter = {
-    ...filterOf(search, me.userId),
-    mine: mine && search.who !== 'created' ? true : undefined,
+  const scope: TaskScope = {
     teamId,
-    ...(projectId && { projectId, milestoneId: search.milestone ?? undefined }),
-    ...(cycleId && { cycleId, cycle: undefined }),
+    projectId,
+    cycleId,
+    mine: mine ? (search.who ?? 'assigned') : undefined,
   };
 
-  return { search, set, fixed, filter };
+  const filter: TaskFilter = {
+    ...scope,
+    ...(bar.filter && { filter: bar.filter }),
+    ...(bar.search && { search: bar.search }),
+    sort: search.sort ?? 'status',
+  };
+
+  return { scope, filter, filtered: Boolean(bar.filter || bar.search) };
+};
+
+/** On "My tasks": the ones assigned to me, or the ones I created. */
+const WhoTabs = () => {
+  const { t } = useTranslation('operation');
+  const [search, set] = useTaskSearch();
+  const who = search.who ?? 'assigned';
+
+  return (
+    <>
+      <TabButton
+        type="button"
+        active={who === 'assigned'}
+        aria-current={who === 'assigned' ? 'page' : undefined}
+        onClick={() => void set({ who: null })}
+      >
+        {t('assigned', 'Assigned')}
+      </TabButton>
+      <TabButton
+        type="button"
+        active={who === 'created'}
+        aria-current={who === 'created' ? 'page' : undefined}
+        onClick={() => void set({ who: 'created' })}
+      >
+        {t('created', 'Created')}
+      </TabButton>
+    </>
+  );
 };
 
 /**
- * Tasks with their filter, as a list grouped by status, a board or a table; embedded in project and
- * cycle pages too. `mine` is the member's own; `teamId`, `projectId` and
- * `cycleId` fix that filter. The filters and order are in the address.
+ * Tasks under core's list bar, as a list grouped by status, a board or a table; embedded in
+ * project and cycle pages too. `mine` is the member's own; `teamId`, `projectId` and `cycleId`
+ * fix the list. The filter, order and "My tasks" tab are in the address.
  */
 export const TaskBoard = (props: BoardProps) => {
   const { t } = useTranslation('operation');
   const { teamId, projectId, projectTeamIds, cycleId, title } = props;
   const me = useMe();
-  const [view, setView] = useAtom(viewState);
-  const { search, set, fixed, filter } = useBoardFilter(props);
+  const [view] = useListDisplay(LIST, DISPLAYS);
+  const [search] = useTaskSearch();
+  const { scope, filter, filtered } = useBoardFilter(props);
+  const fields = useTaskFields(scope);
   const [creating, setCreating] = useState<{ status?: Status } | null>(null);
   const query = useTasks(filter);
   const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -220,8 +181,7 @@ export const TaskBoard = (props: BoardProps) => {
 
   const empty = (
     <NoTasks
-      filtered={isFiltered(search, fixed)}
-      onClear={() => set(clearedSearch)}
+      filtered={filtered}
       action={
         create && (
           <Button onClick={() => create()}>
@@ -237,17 +197,18 @@ export const TaskBoard = (props: BoardProps) => {
     <>
       {title && <BoardHeader title={title} create={create && (() => create())} />}
       <div className="flex min-h-0 flex-1 flex-col">
-        <PageSubHeader className="items-center">
-          <TasksFilter
-            search={search}
-            set={set}
-            hidden={fixed}
-            teamId={teamId}
-            projectId={projectId}
-            total={totalOf(query)}
-          />
-          <ViewControl view={view} setView={setView} search={search} set={set} />
-        </PageSubHeader>
+        <ViewBar allLabel={t('all-tasks', 'All tasks')} tabs={props.mine ? <WhoTabs /> : undefined}>
+          <ListFilter
+            id={LIST}
+            fields={fields}
+            members={memberQueries}
+            totalCount={totalOf(query)?.count}
+            totalCapped={totalOf(query)?.capped}
+          >
+            <SortMenu />
+            <DisplayMenu list={LIST} displays={DISPLAYS} />
+          </ListFilter>
+        </ViewBar>
         {query.error ? (
           <ErrorState error={query.error} retry={() => void query.refetch()} />
         ) : (
@@ -276,26 +237,7 @@ export const TaskBoard = (props: BoardProps) => {
   );
 };
 
-/** On "My tasks": the ones assigned to me, or the ones I created. */
-const WhoToggle = () => {
-  const { t } = useTranslation('operation');
-  const [search, set] = useTaskSearch();
-
-  return (
-    <ToggleGroup
-      aria-label={t('my-tasks-scope', 'Which tasks')}
-      value={[search.who ?? 'assigned']}
-      onValueChange={([who]) =>
-        who && set({ who: who === 'created' ? 'created' : null, creator: null, assignee: null })
-      }
-    >
-      <ToggleGroup.Item value="assigned">{t('assigned', 'Assigned')}</ToggleGroup.Item>
-      <ToggleGroup.Item value="created">{t('created', 'Created')}</ToggleGroup.Item>
-    </ToggleGroup>
-  );
-};
-
-/** The title: the team, then Tasks; on "My tasks", assigned or created. */
+/** The title: the team, then Tasks. */
 const TasksTitle = ({ teamId }: { teamId?: string }) => {
   const { t } = useTranslation('operation');
 
@@ -324,9 +266,7 @@ const TasksTitle = ({ teamId }: { teamId?: string }) => {
             ]
           : [tasks]
       }
-    >
-      {!teamId && <WhoToggle />}
-    </PageTitle>
+    />
   );
 };
 

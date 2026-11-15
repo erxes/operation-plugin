@@ -102,28 +102,15 @@ export const TasksBoard = ({
   );
 };
 
-/** No tasks: why, and the way out (clear the filters, or create one). */
-export const NoTasks = ({
-  action,
-  filtered,
-  onClear,
-}: {
-  action?: ReactNode;
-  filtered: boolean;
-  onClear: () => void;
-}) => {
+/** No tasks: none match the bar's filter, or there are none yet (create one). */
+export const NoTasks = ({ action, filtered }: { action?: ReactNode; filtered: boolean }) => {
   const { t } = useTranslation('operation');
 
   return filtered ? (
     <EmptyState
       icon={<IconChecklist />}
       title={t('no-matching-tasks', 'No tasks match these filters')}
-      description={t('no-matching-tasks-hint', 'Clear a filter to see more.')}
-      action={
-        <Button variant="outline" onClick={onClear}>
-          {t('clear-filters', 'Clear filters')}
-        </Button>
-      }
+      description={t('no-matching-tasks-hint', 'Change or clear a filter in the bar above.')}
     />
   ) : (
     <EmptyState

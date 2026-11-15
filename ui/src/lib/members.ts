@@ -1,5 +1,6 @@
 import type { Client } from '@operation/api';
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import type { MemberQueries, Member as PickerMember } from 'erxes-ui';
 import { orpc } from '../orpc.ts';
 import { core } from './core.ts';
 import { STANDALONE } from './host.ts';
@@ -48,6 +49,29 @@ export const useMembers = (ids: (string | null | undefined)[]) => {
 };
 
 export const useMember = (id: string | null | undefined) => useMembers([id]).get(id ?? '');
+
+const pickerList = (ids?: string[]) =>
+  queryOptions<{ data: PickerMember[] }>({
+    // Its own key: `memberList` caches the bare list under the members key.
+    queryKey: ['operation', 'member-picker', ids ?? 'team'],
+    queryFn: async ({ signal }) => ({
+      data: STANDALONE
+        ? await orpc.members.call(ids ? { ids } : {}, { signal })
+        : (
+            await core.users.list.call(
+              ids ? coreInput({ ids }) : { status: 'active', limit: 100 },
+              { signal },
+            )
+          ).data,
+    }),
+    staleTime: ids ? 5 * 60_000 : 60_000,
+  });
+
+/**
+ * Where erxes-ui's member pickers read members, such as the filter bar's assignee field: the
+ * active team, and others by id.
+ */
+export const memberQueries: MemberQueries = { team: pickerList(), byIds: (ids) => pickerList(ids) };
 
 /** Active members matching `search`, for pickers. */
 export const useMemberSearch = (search: string) =>

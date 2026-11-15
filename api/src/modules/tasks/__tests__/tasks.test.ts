@@ -22,6 +22,10 @@ const setup = async () => {
   return { orgId, lead, team, statusOf };
 };
 
+/** The list bar's filter with one rule, as erxes-ui's `useListFilterParams()` sends it. */
+const rules = (rule: { path: string; op: string; value?: unknown }) =>
+  JSON.stringify({ match: 'all', rules: [rule] });
+
 describe('tasks', () => {
   it('numbers tasks per team and starts them in the first to-do status', async () => {
     const { lead, team, statusOf } = await setup();
@@ -222,7 +226,7 @@ describe('tasks', () => {
 
     const unassigned = await call(
       router.tasks.list,
-      { teamId: team.id, assigneeId: 'none' },
+      { teamId: team.id, filter: rules({ path: 'subject.assigneeId', op: 'not_exists' }) },
       as(lead),
     );
 
@@ -230,16 +234,78 @@ describe('tasks', () => {
       [backlog.id, todo.id].toSorted(),
     );
     expect(
-      (await call(router.tasks.list, { teamId: team.id, priority: 1 }, as(lead))).items,
+      (
+        await call(
+          router.tasks.list,
+          { teamId: team.id, filter: rules({ path: 'subject.priority', op: 'in', value: ['1'] }) },
+          as(lead),
+        )
+      ).items,
     ).toHaveLength(1);
     expect(
       (await call(router.tasks.list, { search: 'nex' }, as(lead))).items.map((task) => task.id),
     ).toEqual([todo.id]);
     expect(
-      (await call(router.tasks.list, { mine: true }, as(memberOf(lead.orgId, 'dev')))).items.map(
-        (task) => task.id,
-      ),
+      (
+        await call(router.tasks.list, { mine: 'assigned' }, as(memberOf(lead.orgId, 'dev')))
+      ).items.map((task) => task.id),
     ).toEqual([doing.id]);
+  });
+
+  it("applies the filter bar's rules, any or all, and refuses a field it hasn't", async () => {
+    const { lead, team } = await setup();
+
+    const urgent = await call(
+      router.tasks.create,
+      { teamId: team.id, name: 'Urgent', priority: 1, assigneeId: 'dev' },
+      as(lead),
+    );
+
+    const low = await call(
+      router.tasks.create,
+      { teamId: team.id, name: 'Low', priority: 4, targetDate: new Date() },
+      as(lead),
+    );
+
+    const ids = async (filter: string) =>
+      (await call(router.tasks.list, { teamId: team.id, filter }, as(lead))).items
+        .map((task) => task.id)
+        .toSorted();
+
+    // "me" is the member asking.
+    expect(
+      await call(
+        router.tasks.list,
+        { teamId: team.id, filter: rules({ path: 'subject.assigneeId', op: 'in', value: ['me'] }) },
+        as(memberOf(lead.orgId, 'dev')),
+      ).then((page) => page.items.map((task) => task.id)),
+    ).toEqual([urgent.id]);
+    expect(
+      await ids(
+        rules({
+          path: 'subject.targetDate',
+          op: 'within_next',
+          value: { amount: 7, unit: 'days' },
+        }),
+      ),
+    ).toEqual([low.id]);
+    expect(
+      await ids(
+        JSON.stringify({
+          match: 'any',
+          rules: [
+            { path: 'subject.priority', op: 'eq', value: 1 },
+            { path: 'subject.priority', op: 'eq', value: 4 },
+          ],
+        }),
+      ),
+    ).toEqual([urgent.id, low.id].toSorted());
+    expect(await ids(rules({ path: 'subject.priority', op: 'not_in', value: ['1'] }))).toEqual([
+      low.id,
+    ]);
+    await expect(ids(rules({ path: 'subject.orgId', op: 'eq', value: 'x' }))).rejects.toMatchObject(
+      { code: 'BAD_REQUEST' },
+    );
   });
 
   it('shows each organisation only its own tasks', async () => {
