@@ -1,24 +1,35 @@
-import type { coreContract } from '@erxes/core-contract';
-import { coreRoutes } from '@erxes/core-contract/routes';
-import { CORE_API_PREFIX } from '@erxes/core-contract/values';
-import { createORPCClient } from '@orpc/client';
-import type { ContractRouterClient } from '@orpc/contract';
-import { OpenAPILink } from '@orpc/openapi-client/fetch';
-import { createTanstackQueryUtils } from '@orpc/tanstack-query';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { Client } from '@operation/api';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import { orpc } from '../orpc.ts';
+import { core } from './core.ts';
+import { STANDALONE } from './host.ts';
 
-// Team members live in core. web serves this remote, so core's API is on the
-// same origin and the member's session cookie goes with each request. The
-// routes carry no schemas, so the client loads no table and no drizzle.
-const core = createTanstackQueryUtils(
-  createORPCClient<ContractRouterClient<typeof coreContract>>(
-    new OpenAPILink(coreRoutes, { url: () => `${window.location.origin}${CORE_API_PREFIX}` }),
-  ),
-);
+// Team members live in core. Inside erxes the member's own session reads
+// them; standalone Operation reads them through its API (`members`), with
+// the plugin's token, as core takes no "Sign in with erxes" token.
 
-export type Member = Awaited<
-  ReturnType<ContractRouterClient<typeof coreContract>['users']['list']>
->['data'][number];
+export type Member = Awaited<ReturnType<Client['members']>>[number];
+
+type Lookup = { ids: string[] } | { search: string };
+
+const coreInput = (lookup: Lookup) =>
+  'ids' in lookup
+    ? { ids: lookup.ids.join(','), limit: 100 }
+    : { isActive: true, limit: 30, ...(lookup.search ? { search: lookup.search } : {}) };
+
+const lookupOf = (lookup: Lookup) =>
+  'ids' in lookup ? { ids: lookup.ids } : lookup.search ? { search: lookup.search } : {};
+
+const memberList = (lookup: Lookup) =>
+  queryOptions({
+    queryKey: STANDALONE
+      ? orpc.members.queryKey({ input: lookupOf(lookup) })
+      : core.users.list.queryKey({ input: coreInput(lookup) }),
+    queryFn: async ({ signal }): Promise<Member[]> =>
+      STANDALONE
+        ? orpc.members.call(lookupOf(lookup), { signal })
+        : (await core.users.list.call(coreInput(lookup), { signal })).data,
+  });
 
 export const memberName = (member: Member | undefined) =>
   member?.fullName?.trim() || member?.email || '';
@@ -28,12 +39,12 @@ export const useMembers = (ids: (string | null | undefined)[]) => {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))].toSorted();
 
   const { data } = useQuery({
-    ...core.users.list.queryOptions({ input: { ids: wanted.join(','), limit: 100 } }),
+    ...memberList({ ids: wanted }),
     enabled: wanted.length > 0,
     staleTime: 5 * 60_000,
   });
 
-  return new Map((data?.data ?? []).map((member) => [member.id, member]));
+  return new Map((data ?? []).map((member) => [member.id, member]));
 };
 
 export const useMember = (id: string | null | undefined) => useMembers([id]).get(id ?? '');
@@ -41,10 +52,7 @@ export const useMember = (id: string | null | undefined) => useMembers([id]).get
 /** Active members matching `search`, for pickers. */
 export const useMemberSearch = (search: string) =>
   useQuery({
-    ...core.users.list.queryOptions({
-      input: { isActive: true, limit: 30, ...(search ? { search } : {}) },
-    }),
-    select: (page) => page.data,
+    ...memberList({ search }),
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });

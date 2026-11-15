@@ -7,6 +7,9 @@ export const useMe = () => {
 
   return {
     userId: data?.userId,
+    loaded: Boolean(data),
+    /** False while the plan leaves Operation read-only. */
+    canChange: data?.canChange ?? false,
     can: (action: string) =>
       Boolean(data?.canChange && data.permissions.includes(`operation.${action}`)),
   };

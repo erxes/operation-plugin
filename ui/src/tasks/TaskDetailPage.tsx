@@ -1,126 +1,121 @@
-import { IconBriefcase, IconChecklist } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Breadcrumb, buttonVariants, PageContainer, PageHeader, Separator } from 'erxes-ui';
+import { IconAlignLeft, IconCheckbox, IconHistory } from '@tabler/icons-react';
+import { PageContainer } from 'erxes-ui';
+import { useQueryState } from 'nuqs';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
-import { DetailLayout } from '../components/DetailLayout.tsx';
+import { useLocation, useParams } from 'react-router-dom';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { RecordMeta } from '../components/RecordMeta.tsx';
+import { RecordPageHeader, RecordPageTabs, RecordScroll } from '../components/RecordPage.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
 import { TitleInput } from '../components/TitleInput.tsx';
 import { Feed } from '../feed/Feed.tsx';
 import { paths } from '../layout/paths.ts';
-import { taskRef } from '../lib/format.ts';
-import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
-import { useMutationHandlers } from '../lib/mutations.ts';
-import type { Task, TaskChanges, Team } from '../lib/types.ts';
-import { orpc } from '../orpc.ts';
-import { TaskMenu } from './TaskMenu.tsx';
+import type { Task, Team } from '../lib/types.ts';
 import { TaskDescription } from './TaskDescription.tsx';
 import { TaskProperties } from './TaskProperties.tsx';
+import { SaveState, TaskActions, useTaskRecord, useTaskSave } from './TaskRecord.tsx';
 
-/** Breadcrumb, the project the task became, and the menu. */
-const TaskHeader = ({ task, team }: { task: Task; team: Team }) => {
+const DESCRIPTION_TAB = 'description';
+
+/** Back through the team's tasks, or "My tasks" when the task was opened there. */
+const TaskBreadcrumb = ({ task, team }: { task: Task; team: Team }) => {
   const { t } = useTranslation('operation');
-
-  const converted = useQuery(
-    orpc.projects.convertedFrom.queryOptions({ input: { taskId: task.id } }),
-  );
+  const { teamId } = useParams();
+  const { pathname } = useLocation();
+  const tasks = { label: t('tasks', 'Tasks'), icon: IconCheckbox };
+  const current = { label: task.name, to: pathname };
 
   return (
-    <PageHeader>
-      <PageHeader.Start>
-        <Breadcrumb>
-          <Breadcrumb.List>
-            <Breadcrumb.Item>
-              <Link
-                to={paths.teamTasks(task.teamId)}
-                className={buttonVariants({ variant: 'ghost' })}
-              >
-                <IconChecklist />
-                {team.name}
-              </Link>
-            </Breadcrumb.Item>
-            <Breadcrumb.Separator />
-            <Breadcrumb.Page>
-              <span className="tabular-nums">{taskRef(team.name, task.number)}</span>
-            </Breadcrumb.Page>
-          </Breadcrumb.List>
-        </Breadcrumb>
-      </PageHeader.Start>
-      <PageHeader.End>
-        {converted.data && (
-          <Link
-            to={paths.project(converted.data.id)}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            <IconBriefcase />
-            {t('open-project', 'Open project')}
-          </Link>
-        )}
-        <TaskMenu task={task} team={team} converted={Boolean(converted.data)} />
-      </PageHeader.End>
-    </PageHeader>
+    <PageTitle
+      items={
+        teamId
+          ? [
+              { label: team.name, to: paths.teamTasks(team.id), iconName: team.icon },
+              { ...tasks, to: paths.teamTasks(team.id) },
+              current,
+            ]
+          : [{ ...tasks, to: paths.myTasks }, current]
+      }
+    />
   );
 };
 
+/** The task as web shows a record: its fields beside Description and Activity. */
 const TaskView = ({ task, team }: { task: Task; team: Team }) => {
+  const { t } = useTranslation('operation');
   const me = useMe();
   const canEdit = me.can('task.update');
-  const keys = [orpc.tasks.key(), orpc.activities.key(), orpc.projects.key(), orpc.cycles.key()];
-  const update = useMutation(orpc.tasks.update.mutationOptions(useMutationHandlers(keys)));
-  const save = (changes: TaskChanges) => update.mutate({ id: task.id, ...changes });
-  const { t } = useTranslation('operation');
+  const [tab, setTab] = useQueryState('tab');
+  const { update, save } = useTaskSave(task);
 
   return (
     <PageContainer>
-      <TaskHeader task={task} team={team} />
-      <DetailLayout
-        aside={
-          // A disabled fieldset turns off every picker inside; the API refuses the change anyway.
-          <div className="flex flex-col gap-4 p-4">
-            <fieldset disabled={!canEdit} className="min-w-0">
-              <TaskProperties task={task} team={team} save={save} />
-            </fieldset>
-            <RecordMeta
-              createdBy={task.createdBy}
-              createdAt={task.createdAt}
-              updatedAt={task.updatedAt}
-            />
-          </div>
-        }
-        head={
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+      <RecordPageHeader
+        breadcrumb={<TaskBreadcrumb task={task} team={team} />}
+        actions={<TaskActions task={task} team={team} />}
+      />
+      <RecordPageTabs
+        value={tab ?? DESCRIPTION_TAB}
+        onValueChange={(next) => void setTab(next === DESCRIPTION_TAB ? null : next)}
+        overviewHeader={
+          <>
             <TitleInput
               key={task.name}
               value={task.name}
               disabled={!canEdit}
-              className="text-xl"
+              className="truncate text-sm"
               onSave={(name) => save({ name })}
             />
-            <output className="block h-5 text-xs text-muted-foreground" aria-live="polite">
-              {update.isPending
-                ? t('saving', 'Saving…')
-                : update.isSuccess
-                  ? t('saved', 'Saved')
-                  : update.isError
-                    ? t('save-failed', 'Could not save')
-                    : ''}
-            </output>
-            <TaskDescription key={task.id} task={task} disabled={!canEdit} />
-          </div>
+            <SaveState update={update} />
+          </>
         }
-        main={
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6">
-            <Separator />
-            <Feed
-              contentType="task"
-              contentId={task.id}
-              teamId={task.teamId}
-              currentUserId={me.userId}
-            />
-          </div>
+        overview={
+          <RecordScroll>
+            <div className="flex flex-col gap-4 p-3">
+              {/* A disabled fieldset turns off every picker inside; the API refuses the change anyway. */}
+              <fieldset disabled={!canEdit} className="min-w-0">
+                <TaskProperties task={task} team={team} save={save} />
+              </fieldset>
+              <RecordMeta
+                createdBy={task.createdBy}
+                createdAt={task.createdAt}
+                updatedAt={task.updatedAt}
+              />
+            </div>
+          </RecordScroll>
         }
+        tabs={[
+          {
+            value: DESCRIPTION_TAB,
+            label: t('description', 'Description'),
+            icon: IconAlignLeft,
+            content: (
+              <RecordScroll>
+                <div className="mx-auto w-full max-w-3xl p-6">
+                  <TaskDescription key={task.id} task={task} disabled={!canEdit} />
+                </div>
+              </RecordScroll>
+            ),
+          },
+          {
+            value: 'activity',
+            label: t('activity', 'Activity'),
+            icon: IconHistory,
+            content: (
+              <RecordScroll>
+                <div className="mx-auto w-full max-w-3xl p-4">
+                  <Feed
+                    contentType="task"
+                    contentId={task.id}
+                    teamId={task.teamId}
+                    currentUserId={me.userId}
+                  />
+                </div>
+              </RecordScroll>
+            ),
+          },
+        ]}
       />
     </PageContainer>
   );
@@ -128,29 +123,17 @@ const TaskView = ({ task, team }: { task: Task; team: Team }) => {
 
 export const TaskDetailPage = () => {
   const { taskId = '' } = useParams();
-  const task = useQuery(orpc.tasks.get.queryOptions({ input: { id: taskId } }));
-
-  const team = useQuery({
-    ...orpc.teams.get.queryOptions({ input: { id: task.data?.teamId ?? '' } }),
-    enabled: Boolean(task.data),
-  });
-
-  useLive(
-    [`task.${taskId}`],
-    [orpc.tasks.get.key({ input: { id: taskId } }), orpc.activities.key()],
-  );
-
-  const error = task.error ?? team.error;
+  const { task, team, error, retry } = useTaskRecord(taskId);
 
   if (error) {
     return (
       <PageContainer>
-        <ErrorState error={error} retry={() => void task.refetch()} />
+        <ErrorState error={error} retry={retry} />
       </PageContainer>
     );
   }
 
-  if (!task.data || !team.data) {
+  if (!task || !team) {
     return (
       <PageContainer>
         <Loading />
@@ -158,5 +141,5 @@ export const TaskDetailPage = () => {
     );
   }
 
-  return <TaskView task={task.data} team={team.data} />;
+  return <TaskView task={task} team={team} />;
 };

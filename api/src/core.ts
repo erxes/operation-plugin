@@ -62,7 +62,58 @@ export const EVENTS = {
   teamWorkCompleted: 'operation.team.work_completed',
 } as const;
 
+/** Audit log actions: changes people must account for (deletions, team access, settings). */
+export const AUDIT = {
+  taskRemoved: 'operation.task.removed',
+  projectRemoved: 'operation.project.removed',
+  teamRemoved: 'operation.team.removed',
+  teamMembersChanged: 'operation.team.members_changed',
+  statusRemoved: 'operation.status.removed',
+  milestoneRemoved: 'operation.milestone.removed',
+  cycleRemoved: 'operation.cycle.removed',
+  cycleEnded: 'operation.cycle.ended',
+  triageDeclined: 'operation.triage.declined',
+  settingsUpdated: 'operation.settings.updated',
+} as const;
+
 const group = 'Operation';
+
+// The bundles an owner adds to a role in one click; each one builds on the one before.
+const VIEW = [
+  PERMISSIONS.teamView,
+  PERMISSIONS.statusView,
+  PERMISSIONS.taskView,
+  PERMISSIONS.triageView,
+  PERMISSIONS.projectView,
+  PERMISSIONS.milestoneView,
+  PERMISSIONS.cycleView,
+  PERMISSIONS.noteView,
+];
+
+const MEMBER = [
+  ...VIEW,
+  PERMISSIONS.taskCreate,
+  PERMISSIONS.taskUpdate,
+  PERMISSIONS.triageCreate,
+  PERMISSIONS.noteCreate,
+];
+
+const LEAD = [
+  ...MEMBER,
+  PERMISSIONS.teamUpdate,
+  PERMISSIONS.teamMembers,
+  PERMISSIONS.statusManage,
+  PERMISSIONS.taskRemove,
+  PERMISSIONS.triageUpdate,
+  PERMISSIONS.triageConvert,
+  PERMISSIONS.projectCreate,
+  PERMISSIONS.projectUpdate,
+  PERMISSIONS.projectRemove,
+  PERMISSIONS.milestoneManage,
+  PERMISSIONS.cycleManage,
+  PERMISSIONS.cycleEnd,
+  PERMISSIONS.tagManage,
+];
 
 /**
  * What the plugin adds to core, sent on every start. Everything it names
@@ -74,8 +125,12 @@ export const manifest = {
   description: 'Teams, tasks, projects, cycles and triage',
   ui: { remote: 'operation_ui', entry: config.uiEntryUrl },
   api: { url: `${config.publicUrl}/api` },
-  // customers:read: core sends customer and company merges and deletions (CONTACT_EVENTS).
-  scopes: ['events:write', 'notifications:write', 'live:write', 'customers:read'],
+  // Events, notifications, live signals and audit go through core's SQL
+  // functions, which need no scope. customers:read: core sends customer and
+  // company merges and deletions (CONTACT_EVENTS), and standalone Operation
+  // names and picks contacts. users:read: standalone Operation names and
+  // picks team members.
+  scopes: ['customers:read', 'users:read'],
   subscriptions: [...CONTACT_EVENTS],
   permissions: [
     { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },
@@ -107,6 +162,37 @@ export const manifest = {
     { action: PERMISSIONS.tagManage, label: 'Create and change tags', group },
     { action: PERMISSIONS.settingsManage, label: 'Change Operation settings', group },
   ],
+  permissionSets: [
+    { key: 'viewer', label: 'Operation viewer', description: 'Sees everything', permissions: VIEW },
+    {
+      key: 'member',
+      label: 'Operation member',
+      description: 'Works on tasks, sends triage requests and writes notes',
+      permissions: MEMBER,
+    },
+    {
+      key: 'lead',
+      label: 'Team lead',
+      description: 'Runs teams: members, statuses, projects, cycles and triage',
+      permissions: LEAD,
+    },
+    {
+      key: 'admin',
+      label: 'Operation admin',
+      description: 'Everything, including creating and deleting teams and the settings',
+      permissions: Object.values(PERMISSIONS),
+    },
+  ],
+  activityTypes: [
+    { type: EVENTS.taskCreated, label: 'Task created', icon: 'IconChecklist', color: '#2563eb' },
+    {
+      type: EVENTS.projectCreated,
+      label: 'Project started',
+      icon: 'IconBriefcase',
+      color: '#7c3aed',
+    },
+    { type: EVENTS.triageCreated, label: 'Request sent', icon: 'IconMessage', color: '#d97706' },
+  ],
   notificationKinds: [
     { kind: EVENTS.taskAssigned, label: 'A task is assigned to me' },
     { kind: EVENTS.noteMentioned, label: 'I am mentioned in a note' },
@@ -121,10 +207,14 @@ export const manifest = {
     { type: EVENTS.triageCreated, label: 'Triage request created', subject: 'customer' },
     { type: EVENTS.noteMentioned, label: 'Member mentioned in a note' },
     { type: EVENTS.teamMemberAdded, label: 'Member added to a team' },
-    { type: EVENTS.projectCreated, label: 'Project created' },
+    { type: EVENTS.projectCreated, label: 'Project created', subject: 'customer' },
     { type: EVENTS.projectCompleted, label: 'Project completed' },
     { type: EVENTS.milestoneReached, label: 'Milestone reached' },
     { type: EVENTS.teamWorkCompleted, label: 'Team work completed' },
   ],
   actions: actionDefinitions,
+  // "Sign in with erxes" for standalone Operation: core sends codes only here.
+  ...(config.standalone && {
+    oauth: { redirectUris: [`${config.standalone.url}/auth/callback`] },
+  }),
 } satisfies PluginManifest;

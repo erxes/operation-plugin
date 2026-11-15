@@ -1,5 +1,6 @@
-import { useMultiQueryState } from 'erxes-ui';
+import { type inferParserType, type Options, useQueryStates } from 'nuqs';
 import { z } from 'zod';
+import { fits } from '../lib/query.ts';
 import type { TaskFilter } from '../lib/types.ts';
 
 // The list's filters and sort live in the address, so a link reproduces the
@@ -22,30 +23,31 @@ const Day = z
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .refine(isDay);
 
-const SCHEMAS = {
-  q: z.string().max(200),
-  status: z.number().int().min(1).max(5),
-  priority: z.number().int().min(0).max(4),
-  assignee: z.string().max(64),
-  creator: z.string().max(64),
-  project: z.string().max(64),
-  milestone: z.string().max(64),
-  cycle: z.enum(['current', 'previous', 'upcoming', 'none']),
+const PARSERS = {
+  q: fits(z.string().max(200)),
+  status: fits(z.coerce.number().int().min(1).max(5)),
+  priority: fits(z.coerce.number().int().min(0).max(4)),
+  assignee: fits(z.string().max(64)),
+  creator: fits(z.string().max(64)),
+  project: fits(z.string().max(64)),
+  milestone: fits(z.string().max(64)),
+  cycle: fits(z.enum(['current', 'previous', 'upcoming', 'none'])),
   /** Tag ids, comma separated. */
-  tags: z.string().max(2000),
-  dueFrom: Day,
-  dueTo: Day,
-  sort: z.enum(['status', 'updated', 'created']),
+  tags: fits(z.string().max(2000)),
+  dueFrom: fits(Day),
+  dueTo: fits(Day),
+  sort: fits(z.enum(['status', 'updated', 'created'])),
   /** On "My tasks": the ones assigned to me, or the ones I created. */
-  who: z.enum(['assigned', 'created']),
+  who: fits(z.enum(['assigned', 'created'])),
 };
 
-export type TaskSearch = { [K in keyof typeof SCHEMAS]?: z.output<(typeof SCHEMAS)[K]> };
+/** Each key's value, or null when the address hasn't one. */
+export type TaskSearch = inferParserType<typeof PARSERS>;
 
 export type TaskSearchKey = keyof TaskSearch;
 
 /** The keys a member sets as filters; `sort`, `who` and the search aren't counted. */
-export const FILTER_KEYS = [
+const FILTER_KEYS = [
   'status',
   'priority',
   'assignee',
@@ -58,21 +60,19 @@ export const FILTER_KEYS = [
   'dueTo',
 ] as const satisfies TaskSearchKey[];
 
-/**
- * The address's filters. erxes-ui replaces the history entry by default; here
- * a filter change adds one, so the back button undoes it.
- */
+/** The address's filters. A filter change adds a history entry, so the back button undoes it. */
 export const useTaskSearch = () => {
-  const [search, setQueries] = useMultiQueryState(SCHEMAS);
+  const [search, setQueries] = useQueryStates(PARSERS, { history: 'push' });
 
   const current: Record<string, unknown> = search;
 
-  const set: typeof setQueries = (values, options) => {
+  /** Null clears a key; a key left out stays as it is. */
+  const set = (values: Partial<TaskSearch>, options?: Options) => {
     const changes = Object.entries(values).some(
-      ([key, value]) => value !== undefined && value !== (current[key] ?? null),
+      ([key, value]) => value !== undefined && value !== current[key],
     );
 
-    if (changes) setQueries(values, { replace: false, ...options });
+    if (changes) void setQueries(values, options);
   };
 
   return [search, set] as const;
@@ -80,7 +80,16 @@ export const useTaskSearch = () => {
 
 export type SetTaskSearch = ReturnType<typeof useTaskSearch>[1];
 
-export const tagList = (tags: string | undefined) => (tags ? tags.split(',').filter(Boolean) : []);
+/** Whether the member narrowed the list: a search, or a filter the page doesn't fix. */
+export const isFiltered = (search: TaskSearch, fixed: TaskSearchKey[]) =>
+  Boolean(search.q) || FILTER_KEYS.some((key) => !fixed.includes(key) && search[key] !== null);
+
+/** Every filter and the search off; sort and "My tasks" scope stay. */
+export const clearedSearch = Object.fromEntries(
+  [...FILTER_KEYS, 'q'].map((key) => [key, null]),
+) satisfies Partial<Record<TaskSearchKey, null>>;
+
+export const tagList = (tags: string | null) => (tags ? tags.split(',').filter(Boolean) : []);
 
 const startOf = (day: string) => new Date(`${day}T00:00:00`);
 
@@ -98,13 +107,13 @@ export const filterOf = (search: TaskSearch, me: string | undefined): TaskFilter
 
   return {
     search: search.q || undefined,
-    statusType: search.status,
-    priority: search.priority,
-    assigneeId: search.assignee,
+    statusType: search.status ?? undefined,
+    priority: search.priority ?? undefined,
+    assigneeId: search.assignee ?? undefined,
     createdBy: search.creator ?? (search.who === 'created' ? me : undefined),
-    projectId: search.project,
-    milestoneId: search.project ? search.milestone : undefined,
-    cycle: search.cycle,
+    projectId: search.project ?? undefined,
+    milestoneId: (search.project && search.milestone) || undefined,
+    cycle: search.cycle ?? undefined,
     tagIds: tagIds.length ? tagIds : undefined,
     targetDate:
       dueFrom || dueTo

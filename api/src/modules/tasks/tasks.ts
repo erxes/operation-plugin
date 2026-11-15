@@ -38,6 +38,9 @@ import { createTask, NewTask, removeTasks, TaskChanges, updateTask } from './ser
 
 const { orgId, ...columns } = getTableColumns(tasks);
 
+/** Counting stops here, as core's lists do: the UI shows "10,000+". */
+const COUNT_CAP = 10_000;
+
 const Range = z
   .object({ from: DateInput.optional(), to: DateInput.optional() })
   .refine((range) => !range.from || !range.to || range.from <= range.to, 'from must be before to');
@@ -198,7 +201,7 @@ const list = reads(PERMISSIONS.taskView)
       sort: z.enum(['status', 'updated', 'created']).default('status'),
     }),
   )
-  .output(Page(Task).extend({ totalCount: z.number() }))
+  .output(Page(Task).extend({ totalCount: z.number(), totalCapped: z.boolean() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = SORTS[input.sort];
     const where = taskConditions(member.userId, input);
@@ -215,10 +218,17 @@ const list = reads(PERMISSIONS.taskView)
       .orderBy(...orderOf(keys))
       .limit(input.limit + 1);
 
+    const counted = tx
+      .select({ one: sql`1` })
+      .from(tasks)
+      .where(where)
+      .limit(COUNT_CAP + 1);
+
     const [count] = await tx
       .select({ total: sql<number>`count(*)::int` })
-      .from(tasks)
-      .where(where);
+      .from(counted.as('counted'));
+
+    const total = count?.total ?? 0;
 
     const page = pageOf(rows, input.limit, ({ task, statusOrder, statusName }) =>
       input.sort === 'status'
@@ -229,7 +239,8 @@ const list = reads(PERMISSIONS.taskView)
     return {
       items: page.items.map((row) => row.task),
       nextCursor: page.nextCursor,
-      totalCount: count?.total ?? 0,
+      totalCount: Math.min(total, COUNT_CAP),
+      totalCapped: total > COUNT_CAP,
     };
   });
 

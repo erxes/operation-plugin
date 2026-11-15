@@ -1,10 +1,10 @@
 import { and, desc, eq, getTableColumns, ilike, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { Progress } from '#/db/columns.ts';
-import { liveSignal } from '#/db/core-functions.ts';
+import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { milestones, STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { found, notFound, reads, writes } from '#/orpc.ts';
 import { recordActivity } from '#/modules/activities/activities.ts';
@@ -122,6 +122,11 @@ const remove = writes(PERMISSIONS.milestoneManage)
     const milestone = await getMilestone(tx, input.id);
 
     await tx.delete(milestones).where(eq(milestones.id, input.id));
+    await recordAudit(tx, member, AUDIT.milestoneRemoved, {
+      type: 'milestone',
+      id: milestone.id,
+      label: milestone.name,
+    });
     await recordActivity(tx, {
       orgId: member.orgId,
       contentId: milestone.projectId,

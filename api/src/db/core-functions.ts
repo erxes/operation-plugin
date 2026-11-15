@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { PLUGIN } from '#/config.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import type { Tx } from './client.ts';
 
 // Core's functions for plugins in the shared database. They run in the
@@ -42,6 +43,42 @@ export const publishEvent = async (tx: Tx, event: EventInput) => {
     )
   `);
 };
+
+export type AuditTarget = {
+  type: string;
+  id: string;
+  label?: string;
+  /** What changed, as `{ field: [before, after] }`. */
+  changes?: Record<string, unknown>;
+};
+
+/**
+ * One entry per target in the organisation's audit log (owners see it under
+ * Settings): for changes people must account for, such as deleting a record or
+ * changing who is in a team. `action` is one of `AUDIT`. The entries commit
+ * only with the change.
+ */
+export const recordAudit = (
+  tx: Tx,
+  actor: { orgId: string; userId: string },
+  action: string,
+  ...targets: AuditTarget[]
+) =>
+  // One after another: each entry chains to the one before it in the log.
+  inOrder(targets, (target) =>
+    tx.execute(sql`
+      select core_record_audit(
+        p_org_id => ${actor.orgId},
+        p_source => ${PLUGIN},
+        p_action => ${action},
+        p_actor_user_id => ${actor.userId},
+        p_target_type => ${target.type},
+        p_target_id => ${target.id},
+        p_target_label => ${target.label ?? null},
+        p_changes => ${target.changes ? JSON.stringify(target.changes) : null}::jsonb
+      )
+    `),
+  );
 
 /** Open screens listening with `useLiveSignal('operation', topics)` refetch. */
 export const liveSignal = async (tx: Tx, orgId: string, ...topics: string[]) => {

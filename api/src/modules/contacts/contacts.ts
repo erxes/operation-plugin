@@ -23,9 +23,9 @@ const RECORDS = [tasks, projects, triages] as const;
 /** Applies one delivered contact event in its organisation; other events are ignored. */
 export const applyContactEvent = (event: DeliveredEvent) => {
   const [, kind, verb] = event.type.split('.');
-  const subject = event.data.subject;
+  const { subjectId } = event.data;
 
-  if (!subject || (kind !== 'customer' && kind !== 'company')) return Promise.resolve(0);
+  if (!subjectId || (kind !== 'customer' && kind !== 'company')) return Promise.resolve(0);
 
   const column = kind === 'customer' ? 'customerId' : 'companyId';
 
@@ -38,14 +38,14 @@ export const applyContactEvent = (event: DeliveredEvent) => {
         verb === 'merged'
           ? await tx
               .update(table)
-              .set({ [column]: subject.id })
+              .set({ [column]: subjectId })
               .where(inArray(table[column], Merged.parse(event.data.payload).mergedIds))
               .returning({ id: table.id })
           : verb === 'deleted'
             ? await tx
                 .update(table)
                 .set({ [column]: null })
-                .where(eq(table[column], subject.id))
+                .where(eq(table[column], subjectId))
                 .returning({ id: table.id })
             : [];
 

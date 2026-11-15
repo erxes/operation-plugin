@@ -1,10 +1,9 @@
 import { IconTrash } from '@tabler/icons-react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Editor, Skeleton, useConfirm } from 'erxes-ui';
+import { Button, Editor, Skeleton, useConfirm, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { ErrorState } from '../components/States.tsx';
-import { dateTime } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { type Member, memberName, useMembers } from '../lib/members.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
@@ -25,6 +24,7 @@ const NoteCard = ({
   mine: boolean;
 }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const { confirm } = useConfirm();
 
   const remove = useMutation(
@@ -39,7 +39,7 @@ const NoteCard = ({
         <MemberAvatar member={author} />
         <span className="font-medium">{memberName(author) || t('someone', 'Someone')}</span>
         <time className="text-muted-foreground" dateTime={new Date(note.createdAt).toISOString()}>
-          {dateTime(note.createdAt)}
+          {format.dateTime(note.createdAt)}
         </time>
         {mine && (
           <Button

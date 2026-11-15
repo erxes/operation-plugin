@@ -1,6 +1,6 @@
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Alert, Button, Editor, Kbd, Skeleton } from 'erxes-ui';
+import { Alert, Button, Editor, Kbd, Skeleton, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { PriorityPicker, TagsPicker } from '../components/pickers.tsx';
@@ -8,7 +8,7 @@ import { PropertyRow } from '../components/PropertyRow.tsx';
 import { ErrorState } from '../components/States.tsx';
 import { TitleInput } from '../components/TitleInput.tsx';
 import { Feed } from '../feed/Feed.tsx';
-import { dateTime, taskRef } from '../lib/format.ts';
+import { taskRef } from '../lib/format.ts';
 import { useMe } from '../lib/me.ts';
 import { memberName, useMembers } from '../lib/members.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
@@ -79,6 +79,7 @@ const TriageSkeleton = () => (
 /** Who asked and when; for a declined request, why it was declined. */
 const TriageHeader = ({ item }: { item: Triage }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const author = useMembers([item.createdBy]).get(item.createdBy ?? '');
 
   return (
@@ -87,7 +88,7 @@ const TriageHeader = ({ item }: { item: Triage }) => {
         <MemberAvatar member={author} />
         {t('requested-by', 'Requested by {{name}} on {{date}}', {
           name: memberName(author) || t('someone', 'Someone'),
-          date: dateTime(item.createdAt),
+          date: format.dateTime(item.createdAt),
         })}
       </p>
       {item.status === DECLINED && (

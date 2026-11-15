@@ -77,6 +77,7 @@ export const TaskDescription = ({ task, disabled }: { task: Task; disabled: bool
         onChange={change}
         readonly={disabled}
         scope={`operation-task-${task.id}`}
+        variant="default"
         className="h-auto min-h-28"
       />
       <output className="block h-5 text-xs text-muted-foreground" aria-live="polite">

@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { config } from '#/config.ts';
 import { createApp } from '#/server.ts';
+import { noCore } from '#/test/helpers.ts';
 
 let base = '';
 let server: ReturnType<ReturnType<typeof createApp>['listen']>;
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => {
-    server = createApp().listen(0, () => resolve());
+    server = createApp({ core: noCore, installed: async () => null }).listen(0, () => resolve());
   });
 
   const address = server.address();

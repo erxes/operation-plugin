@@ -51,7 +51,7 @@ const FocusBar = ({ name, onClear }: { name: string; onClear: () => void }) => {
 export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
   const { t } = useTranslation('operation');
   const [search, setSearch] = useTaskSearch();
-  const focus = search.assignee;
+  const focus = search.assignee ?? undefined;
   const all = useQuery(orpc.cycles.progress.queryOptions({ input: { id: cycle.id } }));
   const mine = focus && focus !== NONE ? focus : undefined;
 

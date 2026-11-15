@@ -1,17 +1,27 @@
 import { IconSettings } from '@tabler/icons-react';
-import { AppLayout, AppLayoutFooterLink, IconsProvider } from 'erxes-ui';
+import { AppLayout, AppLayoutFooterLink, IconsProvider, Spinner } from 'erxes-ui';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { CycleDetailPage } from './cycles/CycleDetailPage.tsx';
-import { CyclesPage } from './cycles/CyclesPage.tsx';
 import { OperationSidebar } from './layout/OperationSidebar.tsx';
 import { paths } from './layout/paths.ts';
-import { ProjectDetailPage } from './projects/ProjectDetailPage.tsx';
-import { ProjectsPage } from './projects/ProjectsPage.tsx';
-import { SettingsRoutes } from './settings/SettingsRoutes.tsx';
-import { TaskDetailPage } from './tasks/TaskDetailPage.tsx';
-import { TasksPage } from './tasks/TasksPage.tsx';
-import { TriagePage } from './triages/TriagePage.tsx';
+import { lazyNamed } from './lib/lazyNamed.ts';
+import { TaskPanelHost } from './tasks/TaskPanelHost.tsx';
+
+// Each page is its own chunk, fetched when it first opens.
+const TasksPage = lazyNamed(() => import('./tasks/TasksPage.tsx'), 'TasksPage');
+const TaskDetailPage = lazyNamed(() => import('./tasks/TaskDetailPage.tsx'), 'TaskDetailPage');
+const ProjectsPage = lazyNamed(() => import('./projects/ProjectsPage.tsx'), 'ProjectsPage');
+
+const ProjectDetailPage = lazyNamed(
+  () => import('./projects/ProjectDetailPage.tsx'),
+  'ProjectDetailPage',
+);
+
+const TriagePage = lazyNamed(() => import('./triages/TriagePage.tsx'), 'TriagePage');
+const CyclesPage = lazyNamed(() => import('./cycles/CyclesPage.tsx'), 'CyclesPage');
+const CycleDetailPage = lazyNamed(() => import('./cycles/CycleDetailPage.tsx'), 'CycleDetailPage');
+const SettingsRoutes = lazyNamed(() => import('./settings/SettingsRoutes.tsx'), 'SettingsRoutes');
 
 const TeamTasks = () => <TasksPage teamId={useParams().teamId} />;
 
@@ -41,28 +51,33 @@ const MainRoutes = () => {
       sidebar={<OperationSidebar />}
       footer={
         <AppLayoutFooterLink
-          path={paths.settingsTeams}
+          to={paths.settingsTeams}
           name={t('settings', 'Settings')}
           icon={IconSettings}
         />
       }
     >
-      <Routes>
-        <Route index element={<Navigate to={paths.myTasks} replace />} />
-        <Route path="tasks" element={<TasksPage mine />} />
-        <Route path="tasks/:taskId" element={<TaskDetailPage />} />
-        <Route path="projects" element={<ProjectsPage />} />
-        <Route path="projects/:projectId/:tab?" element={<ProjectDetailPage />} />
-        <Route path="team/:teamId" element={<OldTeamHome />} />
-        <Route path="team/:teamId/tasks" element={<TeamTasks />} />
-        <Route path="team/:teamId/tasks/:taskId" element={<TaskDetailPage />} />
-        <Route path="team/:teamId/triage/:triageId" element={<OldTriageLink />} />
-        <Route path="team/:teamId/triage" element={<TriagePage />} />
-        <Route path="team/:teamId/cycles" element={<CyclesPage />} />
-        <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />
-        <Route path="team/:teamId/projects" element={<TeamProjects />} />
-        <Route path="*" element={<Navigate to={paths.myTasks} replace />} />
-      </Routes>
+      {/* Inside the layout, so the sidebar stays while a page's chunk loads. */}
+      <TaskPanelHost>
+        <Suspense fallback={<Spinner />}>
+          <Routes>
+            <Route index element={<Navigate to={paths.myTasks} replace />} />
+            <Route path="tasks" element={<TasksPage mine />} />
+            <Route path="tasks/:taskId" element={<TaskDetailPage />} />
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:projectId/:tab?" element={<ProjectDetailPage />} />
+            <Route path="team/:teamId" element={<OldTeamHome />} />
+            <Route path="team/:teamId/tasks" element={<TeamTasks />} />
+            <Route path="team/:teamId/tasks/:taskId" element={<TaskDetailPage />} />
+            <Route path="team/:teamId/triage/:triageId" element={<OldTriageLink />} />
+            <Route path="team/:teamId/triage" element={<TriagePage />} />
+            <Route path="team/:teamId/cycles" element={<CyclesPage />} />
+            <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />
+            <Route path="team/:teamId/projects" element={<TeamProjects />} />
+            <Route path="*" element={<Navigate to={paths.myTasks} replace />} />
+          </Routes>
+        </Suspense>
+      </TaskPanelHost>
     </AppLayout>
   );
 };
@@ -73,9 +88,11 @@ const MainRoutes = () => {
  */
 export const Operation = () => (
   <IconsProvider>
-    <Routes>
-      <Route path="settings/*" element={<SettingsRoutes />} />
-      <Route path="*" element={<MainRoutes />} />
-    </Routes>
+    <Suspense fallback={<Spinner />}>
+      <Routes>
+        <Route path="settings/*" element={<SettingsRoutes />} />
+        <Route path="*" element={<MainRoutes />} />
+      </Routes>
+    </Suspense>
   </IconsProvider>
 );

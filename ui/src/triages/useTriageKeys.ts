@@ -1,13 +1,16 @@
+import { usePreviousHotkeyScope, useScopedHotkeys } from 'erxes-ui';
 import { useEffect, useRef } from 'react';
 
-/** Typing in a field, an editor or a menu keeps its keys. */
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || Boolean(target.closest('input, textarea, select, [role="menu"]')));
+const SCOPE = 'operation-triage';
+
+/** An open menu keeps its arrow keys. */
+const inMenu = (event: KeyboardEvent) =>
+  event.target instanceof HTMLElement && Boolean(event.target.closest('[role="menu"]'));
 
 /**
  * The triage list's keys: j/k or the arrows move through the requests, a
- * accepts and d declines the picked one. Off while a dialog is open.
+ * accepts and d declines the picked one. Off while a dialog is open; typing
+ * in a field or the editor never triggers them.
  */
 export const useTriageKeys = ({
   ids,
@@ -32,44 +35,33 @@ export const useTriageKeys = ({
     current.current = selected;
   }, [selected]);
 
+  const { setHotkeyScopeAndMemorizePreviousScope, goBackToPreviousHotkeyScope } =
+    usePreviousHotkeyScope();
+
   useEffect(() => {
-    if (!enabled) return undefined;
+    setHotkeyScopeAndMemorizePreviousScope(SCOPE);
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    return goBackToPreviousHotkeyScope;
+  }, [setHotkeyScopeAndMemorizePreviousScope, goBackToPreviousHotkeyScope]);
 
-      const picked = current.current;
-      const index = picked ? ids.indexOf(picked) : -1;
-      const step = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }[event.key];
+  const options = { enabled, enableOnContentEditable: false, ignoreEventWhen: inMenu };
 
-      if (step) {
-        const next = ids[Math.min(Math.max(index + step, 0), ids.length - 1)];
+  const move = (step: number) => {
+    const picked = current.current;
+    const index = picked ? ids.indexOf(picked) : -1;
+    const next = ids[Math.min(Math.max(index + step, 0), ids.length - 1)];
 
-        if (next) {
-          event.preventDefault();
-          current.current = next;
-          onSelect(next);
-        }
+    if (!next) return;
 
-        return;
-      }
+    current.current = next;
+    onSelect(next);
+  };
 
-      // Accept and decline wait until the picked request is the one shown.
-      if (!picked || picked !== selected) return;
+  /** Accept and decline wait until the picked request is the one shown. */
+  const shown = () => Boolean(current.current) && current.current === selected;
 
-      if (event.key === 'a') {
-        event.preventDefault();
-        onAccept();
-      }
-
-      if (event.key === 'd') {
-        event.preventDefault();
-        onDecline();
-      }
-    };
-
-    window.addEventListener('keydown', onKey);
-
-    return () => window.removeEventListener('keydown', onKey);
-  }, [ids, selected, enabled, onSelect, onAccept, onDecline]);
+  useScopedHotkeys('j, down', () => move(1), SCOPE, [ids, onSelect], options);
+  useScopedHotkeys('k, up', () => move(-1), SCOPE, [ids, onSelect], options);
+  useScopedHotkeys('a', () => shown() && onAccept(), SCOPE, [selected, onAccept], options);
+  useScopedHotkeys('d', () => shown() && onDecline(), SCOPE, [selected, onDecline], options);
 };

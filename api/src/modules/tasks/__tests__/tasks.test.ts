@@ -209,7 +209,7 @@ describe('tasks', () => {
     const first = await call(router.tasks.list, { teamId: team.id, limit: 2 }, as(lead));
 
     expect(first.items.map((task) => task.id)).toEqual([doing.id, todo.id]);
-    expect(first.totalCount).toBe(3);
+    expect(first).toMatchObject({ totalCount: 3, totalCapped: false });
 
     const rest = await call(
       router.tasks.list,

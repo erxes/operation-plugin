@@ -6,12 +6,15 @@ import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { z, ZodError } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
+import { registerOrg } from '#/db/orgs.ts';
 import { logger } from '#/logger.ts';
 import { isAction, runAction } from '#/modules/automations/actions.ts';
 import { applyContactEvent } from '#/modules/contacts/contacts.ts';
 import { router } from '#/router.ts';
+import type { CoreCaller, InstallCheck } from '#/standalone/installed.ts';
 
-const rpc = new RPCHandler(router, {
+/** The procedures; standalone Operation serves the same ones with its own sign-in. */
+export const rpc = new RPCHandler(router, {
   interceptors: [
     onError((error) => {
       if (!(error instanceof ORPCError) || error.status >= 500) logger.error(error);
@@ -28,7 +31,15 @@ const memberOf = async (authorization: string | undefined) => {
   return verifyPluginSession(token, { coreUrl: config.coreUrl, plugin: PLUGIN }).catch(() => null);
 };
 
-export const createApp = () => {
+/** What the server asks core, passed in so tests can answer for it. */
+export interface AppDeps {
+  /** Core, called as this plugin: team members, customers and companies. */
+  core: CoreCaller;
+  /** Whether Operation is installed in an organisation (core, cached a few minutes). */
+  installed: InstallCheck;
+}
+
+export const createApp = (deps: AppDeps) => {
   const app = express();
 
   app.disable('x-powered-by');
@@ -50,7 +61,13 @@ export const createApp = () => {
       return;
     }
 
-    const { matched } = await rpc.handle(req, res, { prefix: '/api/rpc', context: { member } });
+    // Standalone Operation finds the organisation by the subdomain kept here.
+    await registerOrg(member.orgId, await deps.installed(member.orgId).catch(() => null));
+
+    const { matched } = await rpc.handle(req, res, {
+      prefix: '/api/rpc',
+      context: { member, core: deps.core },
+    });
 
     if (!matched) next();
   });

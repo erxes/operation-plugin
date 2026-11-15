@@ -1,147 +1,225 @@
 import {
   IconAlertTriangle,
-  IconBriefcase,
+  IconCaretLeftRight,
+  IconCaretRightFilled,
   IconChecklist,
-  IconChevronDown,
-  IconInbox,
-  IconRefresh,
-  IconSquareCheck,
+  IconClipboard,
+  IconDotsVertical,
+  IconLink,
+  IconRestore,
+  IconSettings,
+  IconUserFilled,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { cn, IconComponent, NavigationMenuLinkItem, Sidebar, Skeleton } from 'erxes-ui';
-import { useState } from 'react';
+import {
+  Collapsible,
+  DropdownMenu,
+  IconComponent,
+  NavigationMenuLinkItem,
+  Sidebar,
+  Skeleton,
+  stored,
+  toast,
+} from 'erxes-ui';
+import { useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import type { Team } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { paths } from './paths.ts';
 
-const TeamGroup = ({ team }: { team: Team }) => {
+/** Teams a member folded or unfolded in "Your teams", kept in this browser. */
+const openTeamsState = stored({
+  key: 'erxes:operation:open-teams',
+  schema: z.record(z.string().max(64), z.boolean()),
+  initial: {},
+});
+
+/** Team settings, and the team's task list copied as a link. */
+const TeamActions = ({ team }: { team: Team }) => {
+  const { t } = useTranslation('operation');
+  const navigate = useNavigate();
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${paths.teamTasks(team.id)}`);
+      toast({ title: t('link-copied-to-clipboard', 'Link copied to clipboard') });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: t('failed-to-copy-link', 'Could not copy the link'),
+        description: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenu.Trigger
+        render={<Sidebar.MenuAction showOnHover aria-label={t('team-actions', 'Team actions')} />}
+      >
+        <IconDotsVertical />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content side="right" align="start" className="w-60">
+        <DropdownMenu.Item onClick={() => void navigate(paths.settingsTeam(team.id))}>
+          <IconSettings />
+          {t('go-to-team-settings', 'Go to team settings')}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onClick={() => void copyLink()}>
+          <IconLink />
+          {t('copy-link', 'Copy link')}
+        </DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+};
+
+/** A team that unfolds to its pages; the team on screen starts unfolded. */
+const TeamItem = ({ team }: { team: Team }) => {
   const { t } = useTranslation('operation');
   const { pathname } = useLocation();
-  const base = `/operation/team/${team.id}`;
+  const [openTeams, setOpenTeams] = useAtom(openTeamsState);
   const taskId = pathname.match(/^\/operation\/tasks\/([^/]+)$/)?.[1];
 
+  // A task's page belongs to its team too.
   const detail = useQuery({
     ...orpc.tasks.get.queryOptions({ input: { id: taskId ?? '' } }),
     enabled: Boolean(taskId),
   });
 
   const taskInTeam = detail.data?.teamId === team.id;
-  const inTeam = pathname.startsWith(`${base}/`) || taskInTeam;
-  const [open, setOpen] = useState(true);
+  const inTeam = pathname.startsWith(`/operation/team/${team.id}/`) || taskInTeam;
+
+  const open = openTeams[team.id] ?? inTeam;
 
   const items = [
-    { to: paths.teamTasks(team.id), label: t('tasks', 'Tasks'), icon: IconChecklist },
     ...(team.triageEnabled
-      ? [{ to: paths.teamTriage(team.id), label: t('triage', 'Triage'), icon: IconInbox }]
+      ? [{ to: paths.teamTriage(team.id), name: t('triage', 'Triage'), icon: IconCaretLeftRight }]
       : []),
+    { to: paths.teamProjects(team.id), name: t('projects', 'Projects'), icon: IconClipboard },
+    {
+      to: paths.teamTasks(team.id),
+      name: t('tasks', 'Tasks'),
+      icon: IconChecklist,
+      isActive: taskInTeam,
+    },
     ...(team.cycleEnabled
-      ? [{ to: paths.teamCycles(team.id), label: t('cycles', 'Cycles'), icon: IconRefresh }]
+      ? [{ to: paths.teamCycles(team.id), name: t('cycles', 'Cycles'), icon: IconRestore }]
       : []),
-    { to: paths.teamProjects(team.id), label: t('projects', 'Projects'), icon: IconBriefcase },
   ];
 
   return (
-    <Sidebar.MenuItem>
-      <Sidebar.MenuButton
-        isActive={inTeam && !open}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <IconComponent name={team.icon} />
-        <span className="min-w-0 flex-1 truncate">{team.name}</span>
-        <IconChevronDown
-          className={cn('size-4 text-muted-foreground transition-transform', !open && '-rotate-90')}
-        />
-      </Sidebar.MenuButton>
-      {open && (
-        <Sidebar.Sub>
-          {items.map(({ to, label, icon: Icon }) => (
-            <Sidebar.SubItem key={to}>
-              <Sidebar.SubButton
-                isActive={
-                  pathname.startsWith(to) || (taskInTeam && to === paths.teamTasks(team.id))
-                }
-                render={<Link to={to} />}
-              >
-                <Icon />
-                <span>{label}</span>
-              </Sidebar.SubButton>
-            </Sidebar.SubItem>
+    <Collapsible
+      className="group/team"
+      open={open}
+      onOpenChange={(next) => setOpenTeams({ ...openTeams, [team.id]: next })}
+    >
+      <Sidebar.MenuItem>
+        <Collapsible.Trigger render={<Sidebar.MenuButton />}>
+          <IconComponent name={team.icon} />
+          <span className="min-w-0 truncate font-semibold">{team.name}</span>
+          <IconCaretRightFilled className="size-3 shrink-0 text-accent-foreground transition-transform group-data-open/team:rotate-90" />
+        </Collapsible.Trigger>
+        <TeamActions team={team} />
+      </Sidebar.MenuItem>
+      <Collapsible.Panel>
+        <Sidebar.Menu className="mt-1">
+          {items.map((item) => (
+            <NavigationMenuLinkItem key={item.to} itemClassName="ml-4" {...item} />
           ))}
-        </Sidebar.Sub>
-      )}
-    </Sidebar.MenuItem>
+        </Sidebar.Menu>
+      </Collapsible.Panel>
+    </Collapsible>
   );
 };
 
-/** My tasks and all projects, then the teams the member is in. */
-export const OperationSidebar = () => {
+/** "Your teams", folding away: each team the member is in, or how to get one. */
+const TeamsNavigation = () => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
-  const { pathname } = useLocation();
 
   useLive(['teams'], [orpc.teams.key()]);
 
   return (
-    <>
+    <Collapsible defaultOpen className="group">
       <Sidebar.Group>
+        <Collapsible.Trigger
+          nativeButton={false}
+          render={<Sidebar.GroupLabel className="cursor-pointer" />}
+        >
+          <Collapsible.TriggerIcon />
+          {t('your-teams', 'Your teams')}
+        </Collapsible.Trigger>
+        <Collapsible.Panel>
+          <Sidebar.GroupContent className="mt-1">
+            <Sidebar.Menu>
+              {teams.isPending &&
+                [0, 1, 2].map((index) => <Skeleton key={index} className="my-1 h-4" />)}
+              {teams.error && (
+                <p className="flex items-center gap-2 px-2 py-1 text-xs text-destructive">
+                  <IconAlertTriangle className="size-4" />
+                  {t('teams-failed', 'Teams did not load')}
+                </p>
+              )}
+              {teams.data?.length === 0 && !me.can('team.create') && (
+                <p className="px-2 py-1 text-xs text-muted-foreground">
+                  {t('no-teams', 'You are not in a team yet. Ask an admin to add you.')}
+                </p>
+              )}
+              {teams.data?.length === 0 && me.can('team.create') && (
+                <Sidebar.MenuItem>
+                  <Sidebar.MenuButton render={<Link to={paths.settingsTeams} />}>
+                    <IconUsersGroup />
+                    <span>{t('create-first-team', 'Create a team')}</span>
+                  </Sidebar.MenuButton>
+                </Sidebar.MenuItem>
+              )}
+              {teams.data?.map((team) => (
+                <TeamItem key={team.id} team={team} />
+              ))}
+            </Sidebar.Menu>
+          </Sidebar.GroupContent>
+        </Collapsible.Panel>
+      </Sidebar.Group>
+    </Collapsible>
+  );
+};
+
+/** All projects and the member's own tasks, then the teams they are in. */
+export const OperationSidebar = () => {
+  const { t } = useTranslation('operation');
+  const { pathname } = useLocation();
+
+  return (
+    <>
+      <Sidebar.Group variant="flush">
         <Sidebar.GroupContent>
           <Sidebar.Menu>
+            <NavigationMenuLinkItem
+              to={paths.projects}
+              name={t('projects', 'Projects')}
+              icon={IconClipboard}
+            />
+            {/* Only the list itself: a task's page belongs to its team's Tasks. */}
             <Sidebar.MenuItem>
               <Sidebar.MenuButton
                 isActive={pathname === paths.myTasks}
                 render={<Link to={paths.myTasks} />}
               >
-                <IconSquareCheck />
-                <span>{t('my-tasks', 'My tasks')}</span>
+                <IconUserFilled className="text-accent-foreground" />
+                <span className="min-w-0 flex-1 truncate">{t('my-tasks', 'My tasks')}</span>
               </Sidebar.MenuButton>
             </Sidebar.MenuItem>
-            <NavigationMenuLinkItem
-              pathPrefix="operation"
-              path="projects"
-              name={t('projects', 'Projects')}
-              icon={IconBriefcase}
-            />
           </Sidebar.Menu>
         </Sidebar.GroupContent>
       </Sidebar.Group>
-      <Sidebar.Group>
-        <Sidebar.GroupLabel>{t('your-teams', 'Your teams')}</Sidebar.GroupLabel>
-        <Sidebar.GroupContent>
-          <Sidebar.Menu>
-            {teams.isPending &&
-              [0, 1].map((index) => <Skeleton key={index} className="my-1 h-6" />)}
-            {teams.error && (
-              <p className="flex items-center gap-2 px-2 py-1 text-xs text-destructive">
-                <IconAlertTriangle className="size-4" />
-                {t('teams-failed', 'Teams did not load')}
-              </p>
-            )}
-            {teams.data?.length === 0 && !me.can('team.create') && (
-              <p className="px-2 py-1 text-xs text-muted-foreground">
-                {t('no-teams', 'You are not in a team yet. Ask an admin to add you.')}
-              </p>
-            )}
-            {teams.data?.length === 0 && me.can('team.create') && (
-              <Sidebar.MenuItem>
-                <Sidebar.MenuButton render={<Link to={paths.settingsTeams} />}>
-                  <IconUsersGroup />
-                  <span>{t('create-first-team', 'Create a team')}</span>
-                </Sidebar.MenuButton>
-              </Sidebar.MenuItem>
-            )}
-            {teams.data?.map((team) => (
-              <TeamGroup key={team.id} team={team} />
-            ))}
-          </Sidebar.Menu>
-        </Sidebar.GroupContent>
-      </Sidebar.Group>
+      <Sidebar.Separator />
+      <TeamsNavigation />
     </>
   );
 };

@@ -14,7 +14,7 @@ const config: KnipConfig = {
     },
     ui: {
       entry: ['src/config.tsx', 'src/Operation.tsx'],
-      project: ['src/**/*.{ts,tsx}'],
+      project: ['src/**/*.{ts,tsx,css}'],
     },
   },
 };

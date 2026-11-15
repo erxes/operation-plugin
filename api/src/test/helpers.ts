@@ -2,6 +2,7 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { sql } from 'drizzle-orm';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
+import type { CoreCaller } from '#/standalone/installed.ts';
 
 const ALL = Object.values(PERMISSIONS);
 
@@ -21,8 +22,15 @@ export const memberOf = (
   canChange: () => true,
 });
 
-/** Call options for `call(procedure, input, as(member))`. */
-export const as = (member: PluginMember) => ({ context: { member } });
+/** Core for tests that never reach it. */
+export const noCore: CoreCaller = {
+  forOrg: () => {
+    throw new Error('this test does not reach core');
+  },
+};
+
+/** Call options for `call(procedure, input, as(member))`; `core` answers for core. */
+export const as = (member: PluginMember, core = noCore) => ({ context: { member, core } });
 
 /** A fresh organisation id, so test cases don't see each other's rows. */
 export const newOrg = () => `org-${Math.random().toString(36).slice(2, 10)}`;
@@ -43,6 +51,23 @@ export const eventsOf = async (orgId: string, type?: string) =>
       tx.execute<Published>(
         sql`select * from test_core_events ${type ? sql`where type = ${type}` : sql``} order by id`,
       ),
+    )
+  ).rows;
+
+type Audited = {
+  action: string;
+  actor_user_id: string;
+  target_type: string;
+  target_id: string;
+  target_label: string | null;
+  changes: Record<string, unknown> | null;
+};
+
+/** What the plugin wrote to the audit log through `core_record_audit`, oldest first. */
+export const auditOf = async (orgId: string) =>
+  (
+    await withOrg(orgId, (tx) =>
+      tx.execute<Audited>(sql`select * from test_core_audit order by id`),
     )
   ).rows;
 

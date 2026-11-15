@@ -34,7 +34,7 @@ const ProjectToolbar = ({ view, wide }: { view: ProjectView; wide: boolean }) =>
         label={t('search-projects', 'Search projects')}
         wide={wide}
         value={view.search}
-        onChange={(q) => view.set({ q: q || null }, { replace: true })}
+        onChange={(q) => view.set({ q: q || null }, { history: 'replace' })}
       />
       <StatusTypeSelect
         value={view.status}

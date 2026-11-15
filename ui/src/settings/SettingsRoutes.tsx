@@ -13,9 +13,9 @@ const SettingsSidebar = () => {
   const { t } = useTranslation('operation');
 
   const items = [
-    { path: 'teams', name: t('teams', 'Teams'), icon: IconUsersGroup },
-    { path: 'tags', name: t('tags', 'Tags'), icon: IconTag },
-    { path: 'general', name: t('general', 'General'), icon: IconSettings },
+    { to: paths.settingsTeams, name: t('teams', 'Teams'), icon: IconUsersGroup },
+    { to: paths.settingsTags, name: t('tags', 'Tags'), icon: IconTag },
+    { to: paths.settingsGeneral, name: t('general', 'General'), icon: IconSettings },
   ];
 
   return (
@@ -36,9 +36,8 @@ const SettingsSidebar = () => {
             <Sidebar.Menu>
               {items.map((item) => (
                 <NavigationMenuLinkItem
-                  key={item.path}
-                  pathPrefix="operation/settings"
-                  path={item.path}
+                  key={item.to}
+                  to={item.to}
                   name={item.name}
                   icon={item.icon}
                 />

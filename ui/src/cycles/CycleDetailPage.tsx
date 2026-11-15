@@ -14,6 +14,7 @@ import {
   PageHeader,
   Skeleton,
   useConfirm,
+  useFormat,
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +22,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DetailLayout } from '../components/DetailLayout.tsx';
 import { ErrorState } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
-import { fullDate } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
@@ -129,6 +129,7 @@ const CycleActions = ({ cycle, name, wide }: { cycle: Cycle; name: string; wide:
 
 const CycleView = ({ cycle }: { cycle: Cycle }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const name = cycleName(cycle, t('cycle-number', 'Cycle {{number}}', { number: cycle.number }));
   const wide = useWide();
 
@@ -154,7 +155,7 @@ const CycleView = ({ cycle }: { cycle: Cycle }) => {
           <CycleState cycle={cycle} />
           {wide && (
             <span className="text-xs text-muted-foreground tabular-nums">
-              {fullDate(cycle.startDate)} – {fullDate(cycle.endDate)} ·{' '}
+              {format.date(cycle.startDate)} – {format.date(cycle.endDate)} ·{' '}
               <CycleTiming cycle={cycle} />
             </span>
           )}

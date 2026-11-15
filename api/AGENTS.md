@@ -16,7 +16,16 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 - `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.
   Both check the permission and run the handler in `withOrg(member.orgId)`, so
   row-level security shows `context.tx` one organisation's rows. Queries carry
-  no org filter; only an insert sets `orgId`, from `context.member`.
+  no org filter; only an insert sets `orgId`, from `context.member`. A
+  procedure that only reads core uses `asksCore(action)`: the permission
+  check without a transaction, with core as `context.core`.
+- `src/standalone/` is standalone Operation, on `OPERATION_STANDALONE_PORT`
+  when configured: "Sign in with erxes" (`oauth.ts`, `auth.ts`), sessions in
+  `operation_web_sessions` with core's tokens sealed (`sessions.ts`,
+  `src/seal.ts`), the organisation from the host (`sites.ts`, the
+  `operation_orgs` registry `src/db/orgs.ts` fills from members' requests),
+  the plan from core (`plans.ts`), and the same procedures on `/api/rpc`
+  (`procedures.ts`). Its tests run against `src/test/fake-core.ts`.
 - Every procedure has a zod `.input()` and `.output()`. A row's schema is
   drizzle-zod's `createSelectSchema(table).omit({ orgId: true })`, and handlers
   select and return `getTableColumns(table)` without `orgId`. After a contract
@@ -32,7 +41,9 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
   than a plugin-side list.
 - Call core (`core.forOrg(orgId)...`) outside `context.tx`; a failed core call
   must not roll back the plugin's own change.
-- Tests: `vite-plus/test`, run with `call(procedure, input, { context: { member } })`.
+- Tests: `vite-plus/test`, run with `call(procedure, input, as(member))`
+  (`src/test/helpers.ts`); `as(member, core)` gives a procedure that reads core
+  the fake core's client.
   `src/test/setup.ts` gives each file its own database, owned by a role without
   BYPASSRLS and with core's `core-functions.sql`, so row-level security is real
   in tests.

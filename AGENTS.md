@@ -51,11 +51,18 @@ without line-by-line review.
   `tools/test/no-skips.ts` and `tools/check-rls.sql` come from core unchanged, as
   does the quality section above. Change them in core.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`),
-  the UI's `pluginFetch`, and core's typed contract client for team members
-  (`ui/src/lib/members.ts`). It never reads `core_*` tables or imports core code.
+  the UI's `pluginFetch`, and core's typed contract client for team members and
+  contacts inside erxes (`ui/src/lib/members.ts`, `ui/src/lib/contacts.ts`). It
+  never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
-  with `verifyPluginSession`. There is no public route yet, because core can't
-  tell a public request's organisation.
+  with `verifyPluginSession`.
+- Standalone Operation (`OPERATION_STANDALONE_URL`, with `{subdomain}` for one
+  address per organisation) runs on `OPERATION_STANDALONE_PORT`:
+  `api/src/standalone` and `ui/src/standalone`. Team members sign in with erxes
+  (OAuth with PKCE) and get the same procedures and pages. Team members and
+  contacts come through Operation's API with the plugin's token (`members`,
+  `contacts`; scopes `users:read`, `customers:read`). That port takes only
+  Operation's cookie; the API web calls takes only bearer tokens.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
 - This repo ports the old erxes `operation` plugin. Work through

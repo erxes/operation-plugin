@@ -1,12 +1,12 @@
 import { IconFlag, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Input, Skeleton, toast, useConfirm } from 'erxes-ui';
+import { Button, Input, Skeleton, toast, useConfirm, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProgressBar } from '../components/Progress.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { ErrorState } from '../components/States.tsx';
-import { fullDate, percent } from '../lib/format.ts';
+import { percent } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
@@ -103,6 +103,7 @@ const MilestoneRow = ({
   canManage: boolean;
 }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const { confirm } = useConfirm();
   const [editing, setEditing] = useState(false);
   const remove = useMutation(orpc.milestones.remove.mutationOptions(useMutationHandlers(keys())));
@@ -125,7 +126,7 @@ const MilestoneRow = ({
       <span className="min-w-0 flex-1 truncate">{milestone.name}</span>
       {milestone.targetDate && (
         <span className="hidden text-xs text-muted-foreground sm:inline">
-          {fullDate(milestone.targetDate)}
+          {format.date(milestone.targetDate)}
         </span>
       )}
       <span className="w-20">

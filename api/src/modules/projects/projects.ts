@@ -1,9 +1,9 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { EVENTS, PERMISSIONS } from '#/core.ts';
+import { AUDIT, EVENTS, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { ProgressChart } from '#/db/columns.ts';
-import { liveSignal, publishEvent, subjectOf } from '#/db/core-functions.ts';
+import { liveSignal, publishEvent, recordAudit, subjectOf } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes } from '#/orpc.ts';
 import {
@@ -79,6 +79,7 @@ const created = (tx: Tx, orgId: string, userId: string, project: typeof projects
     type: EVENTS.projectCreated,
     payload: { project },
     subject: subjectOf(project),
+    summary: `Project ${project.name} created`,
     actorUserId: userId,
     entity: { type: 'operation.project', id: project.id },
     link: `/operation/projects/${project.id}`,
@@ -191,7 +192,7 @@ const remove = writes(PERMISSIONS.projectRemove)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getProject(tx, input.id);
+    const project = await getProject(tx, input.id);
 
     const [task] = await tx
       .select({ id: tasks.id })
@@ -203,6 +204,11 @@ const remove = writes(PERMISSIONS.projectRemove)
 
     await removeTrail(tx, [input.id]);
     await tx.delete(projects).where(eq(projects.id, input.id));
+    await recordAudit(tx, member, AUDIT.projectRemoved, {
+      type: 'project',
+      id: project.id,
+      label: project.name,
+    });
     await liveSignal(tx, member.orgId, 'projects');
 
     return { id: input.id };
