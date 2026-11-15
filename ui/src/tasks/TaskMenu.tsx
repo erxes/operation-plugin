@@ -6,18 +6,21 @@ import { taskRef } from '../lib/format.ts';
 import type { Task, Team } from '../lib/types.ts';
 import { MoveTaskDialog } from './MoveTaskDialog.tsx';
 import { useTaskActions } from './useTaskActions.ts';
+import type { TaskPanelControls } from './useTaskPanel.ts';
 
 export const TaskMenu = ({
   task,
   team,
   converted,
+  panel,
 }: {
   task: Task;
   team: Team;
   converted: boolean;
+  panel?: TaskPanelControls;
 }) => {
   const { t, me, remove, convert, copy, clipboard, duplicate, convertTask, deleteTask } =
-    useTaskActions(task, team);
+    useTaskActions(task, team, panel);
 
   const [moving, setMoving] = useState(false);
 

@@ -1,8 +1,8 @@
-import { Combobox, Command, cn, Popover } from 'erxes-ui';
+import { Combobox, Command, cn, Popover, RecordTableInlineCell } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-type PickerOption = { value: string; label: string; icon?: ReactNode };
+export type PickerOption = { value: string; label: string; icon?: ReactNode };
 
 type Common = {
   options: PickerOption[];
@@ -13,8 +13,8 @@ type Common = {
   onSearch?: (search: string) => void;
   loading?: boolean;
   disabled?: boolean;
-  /** `ghost` for a property row, `outline` in forms. */
-  variant?: 'ghost' | 'outline';
+  /** `ghost` for a property row, `outline` in forms, `cell` in a record table. */
+  variant?: 'ghost' | 'outline' | 'cell';
   className?: string;
   /** Show only the option's icon; its label stays for screen readers. */
   iconOnly?: boolean;
@@ -28,19 +28,33 @@ const Trigger = ({
   variant,
   className,
   children,
-}: Pick<Common, 'label' | 'disabled' | 'variant' | 'className'> & { children: ReactNode }) => (
-  <Combobox.Trigger
-    aria-label={label}
-    disabled={disabled}
-    variant={variant === 'ghost' ? 'ghost' : 'outline'}
-    className={cn('h-8 min-w-0 justify-start', className)}
-    hideChevron={variant === 'ghost'}
-  >
-    <span className="flex min-w-0 items-center gap-2">{children}</span>
-  </Combobox.Trigger>
-);
+}: Pick<Common, 'label' | 'disabled' | 'variant' | 'className'> & { children: ReactNode }) =>
+  variant === 'cell' ? (
+    <RecordTableInlineCell.Trigger aria-label={label} disabled={disabled} className={className}>
+      <span className="flex min-w-0 items-center gap-2">{children}</span>
+    </RecordTableInlineCell.Trigger>
+  ) : (
+    <Combobox.Trigger
+      aria-label={label}
+      disabled={disabled}
+      variant={variant === 'ghost' ? 'ghost' : 'outline'}
+      className={cn('h-8 min-w-0 justify-start', className)}
+      hideChevron={variant === 'ghost'}
+    >
+      <span className="flex min-w-0 items-center gap-2">{children}</span>
+    </Combobox.Trigger>
+  );
 
-const List = ({
+/** The open list: over the cell in a record table, under the control elsewhere. */
+const Content = ({ variant, children }: Pick<Common, 'variant'> & { children: ReactNode }) =>
+  variant === 'cell' ? (
+    <RecordTableInlineCell.Content>{children}</RecordTableInlineCell.Content>
+  ) : (
+    <Combobox.Content className="w-64">{children}</Combobox.Content>
+  );
+
+/** The searchable list a picker opens, for menus that pick the same way. */
+export const PickerList = ({
   options,
   onSearch,
   loading,
@@ -118,8 +132,8 @@ export const Picker = ({
             <span className="truncate text-muted-foreground">{none ?? common.placeholder}</span>
           ))}
       </Trigger>
-      <Combobox.Content className="w-64">
-        <List
+      <Content variant={common.variant}>
+        <PickerList
           {...common}
           none={none}
           selected={(candidate) => candidate === (value ?? '')}
@@ -128,7 +142,7 @@ export const Picker = ({
             setOpen(false);
           }}
         />
-      </Combobox.Content>
+      </Content>
     </Popover>
   );
 };
@@ -163,8 +177,8 @@ export const MultiPicker = ({
             <span className="truncate text-muted-foreground">{common.placeholder}</span>
           ))}
       </Trigger>
-      <Combobox.Content className="w-64">
-        <List
+      <Content variant={common.variant}>
+        <PickerList
           {...common}
           selected={(candidate) => values.includes(candidate)}
           onSelect={(next) =>
@@ -173,7 +187,7 @@ export const MultiPicker = ({
             )
           }
         />
-      </Combobox.Content>
+      </Content>
     </Popover>
   );
 };

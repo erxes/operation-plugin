@@ -337,3 +337,5 @@ export const settings = table('settings', {
   timezone: text().notNull().default('UTC'),
   ...timestamps,
 });
+
+export { orgs, REGISTRY_SCOPE, webSessions } from './standalone.ts';

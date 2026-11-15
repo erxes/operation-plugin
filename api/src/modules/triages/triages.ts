@@ -1,9 +1,9 @@
 import { and, eq, getTableColumns, ilike, max, ne } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { EVENTS, PERMISSIONS } from '#/core.ts';
+import { AUDIT, EVENTS, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { liveSignal, publishEvent, subjectOf } from '#/db/core-functions.ts';
+import { liveSignal, publishEvent, recordAudit, subjectOf } from '#/db/core-functions.ts';
 import { STATUS_TYPES, teams, triages } from '#/db/schema.ts';
 import { createNote } from '#/modules/notes/notes.ts';
 import { found, notFound, refused, reads, writes } from '#/orpc.ts';
@@ -174,6 +174,12 @@ const decline = writes(PERMISSIONS.triageUpdate)
 
     if (!triage) throw refused('The request is declined already');
 
+    await recordAudit(tx, member, AUDIT.triageDeclined, {
+      type: 'triage',
+      id: triage.id,
+      label: triage.name,
+      changes: { declineReason: [null, input.reason] },
+    });
     await liveSignal(tx, member.orgId, 'triages');
 
     return triage;

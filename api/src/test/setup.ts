@@ -41,9 +41,30 @@ CREATE OR REPLACE FUNCTION core_live_signal(p_org_id text, p_plugin text, p_topi
 RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
   INSERT INTO test_core_signals (org_id, plugin, topic) VALUES (p_org_id, p_plugin, p_topic)
 $$;
-GRANT SELECT ON test_core_events, test_core_signals TO ${ROLE};
+CREATE TABLE test_core_audit (
+  id serial PRIMARY KEY, org_id text, action text, actor_user_id text, target_type text,
+  target_id text, target_label text, changes jsonb
+);
+CREATE OR REPLACE FUNCTION core_record_audit(
+  p_org_id text, p_source text, p_action text, p_actor_user_id text DEFAULT NULL,
+  p_target_type text DEFAULT NULL, p_target_id text DEFAULT NULL, p_target_label text DEFAULT NULL,
+  p_changes jsonb DEFAULT NULL, p_metadata jsonb DEFAULT NULL, p_ip text DEFAULT NULL,
+  p_user_agent text DEFAULT NULL
+) RETURNS text LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE v_id int;
+BEGIN
+  IF p_action NOT LIKE p_source || '.%' THEN
+    RAISE EXCEPTION 'core_record_audit: the action must start with "%."', p_source;
+  END IF;
+  INSERT INTO test_core_audit (org_id, action, actor_user_id, target_type, target_id, target_label, changes)
+  VALUES (p_org_id, p_action, p_actor_user_id, p_target_type, p_target_id, p_target_label, p_changes)
+  RETURNING id INTO v_id;
+  RETURN v_id::text;
+END $$;
+GRANT SELECT ON test_core_events, test_core_signals, test_core_audit TO ${ROLE};
 SELECT core_enable_tenant_rls('test_core_events');
 SELECT core_enable_tenant_rls('test_core_signals');
+SELECT core_enable_tenant_rls('test_core_audit');
 `;
 
 const urlOf = (name: string, role?: string) => {

@@ -20,8 +20,7 @@ import { taskRef } from '../lib/format.ts';
 import { useMembers } from '../lib/members.ts';
 import { STATUS_TYPES, type Status, type Task } from '../lib/types.ts';
 import { BoardCard, CardBody, type CardProps } from './BoardCard.tsx';
-import type { TaskGroup } from './TaskGroup.tsx';
-import type { RowLookups } from './useRowLookups.ts';
+import type { RowLookups, TaskGroup } from './useRowLookups.ts';
 
 /** Left and right arrows move a card a whole column, not a few pixels. */
 const byColumn: KeyboardCoordinateGetter = (event, { context }) => {

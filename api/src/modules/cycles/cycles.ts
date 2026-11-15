@@ -1,9 +1,9 @@
 import { and, desc, eq, getTableColumns, gte, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
 import { CycleStatistics } from '#/db/columns.ts';
-import { liveSignal } from '#/db/core-functions.ts';
+import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { cycles, tasks } from '#/db/schema.ts';
 import { found, notFound, refused, reads, writes } from '#/orpc.ts';
 import { dayIn, totals } from '#/modules/progress.ts';
@@ -172,8 +172,14 @@ const remove = writes(PERMISSIONS.cycleManage)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getCycle(tx, input.id);
+    const cycle = await getCycle(tx, input.id);
+
     await tx.delete(cycles).where(eq(cycles.id, input.id));
+    await recordAudit(tx, member, AUDIT.cycleRemoved, {
+      type: 'cycle',
+      id: cycle.id,
+      label: cycle.name,
+    });
     await liveSignal(tx, member.orgId, 'cycles', 'tasks');
 
     return { id: input.id };
@@ -187,7 +193,19 @@ const start = writes(PERMISSIONS.cycleManage)
 const end = writes(PERMISSIONS.cycleEnd)
   .input(z.object({ id: Id }))
   .output(z.object({ ended: Cycle, next: Cycle, unfinishedTaskIds: z.array(z.string()) }))
-  .handler(async ({ input, context: { tx } }) => endCycle(tx, await getCycle(tx, input.id)));
+  .handler(async ({ input, context: { tx, member } }) => {
+    const result = await endCycle(tx, await getCycle(tx, input.id));
+
+    // Ended early by a member; the cycle job ends the others on their day.
+    await recordAudit(tx, member, AUDIT.cycleEnded, {
+      type: 'cycle',
+      id: result.ended.id,
+      label: result.ended.name,
+      changes: { unfinishedTaskIds: result.unfinishedTaskIds, nextCycleId: result.next.id },
+    });
+
+    return result;
+  });
 
 /**
  * Scope, started and completed, by assignee and project, with the daily

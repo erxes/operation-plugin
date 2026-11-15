@@ -1,8 +1,8 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { EVENTS } from '#/core.ts';
+import { AUDIT, EVENTS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { liveSignal, publishEvent, subjectOf } from '#/db/core-functions.ts';
+import { liveSignal, publishEvent, recordAudit, subjectOf } from '#/db/core-functions.ts';
 import { activities, STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { recordActivities, recordChanges, removeTrail } from '#/modules/activities/activities.ts';
@@ -232,13 +232,22 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: TaskCh
 
 /** Deletes the tasks with their notes and history; returns the ids it deleted. */
 export const removeTasks = async (tx: Tx, actor: Actor, ids: string[]) => {
-  const removed = (
-    await tx.delete(tasks).where(inArray(tasks.id, ids)).returning({ id: tasks.id })
-  ).map((row) => row.id);
+  const rows = await tx
+    .delete(tasks)
+    .where(inArray(tasks.id, ids))
+    .returning({ id: tasks.id, name: tasks.name });
+
+  const removed = rows.map((row) => row.id);
 
   if (removed.length === 0) return removed;
 
   await removeTrail(tx, removed);
+  await recordAudit(
+    tx,
+    actor,
+    AUDIT.taskRemoved,
+    ...rows.map((row) => ({ type: 'task', id: row.id, label: row.name })),
+  );
   await liveSignal(tx, actor.orgId, 'tasks', ...removed.map((id) => `task.${id}`));
 
   return removed;

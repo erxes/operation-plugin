@@ -8,8 +8,18 @@ import {
   type Task,
 } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
-import type { TaskGroup } from './TaskGroup.tsx';
 import { useTeamStatuses, useTeamsById } from './useTasks.ts';
+
+/** A run of tasks sharing a status (one team) or a status type (several): a board column. */
+export type TaskGroup = {
+  key: string;
+  name: string;
+  type: number;
+  color: string;
+  /** The status a "+" in the header starts a new task in. */
+  status?: Status;
+  tasks: Task[];
+};
 
 /** Teams, tags and statuses the rows and cards show. */
 export const useRowLookups = (tasks: Task[], teamId: string | undefined) => {

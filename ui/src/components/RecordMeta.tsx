@@ -1,5 +1,5 @@
+import { useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { dateTime } from '../lib/format.ts';
 import { memberName, useMember } from '../lib/members.ts';
 
 /** Who made a record and when, and when it last changed, under its properties. */
@@ -13,6 +13,7 @@ export const RecordMeta = ({
   updatedAt: Date | string;
 }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const author = useMember(createdBy);
 
   return (
@@ -23,14 +24,14 @@ export const RecordMeta = ({
           {author
             ? t('created-by-at', 'by {{name}}, {{date}}', {
                 name: memberName(author),
-                date: dateTime(createdAt),
+                date: format.dateTime(createdAt),
               })
-            : dateTime(createdAt)}
+            : format.dateTime(createdAt)}
         </dd>
       </div>
       <div className="flex gap-1">
         <dt>{t('updated', 'Updated')}</dt>
-        <dd>{dateTime(updatedAt)}</dd>
+        <dd>{format.dateTime(updatedAt)}</dd>
       </div>
     </dl>
   );

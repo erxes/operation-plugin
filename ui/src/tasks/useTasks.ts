@@ -16,6 +16,16 @@ export const useTasks = (filter: TaskFilter) => {
   );
 };
 
+/** How many tasks match; counting stops at 10,000 (`capped`). */
+export type Total = { count: number; capped: boolean };
+
+/** The first page's total, or undefined while loading. */
+export const totalOf = (query: ReturnType<typeof useTasks>): Total | undefined => {
+  const first = query.data?.pages[0];
+
+  return first && { count: first.totalCount, capped: first.totalCapped };
+};
+
 /** Every team, by id: tasks show their team's key. */
 export const useTeamsById = () => {
   const { data = [] } = useQuery(orpc.teams.list.queryOptions({ input: {} }));

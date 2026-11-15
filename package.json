@@ -13,6 +13,7 @@
     "check:generated": "node tools/check-generated.ts",
     "check:rls": "bash tools/check-rls.sh",
     "dev:api": "pnpm --filter @operation/api dev",
+    "dev:app": "pnpm --filter @operation/ui dev:app",
     "dev:ui": "pnpm --filter @operation/ui dev",
     "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @operation/api deploy --prod .runtime",
     "migrate:inventory": "node migration/inventory.ts",
@@ -22,7 +23,7 @@
   },
   "devDependencies": {
     "@ast-grep/napi": "^0.51.2",
-    "@erxes/lint": "0.1.0",
+    "@erxes/lint": "0.1.1",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-orm": "0.45.4",

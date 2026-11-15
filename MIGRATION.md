@@ -9,13 +9,12 @@ GraphQL types (44) are listed in `migration/inventory.json` for reference; proce
 
 ## Not ported
 
-160 items are done and 49 are open:
+167 items are done and 42 are open:
 
 - Gaps in core, to file as issues: GitHub's public webhook and setup routes, import and export, segments, default roles, a list of the organisations that installed a plugin.
 - The cycle job (end cycles after their last day, start the next on its first) waits on that list. `runCycleCheck(orgIds)` is written and tested; nothing schedules it. Until then a cycle whose first day is today starts when created, and "End cycle" ends one by hand.
 - GitHub integration (tables, procedures, settings page, `GITHUB_*` env). It waits on core's public routes.
 - Custom fields on tasks (`modules/fields`). The old ones lived in core, but core's fields cover customers, companies and products only.
-- Audit: `sendDbEventLog` is not wired to `core_record_audit()` yet. The plugin's own activity feed records the same changes.
 - Automation triggers "Milestone reached" and "Team work completed" are published with `isFirst`, `isLast` and `allReached`, which cover the old "some", "first", "last" and whole-project modes. "Every milestone or team in a chosen set" waits on core: a plugin can't read an automation's trigger settings.
 - `cpGetProjects`, the client-portal query, has no caller until core has a client portal.
 
@@ -24,8 +23,10 @@ Other changes from the old plugin:
 - Customer and company merges and deletions in core reach tasks, projects and triage requests through `core.customer.*` and `core.company.*` events (`POST /api/events`, scope `customers:read`), where the old plugin had a TRPC hook.
 - "Project completed" fires when a task completes the project's last open task, as before; the automation actions take the old fields, and "Change a task" and "Change a project" replace the old "set property" action.
 
-- Reads need a permission too: `operation.<record>.view`, where every old `*Read` action was `always: true`. Core's roles can't grant a plugin action by default yet, so until they can, an owner grants the view permissions to admins and members. Templates, tags and history go with `operation.task.view`, settings with `operation.team.view`.
+- Reads need a permission too: `operation.<record>.view`, where every old `*Read` action was `always: true`. Core's roles can't grant a plugin action by default yet, so until they can, an owner adds one of the plugin's ready-made sets to admins' and members' roles. Templates, tags and history go with `operation.task.view`, settings with `operation.team.view`.
+- Permission sets, in core's role editor: Operation viewer (sees everything), Operation member (works on tasks, sends triage requests, writes notes), Team lead (runs teams, projects, cycles and triage) and Operation admin (everything).
 - Deleting a team deletes its tasks with it.
+- Core's audit log (`core_record_audit()`, in the change's transaction) gets deletions of tasks, projects, teams, statuses, milestones and cycles, team membership changes, cycles ended early, declined triage and settings changes. Creating and editing records stay in the plugin's own activity feed, where the old `sendDbEventLog` sent everything.
 - The project chart counts scope by day, without the old per-status breakdown.
 
 ## Plugin-wide
@@ -261,9 +262,9 @@ Other changes from the old plugin:
 
 ### Events
 
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/project/db/models/Project.ts:100`
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/project/db/models/Project.ts:141`
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/project/db/models/Project.ts:161`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/project/db/models/Project.ts:100`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/project/db/models/Project.ts:141`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/project/db/models/Project.ts:161`
 
 ## projects
 
@@ -328,10 +329,10 @@ Other changes from the old plugin:
 
 ### Events
 
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:186`
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:309`
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:323`
-- [ ] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:356`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:186`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:309`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:323`
+- [x] `sendDbEventLog` → sdk `core_record_audit() in the same transaction` (or audit.record (audit:write)) `operation_api/src/modules/task/db/models/Task.ts:356`
 
 ## team
 

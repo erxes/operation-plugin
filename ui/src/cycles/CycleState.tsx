@@ -1,6 +1,5 @@
-import { Badge } from 'erxes-ui';
+import { Badge, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { fullDate } from '../lib/format.ts';
 import type { Cycle } from '../lib/types.ts';
 
 export const cycleName = (cycle: Pick<Cycle, 'name' | 'number'>, fallback: string) =>
@@ -36,9 +35,10 @@ export const CycleTiming = ({
   cycle: Pick<Cycle, 'isActive' | 'isCompleted' | 'startDate' | 'endDate'>;
 }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
 
   if (cycle.isCompleted) {
-    return <>{t('cycle-ended-on', 'Ended {{date}}', { date: fullDate(cycle.endDate) })}</>;
+    return <>{t('cycle-ended-on', 'Ended {{date}}', { date: format.date(cycle.endDate) })}</>;
   }
 
   if (cycle.isActive) {

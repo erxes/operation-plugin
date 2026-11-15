@@ -1154,39 +1154,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "search": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
                   "teamId": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
                   },
-                  "statusId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "statusType": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5
-                  },
-                  "priority": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 4
-                  },
-                  "assigneeId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "mine": {
-                    "type": "boolean"
-                  },
-                  "createdBy": {
+                  "projectId": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
@@ -1196,40 +1169,12 @@
                     "minLength": 1,
                     "maxLength": 64
                   },
-                  "cycle": {
+                  "mine": {
                     "enum": [
-                      "none",
-                      "current",
-                      "previous",
-                      "upcoming",
-                      "anyPast",
-                      "anyFuture"
+                      "assigned",
+                      "created"
                     ],
                     "type": "string"
-                  },
-                  "projectId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "milestoneId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "estimatePoint": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "tagIds": {
-                    "type": "array",
-                    "maxItems": 500,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
-                    }
                   },
                   "customerId": {
                     "type": "string",
@@ -1241,99 +1186,13 @@
                     "minLength": 1,
                     "maxLength": 64
                   },
-                  "projectStatus": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5
-                  },
-                  "projectPriority": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 4
-                  },
-                  "projectLeadId": {
+                  "filter": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 20000
                   },
-                  "projectMilestoneName": {
+                  "search": {
                     "type": "string",
                     "maxLength": 200
-                  },
-                  "startDate": {
-                    "type": "object",
-                    "properties": {
-                      "from": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "to": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      }
-                    }
-                  },
-                  "targetDate": {
-                    "type": "object",
-                    "properties": {
-                      "from": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "to": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      }
-                    }
-                  },
-                  "createdAt": {
-                    "type": "object",
-                    "properties": {
-                      "from": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "to": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      }
-                    }
-                  },
-                  "updatedAt": {
-                    "type": "object",
-                    "properties": {
-                      "from": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "to": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      }
-                    }
-                  },
-                  "completedAt": {
-                    "type": "object",
-                    "properties": {
-                      "from": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "to": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      }
-                    }
                   },
                   "cursor": {
                     "type": "string",
@@ -1590,12 +1449,16 @@
                     },
                     "totalCount": {
                       "type": "number"
+                    },
+                    "totalCapped": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "items",
                     "nextCursor",
-                    "totalCount"
+                    "totalCount",
+                    "totalCapped"
                   ]
                 }
               }
@@ -10453,6 +10316,375 @@
                   },
                   "required": [
                     "timezone"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members": {
+      "post": {
+        "operationId": "members",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "email": {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      "username": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fullName": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "invited",
+                          "active",
+                          "disabled"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "email",
+                      "username",
+                      "fullName",
+                      "avatarUrl",
+                      "status"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contacts/customers": {
+      "post": {
+        "operationId": "contacts.customers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "firstName": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "middleName": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lastName": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "primaryEmail": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "primaryPhone": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "firstName",
+                      "middleName",
+                      "lastName",
+                      "primaryEmail",
+                      "primaryPhone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contacts/companies": {
+      "post": {
+        "operationId": "contacts.companies",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "primaryName": {
+                        "type": "string"
+                      },
+                      "primaryEmail": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "primaryPhone": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "primaryName",
+                      "primaryEmail",
+                      "primaryPhone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account": {
+      "post": {
+        "operationId": "account",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "email": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "picture": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "organization": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "erxesUrl": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email",
+                        "picture",
+                        "organization",
+                        "erxesUrl"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 }
               }

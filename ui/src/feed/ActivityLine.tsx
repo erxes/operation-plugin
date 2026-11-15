@@ -1,6 +1,6 @@
+import { type formatter, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
-import { dateTime, fullDate } from '../lib/format.ts';
 import { type Member, memberName } from '../lib/members.ts';
 import {
   PRIORITIES,
@@ -12,6 +12,8 @@ import {
 
 type TFunction = ReturnType<typeof useTranslation>['t'];
 
+type Format = ReturnType<typeof formatter>;
+
 export type Lookups = {
   members: Map<string, Member>;
   statuses: Map<string, Status>;
@@ -22,6 +24,7 @@ export type Lookups = {
 
 const valueOf = (
   t: TFunction,
+  format: Format,
   module: string,
   value: string | null | undefined,
   { members, statuses, teams, projects, cycles }: Lookups,
@@ -54,7 +57,7 @@ const valueOf = (
 
     case 'START_DATE':
     case 'END_DATE':
-      return fullDate(value);
+      return format.date(value);
     case 'NAME':
     case 'ESTIMATE_POINT':
     case 'MILESTONE':
@@ -79,10 +82,10 @@ const FIELDS: Record<string, [key: string, english: string]> = {
 };
 
 /** One sentence: "Bold changed the status from Todo to Done". */
-const sentence = (t: TFunction, activity: Activity, lookups: Lookups) => {
+const sentence = (t: TFunction, format: Format, activity: Activity, lookups: Lookups) => {
   const { module, action, metadata } = activity;
-  const next = valueOf(t, module, metadata.newValue, lookups);
-  const previous = valueOf(t, module, metadata.previousValue, lookups);
+  const next = valueOf(t, format, module, metadata.newValue, lookups);
+  const previous = valueOf(t, format, module, metadata.previousValue, lookups);
 
   switch (module) {
     case 'NOTE':
@@ -126,6 +129,7 @@ const sentence = (t: TFunction, activity: Activity, lookups: Lookups) => {
 
 export const ActivityLine = ({ activity, lookups }: { activity: Activity; lookups: Lookups }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const actor = activity.createdBy ? lookups.members.get(activity.createdBy) : undefined;
 
   const actorName =
@@ -138,10 +142,10 @@ export const ActivityLine = ({ activity, lookups }: { activity: Activity; lookup
       <MemberAvatar member={actor} />
       <p className="min-w-0 flex-1">
         <span className="font-medium text-foreground">{actorName}</span>{' '}
-        {sentence(t, activity, lookups)}
+        {sentence(t, format, activity, lookups)}
       </p>
       <time className="shrink-0 tabular-nums" dateTime={new Date(activity.createdAt).toISOString()}>
-        {dateTime(activity.createdAt)}
+        {format.dateTime(activity.createdAt)}
       </time>
     </li>
   );

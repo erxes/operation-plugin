@@ -1,20 +1,17 @@
-import { Badge, Checkbox, cn } from 'erxes-ui';
+import { Badge, cn } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ColorMark } from '../components/ColorMark.tsx';
-import { StatusPicker } from '../components/pickers.tsx';
+import { DateField } from '../components/DateField.tsx';
+import { MemberPicker } from '../components/MemberPicker.tsx';
+import { PriorityPicker, ProjectPicker, StatusPicker } from '../components/pickers.tsx';
 import { paths } from '../layout/paths.ts';
 import { taskRef } from '../lib/format.ts';
 import type { Status, Tag, Task, Team } from '../lib/types.ts';
-import { PriorityCell, RowCells } from './RowCells.tsx';
-import type { RowChanges } from './useTaskChanges.ts';
-
-/** What a row shows until the API answers: a new status also moves the task's group. */
-export const shownChange = (changes: RowChanges, statuses: Status[]): Partial<Task> => {
-  const status = statuses.find((candidate) => candidate.id === changes.statusId);
-
-  return status ? { statusType: status.type } : {};
-};
+import { overdue } from './TaskCells.tsx';
+import { type RowChanges, useTaskUpdate } from './useTaskChanges.ts';
+import { plainClick, useOpenTask } from './useTaskPanel.ts';
 
 /** The first two tags, and how many more. */
 const RowTags = ({ tags }: { tags: Tag[] }) => (
@@ -31,100 +28,151 @@ const RowTags = ({ tags }: { tags: Tag[] }) => (
   </span>
 );
 
+/** An empty cell shows its control only on hover or focus, so a row stays quiet. */
+const Reveal = ({
+  empty,
+  width,
+  children,
+}: {
+  empty: boolean;
+  /** A fixed column, so the cells line up from row to row. */
+  width: 'w-40' | 'w-32';
+  children: ReactNode;
+}) => (
+  <span
+    className={cn(
+      'flex shrink-0 items-center justify-end',
+      width,
+      empty && 'opacity-0 group-hover/list-row:opacity-100 group-focus-within/list-row:opacity-100',
+    )}
+  >
+    {children}
+  </span>
+);
+
+/** On a wide screen: the project (unless the list is a project's) and the due date. */
+const ProjectAndDue = ({
+  task,
+  showProject,
+  disabled,
+  change,
+}: {
+  task: Task;
+  showProject: boolean;
+  disabled: boolean;
+  change: (changes: RowChanges) => void;
+}) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <>
+      {showProject && (
+        <Reveal empty={!task.projectId} width="w-40">
+          <ProjectPicker
+            variant="ghost"
+            className="w-auto max-w-40"
+            teamId={task.teamId}
+            value={task.projectId}
+            display={
+              task.projectId ? undefined : (
+                <span className="text-muted-foreground">{t('set-project', 'Set project')}</span>
+              )
+            }
+            disabled={disabled}
+            onChange={(projectId) => change({ projectId, milestoneId: null })}
+          />
+        </Reveal>
+      )}
+      <Reveal empty={!task.targetDate} width="w-32">
+        <DateField
+          value={task.targetDate ? new Date(task.targetDate) : null}
+          late={overdue(task)}
+          placeholder={t('due-date', 'Due date')}
+          disabled={disabled}
+          onChange={(targetDate) => change({ targetDate })}
+        />
+      </Reveal>
+    </>
+  );
+};
+
 type Props = {
   task: Task;
   team: Team | undefined;
+  /** The task's team's statuses: a new status shows its type (and group) at once. */
+  statuses: Status[];
   tags: Tag[];
   wide: boolean;
   /** Projects show unless the list is a project's. */
   showProject: boolean;
   canUpdate: boolean;
-  selected: boolean;
-  /** Some task is selected: every row shows its checkbox. */
-  selecting: boolean;
-  onSelect: (range: boolean) => void;
-  onChange: (changes: RowChanges) => void;
 };
 
-/** One line of a task list; each property changes in place, the title opens the task. */
-export const TaskRow = ({
-  task,
-  team,
-  tags,
-  wide,
-  showProject,
-  canUpdate,
-  selected,
-  selecting,
-  onSelect,
-  onChange,
-}: Props) => {
-  const { t } = useTranslation('operation');
+/** One line of the task list; each property changes in place, the name opens the task. */
+export const TaskRow = ({ task, team, statuses, tags, wide, showProject, canUpdate }: Props) => {
+  const update = useTaskUpdate();
+  const openTask = useOpenTask();
   const ref = taskRef(team?.name, task.number);
+  const disabled = !canUpdate;
+
+  const change = (changes: RowChanges, shown?: Partial<Task>) =>
+    void update.change(task, changes, shown);
+
+  const priority = (
+    <PriorityPicker
+      variant="ghost"
+      className="w-8 shrink-0"
+      value={task.priority}
+      disabled={disabled}
+      iconOnly
+      onChange={(next) => change({ priority: next ?? 0 })}
+    />
+  );
 
   return (
-    <li
-      data-task-row={task.id}
-      className={cn(
-        'group flex h-11 items-center gap-1 border-b px-2 text-sm hover:bg-accent/50',
-        selected && 'bg-primary/5',
-      )}
-    >
-      {/* A label, so a tap anywhere in the cell toggles the box. */}
-      <label
-        htmlFor={`select-${task.id}`}
-        className={cn(
-          'flex h-11 w-8 shrink-0 cursor-pointer items-center justify-center',
-          wide && !selecting && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
-        )}
-      >
-        <Checkbox
-          id={`select-${task.id}`}
-          checked={selected}
-          aria-label={t('select-task', 'Select {{ref}}', { ref })}
-          // Fires for a click on the box and for a tap anywhere on its label.
-          onCheckedChange={(_checked, { event }) => {
-            const range = event instanceof MouseEvent && event.shiftKey;
-
-            // Shift-click picks a range of rows, not their text.
-            if (range) window.getSelection()?.removeAllRanges();
-
-            onSelect(range);
-          }}
-        />
-      </label>
-      {wide && <PriorityCell task={task} disabled={!canUpdate} onChange={onChange} />}
+    <>
+      {wide && priority}
       {wide && (
         <span className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums">{ref}</span>
       )}
       <StatusPicker
-        teamId={task.teamId}
-        value={task.statusId}
-        onChange={(statusId) => onChange({ statusId })}
         variant="ghost"
         className="w-8 shrink-0"
-        disabled={!canUpdate}
+        teamId={task.teamId}
+        value={task.statusId}
+        disabled={disabled}
         iconOnly
+        onChange={(statusId) =>
+          change({ statusId }, { statusType: statuses.find((each) => each.id === statusId)?.type })
+        }
       />
       <Link
         to={paths.task(task.id)}
-        data-row-link
+        data-task-row={task.id}
         className="min-w-0 flex-1 truncate px-1 font-medium hover:underline"
+        onClick={(event) => {
+          if (!plainClick(event)) return;
+          event.preventDefault();
+          openTask(task.id);
+        }}
       >
         {!wide && <span className="sr-only">{ref} </span>}
         {task.name}
       </Link>
       {wide && <RowTags tags={tags} />}
-      {!wide && task.priority > 0 && (
-        <PriorityCell task={task} disabled={!canUpdate} onChange={onChange} />
+      {!wide && task.priority > 0 && priority}
+      {wide && (
+        <ProjectAndDue task={task} showProject={showProject} disabled={disabled} change={change} />
       )}
-      <RowCells
-        task={task}
-        disabled={!canUpdate}
-        wide={wide}
-        showProject={showProject}
-        onChange={onChange}
+      <MemberPicker
+        variant="ghost"
+        className="w-8 shrink-0"
+        teamIds={[task.teamId]}
+        value={task.assigneeId}
+        disabled={disabled}
+        iconOnly
+        onChange={(assigneeId) => change({ assigneeId })}
       />
-    </li>
+    </>
   );
 };

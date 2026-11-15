@@ -1,9 +1,9 @@
 import { and, arrayContains, asc, eq, exists, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { EVENTS, PERMISSIONS } from '#/core.ts';
+import { AUDIT, EVENTS, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { liveSignal, publishEvent } from '#/db/core-functions.ts';
+import { liveSignal, publishEvent, recordAudit } from '#/db/core-functions.ts';
 import {
   ESTIMATE_TYPES,
   projects,
@@ -175,7 +175,7 @@ const remove = writes(PERMISSIONS.teamRemove)
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getTeam(tx, input.id);
+    const team = await getTeam(tx, input.id);
     // A project of this team only goes with it; projects of several teams drop it.
     const onlyThisTeam = sql`${projects.teamIds} = array[${input.id}]::text[]`;
 
@@ -195,6 +195,11 @@ const remove = writes(PERMISSIONS.teamRemove)
       .update(projects)
       .set({ teamIds: sql`array_remove(${projects.teamIds}, ${input.id})` })
       .where(arrayContains(projects.teamIds, [input.id]));
+    await recordAudit(tx, member, AUDIT.teamRemoved, {
+      type: 'team',
+      id: team.id,
+      label: team.name,
+    });
     await liveSignal(tx, member.orgId, 'teams', 'tasks', 'projects');
 
     return { id: input.id };
@@ -220,6 +225,24 @@ const notifyAdded = async (
       title: `You were added to ${team.name}`,
       link: `/operation/team/${team.id}`,
     },
+  });
+};
+
+/** Who joined and who left the team, in the audit log. */
+const membersChanged = async (
+  tx: Tx,
+  member: { orgId: string; userId: string },
+  team: { id: string; name: string },
+  added: string[],
+  removed: string[],
+) => {
+  if (added.length === 0 && removed.length === 0) return;
+
+  await recordAudit(tx, member, AUDIT.teamMembersChanged, {
+    type: 'team',
+    id: team.id,
+    label: team.name,
+    changes: { added, removed },
   });
 };
 
@@ -261,6 +284,7 @@ const setMembers = writes(PERMISSIONS.teamMembers)
         .where(and(eq(teamMembers.teamId, team.id), inArray(teamMembers.memberId, removed)));
     }
 
+    await membersChanged(tx, member, team, added, removed);
     await notifyAdded(
       tx,
       member,
@@ -290,11 +314,14 @@ const addMembers = writes(PERMISSIONS.teamMembers)
       .onConflictDoNothing()
       .returning({ memberId: teamMembers.memberId });
 
+    const addedIds = added.map((row) => row.memberId);
+
+    await membersChanged(tx, member, team, addedIds, []);
     await notifyAdded(
       tx,
       member,
       team,
-      added.map((row) => row.memberId).filter((id) => id !== member.userId),
+      addedIds.filter((id) => id !== member.userId),
     );
     await liveSignal(tx, member.orgId, 'teams');
 
@@ -305,7 +332,7 @@ const removeMember = writes(PERMISSIONS.teamMembers)
   .input(z.object({ id: Id, memberId: Id }))
   .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getTeam(tx, input.id);
+    const team = await getTeam(tx, input.id);
 
     const [removed] = await tx
       .delete(teamMembers)
@@ -314,6 +341,7 @@ const removeMember = writes(PERMISSIONS.teamMembers)
 
     if (!removed) throw notFound('team member');
 
+    await membersChanged(tx, member, team, [], [removed.memberId]);
     await liveSignal(tx, member.orgId, 'teams');
 
     return { memberIds: await teamMemberIds(tx, input.id) };

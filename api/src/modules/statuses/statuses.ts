@@ -1,9 +1,9 @@
 import { and, asc, eq, getTableColumns, inArray, max, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { liveSignal } from '#/db/core-functions.ts';
+import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
 import { getTeam } from '#/modules/teams/teams.ts';
@@ -170,6 +170,11 @@ const remove = writes(PERMISSIONS.statusManage)
     if (used) throw conflict('Tasks use this status: move them first');
 
     await tx.delete(statuses).where(eq(statuses.id, input.id));
+    await recordAudit(tx, member, AUDIT.statusRemoved, {
+      type: 'status',
+      id: status.id,
+      label: status.name,
+    });
     await liveSignal(tx, member.orgId, `statuses.${status.teamId}`);
 
     return { id: input.id };

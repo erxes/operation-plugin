@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { recordAudit } from '#/db/core-functions.ts';
 import { settings } from '#/db/schema.ts';
 import { refused, reads, writes } from '#/orpc.ts';
 
@@ -42,6 +43,17 @@ const update = writes(PERMISSIONS.settingsManage)
   .output(Settings)
   .handler(async ({ input, context: { tx, member } }) => {
     if (!isZone(input.timezone)) throw refused(`${input.timezone} is not a time zone`);
+
+    const before = await settingsOf(tx);
+
+    if (before.timezone !== input.timezone) {
+      await recordAudit(tx, member, AUDIT.settingsUpdated, {
+        type: 'settings',
+        id: member.orgId,
+        label: 'Operation settings',
+        changes: { timezone: [before.timezone, input.timezone] },
+      });
+    }
 
     await tx
       .insert(settings)

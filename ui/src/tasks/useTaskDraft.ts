@@ -2,12 +2,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { paths } from '../layout/paths.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import { useMe } from '../lib/me.ts';
 import { fromTemplate } from './taskDraft.ts';
 import { type DraftContext, useDraftState } from './useDraftState.ts';
+import { useOpenTask } from './useTaskPanel.ts';
 
 import { orpc } from '../orpc.ts';
 
@@ -23,7 +22,7 @@ export const useTaskDraft = ({
   defaultStatusId,
   onOpenChange,
 }: DraftContext & { onOpenChange: (open: boolean) => void }) => {
-  const navigate = useNavigate();
+  const openTask = useOpenTask();
   const { t } = useTranslation('operation');
   const me = useMe();
   const [createMore, setCreateMore] = useState(false);
@@ -69,7 +68,7 @@ export const useTaskDraft = ({
           if (createMore) set({ name: '' });
           else {
             close();
-            void navigate(paths.task(task.id));
+            openTask(task.id);
           }
         },
       },

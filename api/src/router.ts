@@ -11,6 +11,9 @@ import { taskProcedures } from '#/modules/tasks/tasks.ts';
 import { teamProcedures } from '#/modules/teams/teams.ts';
 import { templateProcedures } from '#/modules/templates/templates.ts';
 import { triageProcedures } from '#/modules/triages/triages.ts';
+import { account } from '#/modules/workspace/account.ts';
+import { contactProcedures } from '#/modules/workspace/contacts.ts';
+import { members } from '#/modules/workspace/members.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
@@ -26,6 +29,9 @@ export const router = {
   templates: templateProcedures,
   tags: tagProcedures,
   settings: settingsProcedures,
+  members,
+  contacts: contactProcedures,
+  account,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */

@@ -8,6 +8,38 @@ import { Picker } from './Picker.tsx';
 import type { Variant } from './pickers.tsx';
 
 /**
+ * Members of the given teams, or anyone in the organisation found by
+ * `search` when no team is given. `keepId` is looked up too, for its name.
+ */
+export const useMemberOptions = (teamIds: string[] | undefined, keepId?: string | null) => {
+  const [search, setSearch] = useState('');
+  const inTeams = Boolean(teamIds?.length);
+
+  const teamMembers = useQuery({
+    ...orpc.teams.members.queryOptions({ input: { teamIds: teamIds ?? [] } }),
+    enabled: inTeams,
+  });
+
+  const byId = useMembers([...(teamMembers.data ?? []).map((row) => row.memberId), keepId]);
+  const found = useMemberSearch(search);
+
+  const members = inTeams
+    ? (teamMembers.data ?? []).flatMap((row) => byId.get(row.memberId) ?? [])
+    : (found.data ?? []);
+
+  return {
+    current: keepId ? byId.get(keepId) : undefined,
+    onSearch: inTeams ? undefined : setSearch,
+    loading: inTeams ? teamMembers.isPending : found.isFetching,
+    options: members.map((member) => ({
+      value: member.id,
+      label: memberName(member),
+      icon: <MemberAvatar member={member} />,
+    })),
+  };
+};
+
+/**
  * A team member of the given teams, or anyone in the organisation when no
  * team is given (project leads, team settings).
  */
@@ -26,32 +58,16 @@ export const MemberPicker = ({
   none?: string;
 }) => {
   const { t } = useTranslation('operation');
-  const [search, setSearch] = useState('');
-  const inTeams = Boolean(teamIds?.length);
-
-  const teamMembers = useQuery({
-    ...orpc.teams.members.queryOptions({ input: { teamIds: teamIds ?? [] } }),
-    enabled: inTeams,
-  });
-
-  const byId = useMembers([...(teamMembers.data ?? []).map((row) => row.memberId), value]);
-  const found = useMemberSearch(search);
-
-  const members = inTeams
-    ? (teamMembers.data ?? []).flatMap((row) => byId.get(row.memberId) ?? [])
-    : (found.data ?? []);
-
-  const current = value ? byId.get(value) : undefined;
+  const { current, ...members } = useMemberOptions(teamIds, value);
 
   return (
     <Picker
       {...rest}
+      {...members}
       label={label ?? t('assignee', 'Assignee')}
       value={value}
       onChange={onChange}
       none={none ?? t('unassigned', 'Unassigned')}
-      onSearch={inTeams ? undefined : setSearch}
-      loading={inTeams ? teamMembers.isPending : found.isFetching}
       display={
         rest.display ??
         (current ? (
@@ -63,11 +79,6 @@ export const MemberPicker = ({
           <MemberAvatar member={undefined} />
         ) : undefined)
       }
-      options={members.map((member) => ({
-        value: member.id,
-        label: memberName(member),
-        icon: <MemberAvatar member={member} />,
-      }))}
     />
   );
 };

@@ -1,30 +1,50 @@
-import { Breadcrumb, buttonVariants } from 'erxes-ui';
-import { type ComponentType, Fragment } from 'react';
+import { Breadcrumb, buttonVariants, IconComponent } from 'erxes-ui';
+import { type ComponentType, Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-type Crumb = { label: string; to: string; icon?: ComponentType };
+type Crumb = {
+  label: string;
+  to: string;
+  icon?: ComponentType;
+  /** A team's icon, by name. */
+  iconName?: string;
+};
 
-/** A list page's title as core draws it (web's AppBreadcrumb): crumbs as ghost links. */
-export const PageTitle = ({ items }: { items: Crumb[] }) => (
+/**
+ * A list page's title as core draws it (web's AppBreadcrumb): crumbs as ghost
+ * links, then `children` (such as a switch between two lists).
+ */
+export const PageTitle = ({ items, children }: { items: Crumb[]; children?: ReactNode }) => (
   <Breadcrumb>
     <Breadcrumb.List>
-      {items.map(({ label, to, icon: Icon }, index) => {
+      {items.map(({ label, to, icon: Icon, iconName }, index) => {
         const link = (
           <Link to={to} className={buttonVariants({ variant: 'ghost' })}>
             {Icon && <Icon />}
+            {iconName && <IconComponent name={iconName} />}
             <span className="truncate">{label}</span>
           </Link>
         );
 
         return (
-          <Fragment key={to}>
+          <Fragment key={`${to}:${label}`}>
             {index > 0 && <Breadcrumb.Separator />}
             <Breadcrumb.Item>
-              {index === items.length - 1 ? <Breadcrumb.Page>{link}</Breadcrumb.Page> : link}
+              {index === items.length - 1 && !children ? (
+                <Breadcrumb.Page>{link}</Breadcrumb.Page>
+              ) : (
+                link
+              )}
             </Breadcrumb.Item>
           </Fragment>
         );
       })}
+      {children && (
+        <>
+          <Breadcrumb.Separator />
+          <Breadcrumb.Item>{children}</Breadcrumb.Item>
+        </>
+      )}
     </Breadcrumb.List>
   </Breadcrumb>
 );

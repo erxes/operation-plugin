@@ -15,13 +15,73 @@ import { PriorityIcon, StatusIcon } from './icons.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
 
 export type Variant = {
-  variant?: 'ghost' | 'outline';
+  variant?: 'ghost' | 'outline' | 'cell';
   disabled?: boolean;
   className?: string;
   placeholder?: string;
   iconOnly?: boolean;
   /** What the closed control shows instead of the value, as in a bulk action bar. */
   display?: ReactNode;
+};
+
+/** A team's statuses in board order: type (backlog first), then the team's order. */
+export const useStatusOptions = (teamId: string | undefined) => {
+  const { data = [] } = useQuery({
+    ...orpc.statuses.list.queryOptions({ input: { teamId: teamId ?? '' } }),
+    enabled: Boolean(teamId),
+  });
+
+  return data
+    .toSorted(
+      (a, b) =>
+        STATUS_TYPE_ORDER.indexOf(a.type) - STATUS_TYPE_ORDER.indexOf(b.type) || a.order - b.order,
+    )
+    .map((status) => ({
+      value: status.id,
+      label: status.name,
+      icon: <StatusIcon type={status.type} color={status.color} />,
+    }));
+};
+
+/** The five status types, which every team's statuses belong to. */
+export const useStatusTypeOptions = () => {
+  const { t } = useTranslation('operation');
+
+  return STATUS_TYPE_ORDER.map((type) => {
+    const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
+
+    return {
+      value: String(type),
+      label: t(key, english),
+      icon: <StatusIcon type={type} color={STATUS_TYPE_COLORS[type]} />,
+    };
+  });
+};
+
+export const usePriorityOptions = () => {
+  const { t } = useTranslation('operation');
+
+  return PRIORITIES.map(([priority, key, english]) => ({
+    value: String(priority),
+    label: t(key, english),
+    icon: <PriorityIcon priority={priority} />,
+  }));
+};
+
+/** A team's active projects, plus `keepId` when it has ended. */
+export const useProjectOptions = (teamId: string | undefined, keepId?: string | null) => {
+  const { data } = useQuery({
+    ...orpc.projects.list.queryOptions({
+      input: { teamIds: [teamId ?? ''], active: true, limit: 100, keepId: keepId ?? undefined },
+    }),
+    enabled: Boolean(teamId),
+  });
+
+  return (data?.items ?? []).map((project) => ({
+    value: project.id,
+    label: project.name,
+    icon: <StatusIcon type={project.status} color={STATUS_TYPE_COLORS[project.status]} />,
+  }));
 };
 
 export const StatusPicker = ({
@@ -31,12 +91,6 @@ export const StatusPicker = ({
   ...rest
 }: Variant & { teamId: string; value: string; onChange: (id: string) => void }) => {
   const { t } = useTranslation('operation');
-  const { data = [] } = useQuery(orpc.statuses.list.queryOptions({ input: { teamId } }));
-
-  const sorted = data.toSorted(
-    (a, b) =>
-      STATUS_TYPE_ORDER.indexOf(a.type) - STATUS_TYPE_ORDER.indexOf(b.type) || a.order - b.order,
-  );
 
   return (
     <Picker
@@ -44,11 +98,7 @@ export const StatusPicker = ({
       label={t('status', 'Status')}
       value={value}
       onChange={(id) => id && onChange(id)}
-      options={sorted.map((status) => ({
-        value: status.id,
-        label: status.name,
-        icon: <StatusIcon type={status.type} color={status.color} />,
-      }))}
+      options={useStatusOptions(teamId)}
     />
   );
 };
@@ -67,15 +117,7 @@ export const ProjectStatusPicker = ({
       label={t('status', 'Status')}
       value={String(value)}
       onChange={(next) => next && onChange(Number(next))}
-      options={STATUS_TYPE_ORDER.map((type) => {
-        const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
-
-        return {
-          value: String(type),
-          label: t(key, english),
-          icon: <StatusIcon type={type} color={STATUS_TYPE_COLORS[type]} />,
-        };
-      })}
+      options={useStatusTypeOptions()}
     />
   );
 };
@@ -100,11 +142,7 @@ export const PriorityPicker = ({
       value={value === null ? null : String(value)}
       none={none}
       onChange={(next) => onChange(next === null ? (none ? null : 0) : Number(next))}
-      options={PRIORITIES.map(([priority, key, english]) => ({
-        value: String(priority),
-        label: t(key, english),
-        icon: <PriorityIcon priority={priority} />,
-      }))}
+      options={usePriorityOptions()}
     />
   );
 };
@@ -121,12 +159,6 @@ export const ProjectPicker = ({
 }) => {
   const { t } = useTranslation('operation');
 
-  const { data } = useQuery(
-    orpc.projects.list.queryOptions({
-      input: { teamIds: [teamId], active: true, limit: 100, keepId: value ?? undefined },
-    }),
-  );
-
   return (
     <Picker
       {...rest}
@@ -134,11 +166,7 @@ export const ProjectPicker = ({
       value={value}
       onChange={onChange}
       none={t('no-project', 'No project')}
-      options={(data?.items ?? []).map((project) => ({
-        value: project.id,
-        label: project.name,
-        icon: <StatusIcon type={project.status} color={STATUS_TYPE_COLORS[project.status]} />,
-      }))}
+      options={useProjectOptions(teamId, value)}
     />
   );
 };
@@ -177,18 +205,24 @@ export const MilestonePicker = ({
 /** The team's current and upcoming cycles, plus the task's own if it has ended. */
 export const CyclePicker = ({
   teamId,
-  taskId,
   value,
   onChange,
   ...rest
 }: Variant & {
   teamId: string;
-  taskId?: string;
   value: string | null;
   onChange: (id: string | null) => void;
 }) => {
   const { t } = useTranslation('operation');
-  const { data = [] } = useQuery(orpc.cycles.open.queryOptions({ input: { teamId, taskId } }));
+  const open = useQuery(orpc.cycles.open.queryOptions({ input: { teamId } }));
+  const ended = open.isSuccess && Boolean(value) && !open.data.some((cycle) => cycle.id === value);
+
+  const own = useQuery({
+    ...orpc.cycles.get.queryOptions({ input: { id: value ?? '' } }),
+    enabled: ended,
+  });
+
+  const cycles = [...(open.data ?? []), ...(ended && own.data ? [own.data] : [])];
 
   return (
     <Picker
@@ -197,7 +231,7 @@ export const CyclePicker = ({
       value={value}
       onChange={onChange}
       none={t('no-cycle', 'No cycle')}
-      options={data.map((cycle) => ({
+      options={cycles.map((cycle) => ({
         value: cycle.id,
         label: cycle.name || t('cycle-number', 'Cycle {{number}}', { number: cycle.number }),
       }))}

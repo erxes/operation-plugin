@@ -8,10 +8,7 @@ import { ErrorState } from '../components/States.tsx';
 import { memberName, useMembers } from '../lib/members.ts';
 import type { Cycle } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
-import { useTaskSearch } from '../tasks/useTaskSearch.ts';
-
-/** `assignee` in the address: the task list's filter, `none` for unassigned tasks. */
-const NONE = 'none';
+import { UNASSIGNED as NONE, useAssigneeFocus } from '../tasks/useTaskSearch.ts';
 
 const useProjectNames = (projectIds: string[]) => {
   const projects = useQuery({
@@ -50,8 +47,7 @@ const FocusBar = ({ name, onClear }: { name: string; onClear: () => void }) => {
  */
 export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
   const { t } = useTranslation('operation');
-  const [search, setSearch] = useTaskSearch();
-  const focus = search.assignee;
+  const [focus, setFocus] = useAssigneeFocus();
   const all = useQuery(orpc.cycles.progress.queryOptions({ input: { id: cycle.id } }));
   const mine = focus && focus !== NONE ? focus : undefined;
 
@@ -85,7 +81,7 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      {focus && <FocusBar name={focusName || '…'} onClear={() => setSearch({ assignee: null })} />}
+      {focus && <FocusBar name={focusName || '…'} onClear={() => setFocus(null)} />}
       <ProgressSummary progress={focus === NONE ? all.data.progress : shown.progress} />
       <ProgressChart chart={focus === NONE ? all.data.chart : shown.chart} />
       <Tabs defaultValue="assignees">
@@ -100,7 +96,7 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
         <Tabs.Content value="assignees" className="mt-3">
           <ProgressBreakdown
             selected={focus}
-            onSelect={(key) => setSearch({ assignee: key === focus ? null : key })}
+            onSelect={(key) => setFocus(key === focus ? null : key)}
             rows={all.data.progressByMember.map((row) => ({
               key: row.assigneeId ?? NONE,
               label: (

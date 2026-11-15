@@ -1,12 +1,12 @@
 import { IconInbox } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button, cn, Kbd, Skeleton } from 'erxes-ui';
+import { Button, cn, Kbd, Skeleton, useFormat } from 'erxes-ui';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PriorityIcon } from '../components/icons.tsx';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { EmptyState, ErrorState } from '../components/States.tsx';
-import { dateTime, taskRef } from '../lib/format.ts';
+import { taskRef } from '../lib/format.ts';
 import { type Member, useMembers } from '../lib/members.ts';
 import type { Triage } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
@@ -37,6 +37,7 @@ const TriageItem = ({
   onSelect: (id: string) => void;
 }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const ref = useRef<HTMLButtonElement>(null);
   const declined = item.status === DECLINED;
 
@@ -66,7 +67,7 @@ const TriageItem = ({
           <MemberAvatar member={author} />
           <span className="tabular-nums">{taskRef(teamName, item.number)}</span>
           <span aria-hidden>·</span>
-          {dateTime(item.createdAt)}
+          {format.dateTime(item.createdAt)}
         </span>
         {declined && (
           <span className="truncate text-xs text-muted-foreground">

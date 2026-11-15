@@ -1,11 +1,14 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import type { BulkTaskChanges, Task, TaskPage } from '../lib/types.ts';
+import type { BulkTaskChanges, Task, TaskChanges, TaskPage } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 
-/** What a row or card changes in place. */
-export type RowChanges = BulkTaskChanges & { targetDate?: Date | null };
+/** What a cell or card changes in place; the API reads dates as Dates. */
+export type RowChanges = Omit<TaskChanges, 'teamId' | 'startDate' | 'targetDate'> & {
+  startDate?: Date | null;
+  targetDate?: Date | null;
+};
 
 type Lists = InfiniteData<TaskPage>;
 

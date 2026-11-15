@@ -1,8 +1,8 @@
 import { ColorMark } from './ColorMark.tsx';
-import { cn } from 'erxes-ui';
+import { cn, toIsoDay, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { percent, shortDate } from '../lib/format.ts';
+import { percent } from '../lib/format.ts';
 import type { Progress, ProgressChart as Chart } from '../lib/types.ts';
 
 const STARTED = '#F59E0B';
@@ -204,7 +204,8 @@ const ChartLegend = () => {
  */
 export const ProgressChart = ({ chart }: { chart: Chart }) => {
   const { t } = useTranslation('operation');
-  const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const format = useFormat();
+  const [today] = useState(() => toIsoDay(new Date()));
   const days = chart.chartData;
 
   if (!days.length) return null;
@@ -233,7 +234,7 @@ export const ProgressChart = ({ chart }: { chart: Chart }) => {
       <ChartPlot days={days} drawn={drawn} totalScope={chart.totalScope} />
       <div className="flex justify-between text-xs text-muted-foreground tabular-nums" aria-hidden>
         {labels.map((index) => (
-          <span key={index}>{shortDate(`${days[index]?.date}T00:00:00`)}</span>
+          <span key={index}>{format.date(`${days[index]?.date}T00:00:00`, 'MMM d')}</span>
         ))}
       </div>
       <ChartLegend />

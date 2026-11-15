@@ -1,8 +1,9 @@
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
-import { useMultiQueryState } from 'erxes-ui';
+import { type Options, useQueryStates } from 'nuqs';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import { memberName, useMembers } from '../lib/members.ts';
+import { fits } from '../lib/query.ts';
 import type { ProjectSummary } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 
@@ -12,20 +13,25 @@ export const SORTS = ['name', 'status', 'priority', 'lead', 'targetDate', 'progr
 export type Sort = (typeof SORTS)[number];
 
 // The filters, sort and grouping live in the address, so a link keeps the view.
-const SCHEMAS = {
-  q: z.string().max(200),
-  status: z.number().int().min(1).max(5),
-  sort: z.enum(SORTS),
-  desc: z.enum(['1']),
-  group: z.enum(['status']),
+const PARSERS = {
+  q: fits(z.string().max(200)),
+  status: fits(z.coerce.number().int().min(1).max(5)),
+  sort: fits(z.enum(SORTS)),
+  desc: fits(z.enum(['1'])),
+  group: fits(z.enum(['status'])),
 };
 
 export const useProjectView = () => {
-  const [view, set] = useMultiQueryState(SCHEMAS);
+  const [view, setView] = useQueryStates(PARSERS);
+
+  /** Null clears a key; a key left out stays as it is. */
+  const set = (values: Partial<typeof view>, options?: Options) => {
+    void setView(values, options);
+  };
 
   return {
     search: view.q ?? '',
-    status: view.status,
+    status: view.status ?? undefined,
     sort: view.sort ?? 'status',
     descending: view.desc === '1',
     grouped: view.group === 'status',

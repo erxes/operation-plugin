@@ -8,6 +8,7 @@ import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Task, Team } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
+import type { TaskPanelControls } from './useTaskPanel.ts';
 
 const copyFields = (task: Task, name: string) => ({
   teamId: task.teamId,
@@ -50,7 +51,7 @@ const useOpenCycleId = (task: Task) => {
 };
 
 /** Copies text, with a toast either way. */
-const useClipboard = () => {
+export const useClipboard = () => {
   const { t } = useTranslation('operation');
 
   return async (value: string) => {
@@ -70,7 +71,8 @@ const useClipboard = () => {
   };
 };
 
-export const useTaskActions = (task: Task, team: Team) => {
+/** In the panel, a deleted task closes it and a copy opens there; on the page, both navigate. */
+export const useTaskActions = (task: Task, team: Team, panel?: TaskPanelControls) => {
   const { t } = useTranslation('operation');
   const navigate = useNavigate();
   const { confirm } = useConfirm();
@@ -80,7 +82,9 @@ export const useTaskActions = (task: Task, team: Team) => {
     orpc.tasks.remove.mutationOptions(
       useMutationHandlers([orpc.tasks.key()], () => {
         done(t('task-deleted', 'Task deleted'));
-        void navigate(paths.teamTasks(task.teamId));
+
+        if (panel) panel.close();
+        else void navigate(paths.teamTasks(task.teamId));
       }),
     ),
   );
@@ -107,7 +111,10 @@ export const useTaskActions = (task: Task, team: Team) => {
 
     copy.mutate(
       { ...copyFields(task, name), cycleId: await openCycleId() },
-      { onSuccess: (created) => void navigate(paths.task(created.id)) },
+      {
+        onSuccess: (created) =>
+          panel ? panel.show(created.id) : void navigate(paths.task(created.id)),
+      },
     );
   };
 

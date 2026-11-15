@@ -1,8 +1,9 @@
+import { useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ProgressBar } from '../components/Progress.tsx';
 import { paths } from '../layout/paths.ts';
-import { fullDate, percent } from '../lib/format.ts';
+import { percent } from '../lib/format.ts';
 import type { Cycle, CycleSummary } from '../lib/types.ts';
 import { useWide } from '../lib/useWide.ts';
 import { cycleName, CycleTiming } from './CycleState.tsx';
@@ -18,6 +19,7 @@ const CycleRow = ({
   wide: boolean;
 }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
   const total = scope?.totalScope ?? 0;
   const done = percent(scope?.completedScope ?? 0, total);
 
@@ -32,7 +34,7 @@ const CycleRow = ({
             {cycleName(cycle, t('cycle-number', 'Cycle {{number}}', { number: cycle.number }))}
           </span>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {fullDate(cycle.startDate)} – {fullDate(cycle.endDate)}
+            {format.date(cycle.startDate)} – {format.date(cycle.endDate)}
           </span>
         </span>
         <span className="w-28 shrink-0 text-xs text-muted-foreground">

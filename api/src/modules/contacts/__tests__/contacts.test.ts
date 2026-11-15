@@ -29,9 +29,12 @@ const delivered = (
       link: null,
       occurredAt: now,
       createdAt: now,
-      subject,
-      entity: null,
-      actor: { type: 'system', id: null },
+      subjectType: subject.type,
+      subjectId: subject.id,
+      entityType: null,
+      entityId: null,
+      actorType: 'system',
+      actorId: null,
     },
   };
 };
