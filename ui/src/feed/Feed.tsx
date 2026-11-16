@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { ErrorState } from '../components/States.tsx';
 import { useLive } from '../lib/live.ts';
+import { useMe } from '../lib/me.ts';
 import { type Member, memberName, useMembers } from '../lib/members.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Activity, Note } from '../lib/types.ts';
@@ -123,7 +124,7 @@ const useFeedEntries = (contentId: string, teamId: string | undefined) => {
 
 /**
  * The history of a task, project or triage: field changes and notes in time
- * order, with a box for a new note at the end.
+ * order, with a box for a new note at the end for members who may write one.
  */
 export const Feed = ({
   contentType,
@@ -139,6 +140,7 @@ export const Feed = ({
 }) => {
   const { t } = useTranslation('operation');
   const { notes, activities, members, lookups, entries } = useFeedEntries(contentId, teamId);
+  const me = useMe();
 
   const error = notes.error ?? activities.error;
 
@@ -173,7 +175,7 @@ export const Feed = ({
           ),
         )}
       </ol>
-      <NoteComposer contentType={contentType} contentId={contentId} />
+      {me.can('note.create') && <NoteComposer contentType={contentType} contentId={contentId} />}
     </section>
   );
 };
