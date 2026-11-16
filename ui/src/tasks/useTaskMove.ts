@@ -5,7 +5,8 @@ import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Task } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 
-export const useTaskMove = (task: Task, onOpenChange: (open: boolean) => void) => {
+/** Moves a task to another team, keeping its project only where that team works on it. */
+export const useTaskMove = (task: Task) => {
   const { t } = useTranslation('operation');
   const teams = useQuery(orpc.teams.list.queryOptions({ input: {} }));
 
@@ -18,7 +19,6 @@ export const useTaskMove = (task: Task, onOpenChange: (open: boolean) => void) =
     orpc.tasks.update.mutationOptions(
       useMutationHandlers([orpc.tasks.key()], () => {
         toast({ title: t('task-moved', 'Task moved') });
-        onOpenChange(false);
       }),
     ),
   );
@@ -39,6 +39,5 @@ export const useTaskMove = (task: Task, onOpenChange: (open: boolean) => void) =
     teams,
     moveTo,
     pending: move.isPending || Boolean(task.projectId && project.isPending),
-    error: teams.error ?? project.error,
   };
 };

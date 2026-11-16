@@ -1,5 +1,5 @@
 import { IconSettings } from '@tabler/icons-react';
-import { AppLayout, AppLayoutFooterLink, IconsProvider, Spinner } from 'erxes-ui';
+import { AppLayout, AppLayoutFooterLink, IconsProvider, RecordPage, Spinner } from 'erxes-ui';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
@@ -9,13 +9,12 @@ import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { useMe } from './lib/me.ts';
 import { addOperationStyles } from './pluginStyles.ts';
-import { TaskPanelHost } from './tasks/TaskPanelHost.tsx';
+import { TASK_TYPE } from './tasks/record/taskRecord.ts';
 
 addOperationStyles();
 
 // Each page is its own chunk, fetched when it first opens.
 const TasksPage = lazyNamed(() => import('./tasks/TasksPage.tsx'), 'TasksPage');
-const TaskDetailPage = lazyNamed(() => import('./tasks/TaskDetailPage.tsx'), 'TaskDetailPage');
 const ProjectsPage = lazyNamed(() => import('./projects/ProjectsPage.tsx'), 'ProjectsPage');
 
 const ProjectDetailPage = lazyNamed(
@@ -31,6 +30,9 @@ const SettingsRoutes = lazyNamed(() => import('./settings/SettingsRoutes.tsx'), 
 const TeamTasks = () => <TasksPage teamId={useParams().teamId} />;
 
 const TeamProjects = () => <ProjectsPage teamId={useParams().teamId} />;
+
+/** A task on its own page, as core draws a customer's: where its panel's expand leads. */
+const TaskPage = () => <RecordPage contentType={TASK_TYPE} contentId={useParams().taskId ?? ''} />;
 
 // The old plugin's addresses, which notifications, mentions and bookmarks still use.
 const OldTeamHome = () => <Navigate to={paths.teamTasks(useParams().teamId ?? '')} replace />;
@@ -63,26 +65,24 @@ const MainRoutes = () => {
       }
     >
       {/* Inside the layout, so the sidebar stays while a page's chunk loads. */}
-      <TaskPanelHost>
-        <Suspense fallback={<Spinner />}>
-          <Routes>
-            <Route index element={<Navigate to={paths.myTasks} replace />} />
-            <Route path="tasks" element={<TasksPage mine />} />
-            <Route path="tasks/:taskId" element={<TaskDetailPage />} />
-            <Route path="projects" element={<ProjectsPage />} />
-            <Route path="projects/:projectId/:tab?" element={<ProjectDetailPage />} />
-            <Route path="team/:teamId" element={<OldTeamHome />} />
-            <Route path="team/:teamId/tasks" element={<TeamTasks />} />
-            <Route path="team/:teamId/tasks/:taskId" element={<TaskDetailPage />} />
-            <Route path="team/:teamId/triage/:triageId" element={<OldTriageLink />} />
-            <Route path="team/:teamId/triage" element={<TriagePage />} />
-            <Route path="team/:teamId/cycles" element={<CyclesPage />} />
-            <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />
-            <Route path="team/:teamId/projects" element={<TeamProjects />} />
-            <Route path="*" element={<Navigate to={paths.myTasks} replace />} />
-          </Routes>
-        </Suspense>
-      </TaskPanelHost>
+      <Suspense fallback={<Spinner />}>
+        <Routes>
+          <Route index element={<Navigate to={paths.myTasks} replace />} />
+          <Route path="tasks" element={<TasksPage mine />} />
+          <Route path="tasks/:taskId" element={<TaskPage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:projectId/:tab?" element={<ProjectDetailPage />} />
+          <Route path="team/:teamId" element={<OldTeamHome />} />
+          <Route path="team/:teamId/tasks" element={<TeamTasks />} />
+          <Route path="team/:teamId/tasks/:taskId" element={<TaskPage />} />
+          <Route path="team/:teamId/triage/:triageId" element={<OldTriageLink />} />
+          <Route path="team/:teamId/triage" element={<TriagePage />} />
+          <Route path="team/:teamId/cycles" element={<CyclesPage />} />
+          <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />
+          <Route path="team/:teamId/projects" element={<TeamProjects />} />
+          <Route path="*" element={<Navigate to={paths.myTasks} replace />} />
+        </Routes>
+      </Suspense>
     </AppLayout>
   );
 };

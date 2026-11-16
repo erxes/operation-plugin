@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, ilike, sql, type SQL } from 'drizzle-orm';
+import { and, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { statuses, tasks } from '#/db/schema.ts';
@@ -8,6 +8,7 @@ import {
   contains,
   decodeCursor,
   Id,
+  IdList,
   orderOf,
   Page,
   PageInput,
@@ -36,8 +37,9 @@ export const TaskFilter = z.object({
   cycleId: Id.optional(),
   /** "My tasks": the ones assigned to the signed-in member, or the ones they created. */
   mine: z.enum(['assigned', 'created']).optional(),
-  customerId: Id.optional(),
-  companyId: Id.optional(),
+  /** A customer's or company's Tasks tab: tasks for any of these customers or companies. */
+  customerIds: IdList.optional(),
+  companyIds: IdList.optional(),
   /** The bar's rules: erxes-ui's `useListFilterParams().filter`. */
   filter: TaskRules.optional(),
   search: z.string().trim().max(200).optional(),
@@ -54,8 +56,13 @@ export const taskConditions = (userId: string, filter: TaskFilter): SQL | undefi
     filter.cycleId ? eq(tasks.cycleId, filter.cycleId) : undefined,
     filter.mine === 'assigned' ? eq(tasks.assigneeId, userId) : undefined,
     filter.mine === 'created' ? eq(tasks.createdBy, userId) : undefined,
-    filter.customerId ? eq(tasks.customerId, filter.customerId) : undefined,
-    filter.companyId ? eq(tasks.companyId, filter.companyId) : undefined,
+    filter.customerIds || filter.companyIds
+      ? or(
+          filter.customerIds?.length ? inArray(tasks.customerId, filter.customerIds) : undefined,
+          filter.companyIds?.length ? inArray(tasks.companyId, filter.companyIds) : undefined,
+          sql`false`,
+        )
+      : undefined,
     filter.filter ? filterSql(filter.filter, { userId, teamId: filter.teamId }) : undefined,
   );
 

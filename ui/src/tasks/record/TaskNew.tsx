@@ -1,0 +1,204 @@
+import { IconLetterCase, IconTemplate, IconUsersGroup } from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Input, PanelFormLayout, PanelFormRow, type TRecordDraftProps } from 'erxes-ui';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
+import { Picker } from '../../components/Picker.tsx';
+import { useMutationHandlers } from '../../lib/mutations.ts';
+import { orpc } from '../../orpc.ts';
+import { fromTemplate } from '../taskDraft.ts';
+import { useDraftState } from '../useDraftState.ts';
+import { AboutRows, PlanRows, picker, StateRows } from './TaskDraftRows.tsx';
+
+/**
+ * What an opener may start a task with: a list's team, project or cycle (and a board column's
+ * status), or a customer's or company's Tasks tab.
+ */
+const Defaults = z
+  .object({
+    teamId: z.string(),
+    projectId: z.string(),
+    projectTeamIds: z.array(z.string()),
+    cycleId: z.string(),
+    statusId: z.string(),
+    customerId: z.string().nullable(),
+    companyId: z.string().nullable(),
+  })
+  .partial();
+
+type DraftState = ReturnType<typeof useDraftState>;
+
+/** The team's words for what stops Save: no team to put it in, or its options didn't load. */
+const useTeamError = (state: DraftState) => {
+  const { t } = useTranslation('operation');
+
+  if (state.choicesError) return t('task-options-failed', 'Task options did not load.');
+
+  if (!state.choicesPending && !state.current) {
+    return t('join-team-first', 'Join a team in Operation settings to create tasks.');
+  }
+
+  return undefined;
+};
+
+/** The team, then a template of it: where the task goes, and what it may start from. */
+const TeamRows = ({
+  state,
+  fixedTeam,
+  projectId,
+}: {
+  state: DraftState;
+  fixedTeam: boolean;
+  projectId?: string;
+}) => {
+  const { t } = useTranslation('operation');
+  const { draft, set, current } = state;
+  const error = useTeamError(state);
+
+  const templates = useQuery({
+    ...orpc.templates.list.queryOptions({ input: { teamId: current } }),
+    enabled: Boolean(current),
+  });
+
+  return (
+    <>
+      <PanelFormRow label={t('team', 'Team')} icon={IconUsersGroup} required error={error}>
+        <Picker
+          {...picker}
+          disabled={fixedTeam}
+          loading={state.choicesPending}
+          label={t('team', 'Team')}
+          placeholder={t('team', 'Team')}
+          options={state.choices.map((team) => ({ value: team.id, label: team.name }))}
+          value={current}
+          onChange={(teamId) =>
+            teamId &&
+            set({
+              teamId,
+              statusId: null,
+              assigneeId: null,
+              projectId: projectId ?? null,
+              milestoneId: null,
+              cycleId: null,
+              estimatePoint: null,
+            })
+          }
+        />
+      </PanelFormRow>
+      {(templates.data ?? []).length > 0 && (
+        <PanelFormRow label={t('template', 'Template')} icon={IconTemplate}>
+          <Picker
+            {...picker}
+            label={t('template', 'Template')}
+            placeholder={t('use-template', 'Use a template')}
+            options={(templates.data ?? []).map((template) => ({
+              value: template.id,
+              label: template.name,
+            }))}
+            value={null}
+            onChange={(id) => {
+              const template = templates.data?.find((candidate) => candidate.id === id);
+
+              if (!template) return;
+
+              set(fromTemplate(template.defaults, draft));
+              state.setEditorKey((key) => key + 1);
+            }}
+          />
+        </PanelFormRow>
+      )}
+    </>
+  );
+};
+
+/**
+ * A new task in core's side panel, under its "New task" header: from a list's Add task (its team,
+ * project, cycle or column), or a customer's or company's Tasks tab (that contact).
+ */
+export const TaskNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
+  const { t } = useTranslation('operation');
+  const start = Defaults.safeParse(defaults).data ?? {};
+
+  const state = useDraftState({
+    ...start,
+    defaultStatusId: start.statusId,
+  });
+
+  const { draft, set, current } = state;
+  const [submitted, setSubmitted] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const nameError = submitted && !draft.name.trim() ? t('name-needed', 'A name is needed') : '';
+
+  const create = useMutation(
+    orpc.tasks.create.mutationOptions(useMutationHandlers([orpc.tasks.key(), orpc.projects.key()])),
+  );
+
+  return (
+    <form
+      noValidate
+      className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+
+        if (!draft.name.trim()) {
+          nameInput.current?.focus();
+
+          return;
+        }
+
+        if (!current) return;
+
+        create.mutate(
+          {
+            ...draft,
+            teamId: current,
+            name: draft.name.trim(),
+            statusId: draft.statusId ?? undefined,
+          },
+          { onSuccess: (task) => onCreated(task.id) },
+        );
+      }}
+    >
+      <PanelFormLayout
+        onCancel={onCancel}
+        saving={create.isPending}
+        saveLabel={t('create-task', 'Create task')}
+      >
+        <PanelFormRow
+          label={t('name', 'Name')}
+          icon={IconLetterCase}
+          required
+          htmlFor="operation-task-name"
+          error={nameError || undefined}
+        >
+          <Input
+            ref={nameInput}
+            id="operation-task-name"
+            aria-invalid={Boolean(nameError)}
+            maxLength={500}
+            placeholder={t('task-name-placeholder', 'Task name')}
+            value={draft.name}
+            variant="bordered"
+            text="sm"
+            onChange={(event) => set({ name: event.target.value })}
+          />
+        </PanelFormRow>
+        <TeamRows state={state} fixedTeam={Boolean(start.teamId)} projectId={start.projectId} />
+        {current && (
+          <>
+            <StateRows teamId={current} draft={draft} set={set} />
+            <PlanRows
+              team={state.selectedTeam}
+              fixedProject={Boolean(start.projectId)}
+              draft={draft}
+              set={set}
+            />
+          </>
+        )}
+        <AboutRows draft={draft} set={set} editorKey={state.editorKey} />
+      </PanelFormLayout>
+    </form>
+  );
+};

@@ -11,7 +11,7 @@ import { taskRef } from '../lib/format.ts';
 import type { Status, Tag, Task, Team } from '../lib/types.ts';
 import { overdue } from './TaskCells.tsx';
 import { type RowChanges, useTaskUpdate } from './useTaskChanges.ts';
-import { plainClick, useOpenTask } from './useTaskPanel.ts';
+import { plainClick, useOpenTask } from './useOpenTask.ts';
 
 /** The first two tags, and how many more. */
 const RowTags = ({ tags }: { tags: Tag[] }) => (

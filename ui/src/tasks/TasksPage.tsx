@@ -12,10 +12,11 @@ import {
   type TListDisplay,
   useListDisplay,
   useListFilterParams,
+  useOpenRecord,
   useScopedHotkeys,
   ViewBar,
 } from 'erxes-ui';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '../components/States.tsx';
 import { PageTitle } from '../components/PageTitle.tsx';
@@ -24,7 +25,7 @@ import { useMe } from '../lib/me.ts';
 import { memberQueries } from '@erxes/core-contract/client';
 import type { Status, TaskFilter } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
-import { TaskCreateDialog } from './TaskCreateDialog.tsx';
+import { TASK_TYPE } from './record/taskRecord.ts';
 import { NoTasks, TasksBoard } from './TasksBoard.tsx';
 import { TasksList } from './TasksList.tsx';
 import { TasksTable } from './TasksTable.tsx';
@@ -169,14 +170,18 @@ export const TaskBoard = (props: BoardProps) => {
   const [search] = useTaskSearch();
   const { scope, filter, filtered } = useBoardFilter(props);
   const fields = useTaskFields(scope);
-  const [creating, setCreating] = useState<{ status?: Status } | null>(null);
+  const { openNew } = useOpenRecord();
   const query = useTasks(filter);
   const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const create = me.can('task.create') ? (status?: Status) => setCreating({ status }) : undefined;
+
+  const create = me.can('task.create')
+    ? (status?: Status) =>
+        openNew(TASK_TYPE, { teamId, projectId, projectTeamIds, cycleId, statusId: status?.id })
+    : undefined;
 
   useTasksScope();
   useScopedHotkeys('c', () => create?.(), TASKS_SCOPE, [create], {
-    enabled: creating === null && Boolean(create),
+    enabled: Boolean(create),
   });
 
   const empty = (
@@ -224,15 +229,6 @@ export const TaskBoard = (props: BoardProps) => {
           />
         )}
       </div>
-      <TaskCreateDialog
-        open={creating !== null}
-        onOpenChange={(open) => setCreating(open ? (creating ?? {}) : null)}
-        teamId={teamId}
-        projectId={projectId}
-        projectTeamIds={projectTeamIds}
-        cycleId={cycleId}
-        defaultStatusId={creating?.status?.id}
-      />
     </>
   );
 };

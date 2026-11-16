@@ -87,8 +87,9 @@ export const list = reads(PERMISSIONS.projectView)
       leadId: Id.optional(),
       /** Led by this member or with them in it. */
       memberId: Id.optional(),
-      customerId: Id.optional(),
-      companyId: Id.optional(),
+      /** A customer's or company's Projects tab: projects for any of them. */
+      customerIds: IdList.optional(),
+      companyIds: IdList.optional(),
       startsFrom: DateInput.optional(),
       targetFrom: DateInput.optional(),
       mine: z.boolean().optional(),
@@ -142,8 +143,17 @@ export const list = reads(PERMISSIONS.projectView)
                 arrayContains(projects.memberIds, [input.memberId]),
               )
             : undefined,
-          input.customerId ? eq(projects.customerId, input.customerId) : undefined,
-          input.companyId ? eq(projects.companyId, input.companyId) : undefined,
+          input.customerIds || input.companyIds
+            ? or(
+                input.customerIds?.length
+                  ? inArray(projects.customerId, input.customerIds)
+                  : undefined,
+                input.companyIds?.length
+                  ? inArray(projects.companyId, input.companyIds)
+                  : undefined,
+                sql`false`,
+              )
+            : undefined,
           input.startsFrom ? gte(projects.startDate, input.startsFrom) : undefined,
           input.targetFrom ? gte(projects.targetDate, input.targetFrom) : undefined,
           input.mine && !input.teamIds?.length

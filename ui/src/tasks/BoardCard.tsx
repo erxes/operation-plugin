@@ -10,7 +10,7 @@ import { taskRef } from '../lib/format.ts';
 import type { Member } from '../lib/members.ts';
 import type { Tag, Task, Team } from '../lib/types.ts';
 import { overdue } from './TaskCells.tsx';
-import { plainClick, useOpenTask } from './useTaskPanel.ts';
+import { plainClick, useOpenTask } from './useOpenTask.ts';
 
 export type CardProps = {
   task: Task;

@@ -98,4 +98,40 @@ describe('contact events', () => {
       customerId: 'shared-id',
     });
   });
+
+  it('lists a customer’s or company’s tasks and projects, for their tabs', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Sales' }, as(lead));
+
+    const task = (customerId: string | null, companyId: string | null, name: string) =>
+      call(router.tasks.create, { teamId: team.id, name, customerId, companyId }, as(lead));
+
+    await task('ann', null, 'For Ann');
+    await task(null, 'acme', 'For Acme');
+    await task('bob', null, 'For Bob');
+    await call(
+      router.projects.create,
+      { name: 'Acme rollout', teamIds: [team.id], companyId: 'acme' },
+      as(lead),
+    );
+
+    const tasks = await call(
+      router.tasks.list,
+      { customerIds: ['ann'], companyIds: ['acme'] },
+      as(lead),
+    );
+
+    expect(tasks.items.map((each) => each.name).toSorted()).toEqual(['For Acme', 'For Ann']);
+    expect(
+      (await call(router.tasks.list, { customerIds: [], companyIds: [] }, as(lead))).items,
+    ).toEqual([]);
+
+    const projects = await call(
+      router.projects.list,
+      { customerIds: ['ann'], companyIds: ['acme'] },
+      as(lead),
+    );
+
+    expect(projects.items.map((each) => each.name)).toEqual(['Acme rollout']);
+  });
 });

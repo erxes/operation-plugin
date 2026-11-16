@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast, useConfirm } from 'erxes-ui';
+import { toast, useConfirm, useOpenRecord, usePanelExpanded } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { taskRef } from '../lib/format.ts';
@@ -8,7 +8,8 @@ import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Task, Team } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
-import type { TaskPanelControls } from './useTaskPanel.ts';
+import { PROJECT_TYPE } from '../projects/record/projectRecord.ts';
+import { TASK_TYPE } from './record/taskRecord.ts';
 
 const copyFields = (task: Task, name: string) => ({
   teamId: task.teamId,
@@ -51,7 +52,7 @@ const useOpenCycleId = (task: Task) => {
 };
 
 /** Copies text, with a toast either way. */
-export const useClipboard = () => {
+const useClipboard = () => {
   const { t } = useTranslation('operation');
 
   return async (value: string) => {
@@ -71,11 +72,16 @@ export const useClipboard = () => {
   };
 };
 
-/** In the panel, a deleted task closes it and a copy opens there; on the page, both navigate. */
-export const useTaskActions = (task: Task, team: Team, panel?: TaskPanelControls) => {
+/**
+ * A copy and a converted task's project open on top in core's panel. A deleted task's own
+ * page goes back to its team's tasks; core's panel has no way for a slot to close it.
+ */
+export const useTaskActions = (task: Task, team: Team) => {
   const { t } = useTranslation('operation');
   const navigate = useNavigate();
   const { confirm } = useConfirm();
+  const { open } = useOpenRecord();
+  const expanded = usePanelExpanded();
   const me = useMe();
 
   const remove = useMutation(
@@ -83,8 +89,7 @@ export const useTaskActions = (task: Task, team: Team, panel?: TaskPanelControls
       useMutationHandlers([orpc.tasks.key()], () => {
         done(t('task-deleted', 'Task deleted'));
 
-        if (panel) panel.close();
-        else void navigate(paths.teamTasks(task.teamId));
+        if (expanded) void navigate(paths.teamTasks(task.teamId));
       }),
     ),
   );
@@ -112,8 +117,7 @@ export const useTaskActions = (task: Task, team: Team, panel?: TaskPanelControls
     copy.mutate(
       { ...copyFields(task, name), cycleId: await openCycleId() },
       {
-        onSuccess: (created) =>
-          panel ? panel.show(created.id) : void navigate(paths.task(created.id)),
+        onSuccess: (created) => open({ contentType: TASK_TYPE, contentId: created.id }),
       },
     );
   };
@@ -128,12 +132,12 @@ export const useTaskActions = (task: Task, team: Team, panel?: TaskPanelControls
         leadId: task.assigneeId,
         convertedFromId: task.id,
       },
-      { onSuccess: (project) => void navigate(paths.project(project.id)) },
+      { onSuccess: (project) => open({ contentType: PROJECT_TYPE, contentId: project.id }) },
     );
 
   const deleteTask = () =>
     void confirm({
-      message: t('delete-task-confirm', 'Delete {{ref}}? Its notes and history go with it.', {
+      message: t('delete-task-confirm', 'Delete {{ref}}? This cannot be undone.', {
         ref: taskRef(team.name, task.number),
       }),
     }).then(
@@ -143,8 +147,6 @@ export const useTaskActions = (task: Task, team: Team, panel?: TaskPanelControls
 
   return {
     t,
-    navigate,
-    confirm,
     me,
     remove,
     convert,

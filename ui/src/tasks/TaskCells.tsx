@@ -19,7 +19,7 @@ import { ESTIMATE_TYPES, STATUS_TYPES, type Task } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { useTaskUpdate } from './useTaskChanges.ts';
 import { useTaskMove } from './useTaskMove.ts';
-import { useOpenTask } from './useTaskPanel.ts';
+import { useOpenTask } from './useOpenTask.ts';
 import { useTeamsById } from './useTasks.ts';
 
 type CellProps = { task: Task };
@@ -209,7 +209,7 @@ export const MilestoneCell = ({ task }: CellProps) => {
 export const TeamCell = ({ task }: CellProps) => {
   const { t } = useTranslation('operation');
   const { disabled } = useCell(task);
-  const { teams, moveTo, pending } = useTaskMove(task, () => undefined);
+  const { teams, moveTo, pending } = useTaskMove(task);
   const team = teams.data?.find((each) => each.id === task.teamId);
 
   return (

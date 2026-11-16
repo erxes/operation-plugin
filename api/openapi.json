@@ -1176,15 +1176,23 @@
                     ],
                     "type": "string"
                   },
-                  "customerId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                  "customerIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
                   },
-                  "companyId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                  "companyIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
                   },
                   "filter": {
                     "type": "string",
@@ -4130,15 +4138,23 @@
                     "minLength": 1,
                     "maxLength": 64
                   },
-                  "customerId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                  "customerIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
                   },
-                  "companyId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                  "companyIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
                   },
                   "startsFrom": {
                     "type": "string",

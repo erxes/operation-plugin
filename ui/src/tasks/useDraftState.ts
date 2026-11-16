@@ -10,6 +10,8 @@ export type DraftContext = {
   projectTeamIds?: string[];
   cycleId?: string;
   defaultStatusId?: string;
+  customerId?: string | null;
+  companyId?: string | null;
 };
 
 export const useDraftState = ({
@@ -18,6 +20,8 @@ export const useDraftState = ({
   projectTeamIds,
   cycleId,
   defaultStatusId,
+  customerId,
+  companyId,
 }: DraftContext) => {
   const me = useMe();
   const [assigneeChosen, setAssigneeChosen] = useState(false);
@@ -29,13 +33,14 @@ export const useDraftState = ({
 
   const firstTeam = teamId ?? choices[0]?.id ?? '';
 
-  const initial = () => ({
+  const [draft, setDraft] = useState<Draft>(() => ({
     ...blank(firstTeam, projectId),
     cycleId: cycleId ?? null,
     statusId: defaultStatusId ?? null,
-  });
+    customerId: customerId ?? null,
+    companyId: companyId ?? null,
+  }));
 
-  const [draft, setDraft] = useState<Draft>(initial);
   const [editorKey, setEditorKey] = useState(0);
   const current = draft.teamId || firstTeam;
 
@@ -49,18 +54,14 @@ export const useDraftState = ({
   const effectiveDraft = {
     ...draft,
     assigneeId:
-      !assigneeChosen && !teamId && !projectId && !cycleId ? (me.userId ?? null) : draft.assigneeId,
+      !assigneeChosen && !teamId && !projectId && !cycleId && !customerId && !companyId
+        ? (me.userId ?? null)
+        : draft.assigneeId,
   };
 
   const set = (changes: Partial<Draft>) => {
     if ('assigneeId' in changes) setAssigneeChosen(true);
     setDraft((before) => ({ ...before, ...changes }));
-  };
-
-  const close = () => {
-    setDraft(initial());
-    setAssigneeChosen(false);
-    setEditorKey((key) => key + 1);
   };
 
   return {
@@ -79,6 +80,5 @@ export const useDraftState = ({
     },
     editorKey,
     setEditorKey,
-    close,
   };
 };

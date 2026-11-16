@@ -30,7 +30,7 @@ import {
   TagsCell,
   TeamCell,
 } from './TaskCells.tsx';
-import { useOpenTask } from './useTaskPanel.ts';
+import { useOpenTask } from './useOpenTask.ts';
 
 /** The row's menu: open the task. */
 const MoreCell = ({ task }: { task: Task }) => {
