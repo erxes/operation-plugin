@@ -1,10 +1,11 @@
-import { IconChevronLeft, IconSettings, IconTag, IconUsersGroup } from '@tabler/icons-react';
+import { IconChevronLeft } from '@tabler/icons-react';
 import { AppLayout, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { paths } from '../layout/paths.ts';
 import { GeneralSettingsPage } from './GeneralSettingsPage.tsx';
 import { NewTeamPage } from './NewTeamPage.tsx';
+import { SETTINGS_PAGES } from './settingsPages.ts';
 import { TagsSettingsPage } from './TagsSettingsPage.tsx';
 import { TeamSettingsPage } from './TeamSettingsPage.tsx';
 import { TeamsSettingsPage } from './TeamsSettingsPage.tsx';
@@ -13,12 +14,6 @@ import { TemplatePage } from './TemplatePage.tsx';
 /** As core's own apps keep settings: their own sidebar, with the way back on top. */
 const SettingsSidebar = () => {
   const { t } = useTranslation('operation');
-
-  const items = [
-    { to: paths.settingsTeams, name: t('teams', 'Teams'), icon: IconUsersGroup },
-    { to: paths.settingsTags, name: t('tags', 'Tags'), icon: IconTag },
-    { to: paths.settingsGeneral, name: t('general', 'General'), icon: IconSettings },
-  ];
 
   return (
     <>
@@ -36,12 +31,12 @@ const SettingsSidebar = () => {
         <Sidebar.Group>
           <Sidebar.GroupContent>
             <Sidebar.Menu>
-              {items.map((item) => (
+              {SETTINGS_PAGES.map((page) => (
                 <NavigationMenuLinkItem
-                  key={item.to}
-                  to={item.to}
-                  name={item.name}
-                  icon={item.icon}
+                  key={page.path}
+                  to={page.path}
+                  name={t(page.key, page.label)}
+                  icon={page.icon}
                 />
               ))}
             </Sidebar.Menu>

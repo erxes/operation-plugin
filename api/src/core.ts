@@ -45,6 +45,11 @@ export const PERMISSIONS = {
   settingsManage: 'operation.settings.manage',
 } as const;
 
+/** Background jobs core runs at `/api/jobs/<name>` (`src/jobs.ts`). */
+export const JOBS = {
+  cyclesCheck: 'cycles.check',
+} as const;
+
 /**
  * The records with a timeline in erxes: core's Activity tab on each. An event's `entityType`
  * names the timeline it belongs on, and `entityId` the record.
@@ -152,6 +157,11 @@ export const manifest = {
   // company merges and deletions (CONTACT_EVENTS).
   // activities:write: `pnpm migrate:notes` brings old notes onto core's timelines.
   scopes: ['customers:read', 'activities:write'],
+  jobs: [
+    // Hourly, as the old plugin ran it: a team's day ends at its organisation's midnight, so
+    // the next hour ends its past cycles and starts the due ones. Retries stop before the next run.
+    { name: JOBS.cyclesCheck, cron: '0 * * * *', retry: { attempts: 3, delay: 60, maxDelay: 600 } },
+  ],
   subscriptions: [...CONTACT_EVENTS],
   permissions: [
     { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },

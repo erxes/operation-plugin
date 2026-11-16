@@ -9,10 +9,9 @@ GraphQL types (44) are listed in `migration/inventory.json` for reference; proce
 
 ## Not ported
 
-167 items are done and 42 are open:
+169 items are done and 40 are open:
 
-- Gaps in core, to file as issues: GitHub's public webhook and setup routes, import and export, segments, default roles, a list of the organisations that installed a plugin.
-- The cycle job (end cycles after their last day, start the next on its first) waits on that list. `runCycleCheck(orgIds)` is written and tested; nothing schedules it. Until then a cycle whose first day is today starts when created, and "End cycle" ends one by hand.
+- Gaps in core, to file as issues: GitHub's public webhook and setup routes, import and export, segments, default roles.
 - GitHub integration (tables, procedures, settings page, `GITHUB_*` env). It waits on core's public routes.
 - Custom fields on tasks (`modules/fields`). The old ones lived in core, but core's fields cover customers, companies and products only.
 - Automation triggers "Milestone reached" and "Team work completed" are published with `isFirst`, `isLast` and `allReached`, which cover the old "some", "first", "last" and whole-project modes. "Every milestone or team in a chosen set" waits on core: a plugin can't read an automation's trigger settings.
@@ -61,8 +60,8 @@ Other changes from the old plugin:
 
 ### Workers and crons
 
-- [ ] `operation_api/src/worker/dailyCheckCycles.ts` (path) → **gap**: `runCycleCheck(orgIds)` is ready, but core can't list the organisations that installed the plugin
-- [ ] `operation_api/src/worker/index.ts` (createMQWorkerWithListeners, path, upsertJobScheduler) → **gap**: waits on the same list
+- [x] `operation_api/src/worker/dailyCheckCycles.ts` (path) → sdk manifest `jobs`: `cycles.check` runs hourly for each organisation (`api/src/core.ts`, `api/src/jobs.ts`)
+- [x] `operation_api/src/worker/index.ts` (createMQWorkerWithListeners, path, upsertJobScheduler) → sdk core's job queue (`/api/jobs/<name>`, `verifyCoreJob`)
 
 ### Registrations
 

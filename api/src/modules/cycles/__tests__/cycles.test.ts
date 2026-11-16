@@ -5,7 +5,7 @@ import { withOrg } from '#/db/client.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
 import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
-import { runCycleCheck } from '../job.ts';
+import { checkOrgCycles } from '../job.ts';
 import { checkCycles } from '../service.ts';
 
 const DAY = 86_400_000;
@@ -293,7 +293,7 @@ describe('cycles', () => {
     expect(third).toMatchObject({ isActive: true });
   });
 
-  it('the job checks every organisation it is given, each under its own row-level security', async () => {
+  it('the job checks the organisation it runs for, under its own row-level security', async () => {
     const now = Date.now();
 
     const twoDays = (lead: ReturnType<typeof memberOf>, teamId: string) =>
@@ -313,10 +313,10 @@ describe('cycles', () => {
       twoDays(left.lead, left.team.id),
     ]);
 
-    await runCycleCheck(
-      ['org-without-the-plugin', one.lead.orgId, two.lead.orgId],
-      new Date(now + 4 * DAY),
-    );
+    // Core runs the job once per organisation; one without Operation's data has nothing to do.
+    for (const orgId of ['org-without-the-plugin', one.lead.orgId, two.lead.orgId]) {
+      await checkOrgCycles(orgId, new Date(now + 4 * DAY));
+    }
 
     const [first, second, untouched] = await Promise.all(
       [one, two, left].map(({ lead }, index) =>
@@ -340,7 +340,7 @@ describe('cycles', () => {
     );
 
     await call(router.teams.update, { id: team.id, cycleEnabled: false }, as(lead));
-    await runCycleCheck([lead.orgId], new Date(now + 4 * DAY));
+    await checkOrgCycles(lead.orgId, new Date(now + 4 * DAY));
 
     expect(await call(router.cycles.get, { id: cycle.id }, as(lead))).toMatchObject({
       isActive: true,

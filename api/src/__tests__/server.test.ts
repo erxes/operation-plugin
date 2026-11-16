@@ -35,6 +35,17 @@ describe('server', () => {
     ).toBe(401);
   });
 
+  it("refuses a job without core's token", async () => {
+    const job = { jobId: 'j1', orgId: 'o1', name: 'cycles.check', attempt: 1, payload: {} };
+
+    const response = await fetch(`${base}/api/jobs/cycles.check`, {
+      method: 'POST',
+      body: JSON.stringify(job),
+    });
+
+    expect(response.status).toBe(401);
+  });
+
   it('runs automation actions only for core', async () => {
     const response = await fetch(`${base}/api/automations/actions/operation.task.create`, {
       method: 'POST',
