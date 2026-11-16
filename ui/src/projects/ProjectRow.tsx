@@ -1,6 +1,5 @@
-import { IconArrowDown, IconArrowUp } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, cn, toast, useOpenRecord } from 'erxes-ui';
+import { cn, toast, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { DateField } from '../components/DateField.tsx';
@@ -16,9 +15,8 @@ import type { Progress, ProjectChanges, ProjectSummary } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { plainClick } from '../tasks/useOpenTask.ts';
 import { PROJECT_TYPE } from './record/projectRecord.ts';
-import type { ProjectView, Sort } from './useProjectList.ts';
 
-/** Column widths, shared by the header and the rows. */
+/** Column widths, the same in every row. */
 const COLUMNS = {
   teams: 'w-40 min-w-0 shrink-0',
   lead: 'w-40 min-w-0 shrink-0',
@@ -26,7 +24,8 @@ const COLUMNS = {
   progress: 'flex w-32 shrink-0 items-center gap-2',
 };
 
-const useProjectUpdate = () => {
+/** A change to one project from a list's row or cell. */
+export const useProjectUpdate = () => {
   const { t } = useTranslation('operation');
 
   return useMutation(
@@ -38,8 +37,15 @@ const useProjectUpdate = () => {
   );
 };
 
-const ProgressCell = ({ progress }: { progress: Progress | undefined }) => (
-  <span className={COLUMNS.progress}>
+/** How much of the project's scope is done, as a bar and a share. */
+export const ProgressCell = ({
+  progress,
+  className = COLUMNS.progress,
+}: {
+  progress: Progress | undefined;
+  className?: string;
+}) => (
+  <span className={className}>
     <ProgressBar
       progress={progress ?? { totalScope: 0, totalStartedScope: 0, totalCompletedScope: 0 }}
     />
@@ -135,6 +141,7 @@ export const ProjectRow = ({
         <span className={COLUMNS.targetDate}>
           <DateField
             label={t('target-date', 'Target date')}
+            disabled={!canEdit}
             value={project.targetDate ? new Date(project.targetDate) : null}
             onChange={(targetDate) => change({ targetDate })}
             placeholder={t('target-date', 'Target date')}
@@ -143,71 +150,5 @@ export const ProjectRow = ({
       )}
       {wide && <ProgressCell progress={progress} />}
     </li>
-  );
-};
-
-/** A column's sort button: a first click sorts by it, the next one flips it. */
-const SortButton = ({
-  sort,
-  label,
-  view,
-  className,
-}: {
-  sort: Sort;
-  label: string;
-  view: ProjectView;
-  className: string;
-}) => {
-  const { t } = useTranslation('operation');
-  const active = view.sort === sort;
-  const Arrow = view.descending ? IconArrowUp : IconArrowDown;
-
-  return (
-    <span className={className}>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-pressed={active}
-        aria-label={t('sort-by', 'Sort by {{column}}', { column: label })}
-        onClick={() => view.set({ sort, desc: active && !view.descending ? '1' : null })}
-      >
-        {label}
-        {active && <Arrow className="size-3.5" aria-hidden />}
-      </Button>
-    </span>
-  );
-};
-
-/** The column titles over a wide list; each one sorts. */
-export const ProjectListHeader = ({
-  view,
-  showTeams,
-}: {
-  view: ProjectView;
-  showTeams: boolean;
-}) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <div className="flex h-9 items-center gap-2 border-b bg-muted px-2 text-xs text-muted-foreground">
-      {/* Status and priority are icons here; the sort menu above sorts by them. */}
-      <span className="w-8 shrink-0" />
-      <SortButton sort="name" label={t('name', 'Name')} view={view} className="min-w-0 flex-1" />
-      {showTeams && <span className={cn(COLUMNS.teams, 'px-3')}>{t('teams', 'Teams')}</span>}
-      <span className="w-8 shrink-0" />
-      <SortButton sort="lead" label={t('lead', 'Lead')} view={view} className={COLUMNS.lead} />
-      <SortButton
-        sort="targetDate"
-        label={t('target-date', 'Target date')}
-        view={view}
-        className={COLUMNS.targetDate}
-      />
-      <SortButton
-        sort="progress"
-        label={t('progress', 'Progress')}
-        view={view}
-        className={COLUMNS.progress}
-      />
-    </div>
   );
 };
