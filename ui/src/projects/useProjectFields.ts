@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import type { TListFilterField } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { useContactFields } from '../contacts/contactFields.ts';
 import { usePriorityOptions, useStatusTypeOptions } from '../components/pickers.tsx';
 import { useTagChoices } from '../tasks/useTaskFields.tsx';
 import { useTeamsById } from '../tasks/useTasks.ts';
@@ -50,6 +51,7 @@ export const useProjectFields = (teamId: string | undefined): TListFilterField[]
     },
     { path: 'subject.leadId', label: t('lead', 'Lead'), type: 'member', icon: IconUser },
     { path: 'subject.memberIds', label: t('members', 'Members'), type: 'member', icon: IconUsers },
+    ...useContactFields(),
     !teamId && {
       path: 'subject.teamIds',
       label: t('teams', 'Teams'),

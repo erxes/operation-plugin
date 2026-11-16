@@ -208,13 +208,13 @@ describe('tasks', () => {
 
     const urgent = await call(
       router.tasks.create,
-      { teamId: team.id, name: 'Urgent', priority: 1, assigneeId: 'dev' },
+      { teamId: team.id, name: 'Urgent', priority: 1, assigneeId: 'dev', customerId: 'cust-1' },
       as(lead),
     );
 
     const low = await call(
       router.tasks.create,
-      { teamId: team.id, name: 'Low', priority: 4, targetDate: new Date() },
+      { teamId: team.id, name: 'Low', priority: 4, targetDate: new Date(), companyId: 'acme' },
       as(lead),
     );
 
@@ -254,8 +254,16 @@ describe('tasks', () => {
     expect(await ids(rules({ path: 'subject.priority', op: 'not_in', value: ['1'] }))).toEqual([
       low.id,
     ]);
+    // A customer or company rule picks contacts by id.
+    expect(await ids(rules({ path: 'subject.customerId', op: 'in', value: ['cust-1'] }))).toEqual([
+      urgent.id,
+    ]);
+    expect(await ids(rules({ path: 'subject.companyId', op: 'not_in', value: ['acme'] }))).toEqual([
+      urgent.id,
+    ]);
+    expect(await ids(rules({ path: 'subject.customerId', op: 'not_exists' }))).toEqual([low.id]);
     await expect(ids(rules({ path: 'subject.orgId', op: 'eq', value: 'x' }))).rejects.toMatchObject(
-      { code: 'BAD_REQUEST' },
+      { code: 'INVALID_FILTER' },
     );
   });
 

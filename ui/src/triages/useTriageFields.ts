@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import type { TListFilterField } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { useContactFields } from '../contacts/contactFields.ts';
 import { usePriorityOptions } from '../components/pickers.tsx';
 import { useTagChoices } from '../tasks/useTaskFields.tsx';
 
@@ -35,6 +36,7 @@ export const useTriageFields = (): TListFilterField[] => {
       type: 'member',
       icon: IconUserPlus,
     },
+    ...useContactFields(),
     {
       path: 'subject.tagIds',
       label: t('tags', 'Tags'),

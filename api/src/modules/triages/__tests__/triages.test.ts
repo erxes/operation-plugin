@@ -131,7 +131,7 @@ describe('triage', () => {
 
     const urgent = await call(
       router.triages.create,
-      { teamId: team.id, name: 'Site down', priority: 1, tagIds: ['web'] },
+      { teamId: team.id, name: 'Site down', priority: 1, tagIds: ['web'], customerId: 'cust-1' },
       as(asker),
     );
 
@@ -148,6 +148,9 @@ describe('triage', () => {
 
     expect(await names({ path: 'subject.priority', op: 'in', value: ['1'] })).toEqual([urgent.id]);
     expect(await names({ path: 'subject.tagIds', op: 'in', value: ['web'] })).toEqual([urgent.id]);
+    expect(await names({ path: 'subject.customerId', op: 'in', value: ['cust-1'] })).toEqual([
+      urgent.id,
+    ]);
     // "me" is the member asking.
     expect(await names({ path: 'subject.createdBy', op: 'in', value: ['me'] }, asker)).toEqual([
       urgent.id,
@@ -161,7 +164,7 @@ describe('triage', () => {
       ),
     ).toMatchObject({ totalCount: 2, totalCapped: false });
     await expect(names({ path: 'subject.statusId', op: 'exists' })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      code: 'INVALID_FILTER',
     });
   });
 

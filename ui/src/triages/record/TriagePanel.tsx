@@ -1,5 +1,5 @@
 import { IconCircleCheck, IconCopy, IconLink, IconX } from '@tabler/icons-react';
-import { Command, Skeleton, TextField, type TRecordSlotProps } from 'erxes-ui';
+import { Command, Skeleton, TextField, type TRecordSlotProps, useRecordPanel } from 'erxes-ui';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { RecordMenu } from '../../components/RecordMenu.tsx';
@@ -38,9 +38,15 @@ export const TriageActions = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
   const clipboard = useClipboard();
   const setReview = useSetAtom(reviewAtom);
+  const panel = useRecordPanel();
   const { triage, team } = useTriage(contentId);
 
   if (!triage || !team) return null;
+
+  const review = (mode: 'accept' | 'decline') => () => {
+    setReview({ id: triage.id, mode });
+    panel?.setTab('detail');
+  };
 
   return (
     <RecordMenu label={t('request-actions', 'Request actions')}>
@@ -55,13 +61,13 @@ export const TriageActions = ({ contentId }: TRecordSlotProps) => {
             {t('copy-id', 'Copy ID')}
           </Command.Item>
           {me.can('triage.convert') && (
-            <Command.Item onSelect={run(() => setReview({ id: triage.id, mode: 'accept' }))}>
+            <Command.Item onSelect={run(review('accept'))}>
               <IconCircleCheck />
               {t('accept-triage', 'Accept as a task')}
             </Command.Item>
           )}
           {triage.status !== DECLINED && me.can('triage.update') && (
-            <Command.Item onSelect={run(() => setReview({ id: triage.id, mode: 'decline' }))}>
+            <Command.Item onSelect={run(review('decline'))}>
               <IconX />
               {t('decline-request', 'Decline request')}
             </Command.Item>

@@ -1,10 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast, useConfirm, useOpenRecord, usePanelExpanded } from 'erxes-ui';
+import { toast, useConfirm, useOpenRecord, useRecordPanel } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { useClipboard } from '../lib/clipboard.ts';
 import { taskRef } from '../lib/format.ts';
-import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Task, Team } from '../lib/types.ts';
@@ -53,23 +51,21 @@ const useOpenCycleId = (task: Task) => {
 };
 
 /**
- * A copy and a converted task's project open on top in core's panel. A deleted task's own
- * page goes back to its team's tasks; core's panel has no way for a slot to close it.
+ * A copy and a converted task's project open on top in core's panel. A deleted task leaves it:
+ * back to the record under it, or, on its own page, to its list.
  */
 export const useTaskActions = (task: Task, team: Team) => {
   const { t } = useTranslation('operation');
-  const navigate = useNavigate();
   const { confirm } = useConfirm();
   const { open } = useOpenRecord();
-  const expanded = usePanelExpanded();
+  const panel = useRecordPanel();
   const me = useMe();
 
   const remove = useMutation(
     orpc.tasks.remove.mutationOptions(
       useMutationHandlers([orpc.tasks.key()], () => {
         done(t('task-deleted', 'Task deleted'));
-
-        if (expanded) void navigate(paths.teamTasks(task.teamId));
+        panel?.dismiss();
       }),
     ),
   );

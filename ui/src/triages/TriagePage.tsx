@@ -12,7 +12,7 @@ import {
   useOpenRecord,
   ViewBar,
 } from 'erxes-ui';
-import { memberQueries } from '@erxes/core-contract/client';
+import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import { useSetAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -123,18 +123,15 @@ const TriageBody = ({
   action: ReactNode;
 }) => {
   const { t } = useTranslation('operation');
-  const { open } = useOpenRecord();
+  const { open, current: shown } = useOpenRecord();
   const setReview = useSetAtom(reviewAtom);
   const bar = useListFilterParams();
   const [showDeclined, setShowDeclined] = useState(false);
-  const [current, setCurrent] = useState<string | null>(null);
+  const current = shown?.contentType === TRIAGE_TYPE ? shown.contentId : null;
   const triages = useTriages({ teamId, includeDeclined: showDeclined, ...bar });
   const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
 
-  const openTriage = (id: string) => {
-    setCurrent(id);
-    open({ contentType: TRIAGE_TYPE, contentId: id });
-  };
+  const openTriage = (id: string) => open({ contentType: TRIAGE_TYPE, contentId: id });
 
   const review = (mode: 'accept' | 'decline') => (id: string) => {
     setReview({ id, mode });
@@ -157,6 +154,7 @@ const TriageBody = ({
           id={LIST}
           fields={useTriageFields()}
           members={memberQueries}
+          contacts={contactSearchQueries}
           totalCount={triages.data?.pages[0]?.totalCount}
           totalCapped={triages.data?.pages[0]?.totalCapped}
         >

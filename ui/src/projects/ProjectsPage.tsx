@@ -17,7 +17,7 @@ import {
   useOpenRecord,
   ViewBar,
 } from 'erxes-ui';
-import { memberQueries } from '@erxes/core-contract/client';
+import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../components/PageTitle.tsx';
@@ -209,10 +209,11 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
             id={LIST}
             fields={fields}
             members={memberQueries}
+            contacts={contactSearchQueries}
             totalCount={list.total?.count}
             totalCapped={list.total?.capped}
           >
-            <SortMenu />
+            {!table && <SortMenu />}
             <DisplayMenu list={LIST} displays={DISPLAYS} />
           </ListFilter>
         </ViewBar>

@@ -16,6 +16,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import type { TListFilterField } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { useContactFields } from '../contacts/contactFields.ts';
 import {
   usePriorityOptions,
   useProjectOptions,
@@ -91,6 +92,7 @@ export const useTaskFields = ({ teamId, projectId, cycleId, mine }: TaskScope) =
       type: 'member',
       icon: IconUserPlus,
     },
+    ...useContactFields(),
     !projectId &&
       Boolean(teamId) && {
         path: 'subject.projectId',

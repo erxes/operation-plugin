@@ -1,3 +1,4 @@
+import { FilterParam } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -21,7 +22,6 @@ import { BulkChanges, updateTasks } from './bulk.ts';
 import { getTask } from './queries.ts';
 import { Task } from './schemas.ts';
 import { createTask, NewTask, removeTasks, TaskChanges, updateTask } from './service.ts';
-import { FilterRules } from '#/modules/filterRules.ts';
 import { filterSql } from './taskFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
@@ -40,7 +40,7 @@ export const TaskFilter = z.object({
   customerIds: IdList.optional(),
   companyIds: IdList.optional(),
   /** The bar's rules (`ui/src/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
-  filter: FilterRules.optional(),
+  filter: FilterParam.optional(),
   search: z.string().trim().max(200).optional(),
 });
 

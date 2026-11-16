@@ -99,7 +99,7 @@ export const ProjectRow = ({
   const change = (changes: ProjectChanges) => update.mutate({ id: project.id, ...changes });
 
   return (
-    <li className="flex h-11 items-center gap-2 border-b px-2 text-sm hover:bg-accent/50">
+    <>
       <ProjectStatusPicker
         variant="ghost"
         iconOnly
@@ -149,6 +149,6 @@ export const ProjectRow = ({
         </span>
       )}
       {wide && <ProgressCell progress={progress} />}
-    </li>
+    </>
   );
 };

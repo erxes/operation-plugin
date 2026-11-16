@@ -7,7 +7,7 @@ import { MongoClient, ObjectId } from 'mongodb';
 import { Pool } from 'pg';
 import * as schema from '../api/src/db/schema.ts';
 import { IMPORT_MAP } from './import-map.ts';
-import { cycleStatistics, mergeTaskTags, noteContentType } from './import-transforms.ts';
+import { cycleStatistics, mergeTaskTags, noteContentType, noteText } from './import-transforms.ts';
 
 await test('every mapped column and conflict key exists; parents precede children', () => {
   const tables = new Map<string, PgTable>(
@@ -43,7 +43,7 @@ await test('every mapped column and conflict key exists; parents precede childre
     imported.add(entry.table);
   }
 
-  assert.equal(IMPORT_MAP.length, 11);
+  assert.equal(IMPORT_MAP.length, 10);
   assert.equal(
     IMPORT_MAP.find((entry) => entry.collection === 'operation_triage')?.table,
     'operation_triages',
@@ -223,4 +223,25 @@ await test('the importer supplies orgs, preserves ids/JSON/arrays, uses defaults
 
     process.argv = argv;
   }
+});
+
+await test("an old note's blocks become core's plain-text body", () => {
+  const blocks = [
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Ask ' },
+        { type: 'mention', props: { fullName: 'Bat', _id: 'u1' } },
+        { type: 'text', text: ' about ' },
+        { type: 'link', href: 'https://x.test', content: [{ type: 'text', text: 'the spec' }] },
+      ],
+      children: [{ type: 'bulletListItem', content: [{ type: 'text', text: 'nested' }] }],
+    },
+    { type: 'image', content: undefined },
+    { type: 'table', content: { type: 'tableContent', rows: [] } },
+  ];
+
+  assert.equal(noteText(JSON.stringify(blocks)), 'Ask @Bat about the spec\nnested');
+  assert.equal(noteText('  plain words '), 'plain words');
+  assert.equal(noteText('{"not":"blocks"}'), '{"not":"blocks"}');
 });

@@ -22,6 +22,7 @@ const setup = async () => {
       priority: 1,
       leadId: lead.userId,
       tagIds: ['release'],
+      customerId: 'cust-1',
       startDate: new Date(Date.now() - 2 * 86_400_000),
       targetDate: new Date('2020-01-10'),
     },
@@ -68,6 +69,10 @@ describe('project list filter', () => {
       launch.id,
     ]);
     expect(await ids([{ path: 'subject.tagIds', op: 'not_exists' }])).toEqual([docs.id]);
+    expect(await ids([{ path: 'subject.customerId', op: 'in', value: ['cust-1'] }])).toEqual([
+      launch.id,
+    ]);
+    expect(await ids([{ path: 'subject.companyId', op: 'exists' }])).toEqual([]);
     expect(
       await ids([{ path: 'subject.startDate', op: 'within_last', value: { amount: 7 } }]),
     ).toEqual([launch.id]);
@@ -127,10 +132,10 @@ describe('project list filter', () => {
     const { ids } = await setup();
 
     await expect(ids([{ path: 'subject.statusId', op: 'exists' }])).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      code: 'INVALID_FILTER',
     });
     await expect(ids([{ path: 'subject.name', op: 'gt', value: 'a' }])).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      code: 'INVALID_FILTER',
     });
   });
 });

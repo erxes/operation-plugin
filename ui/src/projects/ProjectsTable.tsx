@@ -24,7 +24,7 @@ import type { ProjectChanges, ProjectSummary } from '../lib/types.ts';
 import { useTeamsById } from '../tasks/useTasks.ts';
 import { PROJECT_TYPE } from './record/projectRecord.ts';
 import { ProgressCell, useProjectUpdate } from './ProjectRow.tsx';
-import type { ProjectListData } from './useProjectList.ts';
+import { type ProjectListData, SORTS, useProjectSort } from './useProjectList.ts';
 
 type CellProps = { project: ProjectSummary; list: ProjectListData };
 
@@ -180,7 +180,7 @@ const useColumns = (list: ProjectListData, showTeams: boolean) => {
   ];
 };
 
-/** The projects as a record table that loads more as it scrolls. */
+/** The projects as a record table that loads more as it scrolls; a header click sorts by it. */
 export const ProjectsTable = ({
   list,
   showTeams,
@@ -189,11 +189,15 @@ export const ProjectsTable = ({
   showTeams: boolean;
 }) => {
   const { query, projects } = list;
+  const { tableSort, setTableSort } = useProjectSort();
 
   return (
     <RecordTable.Provider
       columns={useColumns(list, showTeams)}
       data={projects}
+      sort={tableSort}
+      sortable={SORTS}
+      onSortChange={setTableSort}
       stickyColumns={['name']}
       className="m-3"
       tableId="operation_projects"
