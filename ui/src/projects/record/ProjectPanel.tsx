@@ -9,12 +9,10 @@ import {
   toast,
   type TRecordSlotProps,
   useConfirm,
-  usePanelExpanded,
+  useRecordPanel,
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { paths } from '../../layout/paths.ts';
 import { useMe } from '../../lib/me.ts';
 import { useMutationHandlers } from '../../lib/mutations.ts';
 import type { Project } from '../../lib/types.ts';
@@ -46,22 +44,17 @@ export const ProjectTitle = ({ contentId }: TRecordSlotProps) => {
   );
 };
 
-/**
- * Delete, after a confirm. A deleted project's own page goes back to the projects; core's panel
- * has no way for a slot to close it.
- */
+/** Delete, after a confirm; the project then leaves the panel, or its own page goes to the list. */
 const useProjectRemove = (project: Project) => {
   const { t } = useTranslation('operation');
-  const navigate = useNavigate();
-  const expanded = usePanelExpanded();
+  const panel = useRecordPanel();
   const { confirm } = useConfirm();
 
   const remove = useMutation(
     orpc.projects.remove.mutationOptions(
       useMutationHandlers([orpc.projects.key()], () => {
         toast({ title: t('project-deleted', 'Project deleted') });
-
-        if (expanded) void navigate(paths.projects);
+        panel?.dismiss();
       }),
     ),
   );

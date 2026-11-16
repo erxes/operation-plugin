@@ -7,12 +7,10 @@ import {
   toast,
   type TRecordSlotProps,
   useConfirm,
-  usePanelExpanded,
+  useRecordPanel,
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { RecordMenu } from '../../components/RecordMenu.tsx';
-import { paths } from '../../layout/paths.ts';
 import { linkTo, useClipboard } from '../../lib/clipboard.ts';
 import { useMe } from '../../lib/me.ts';
 import { useMutationHandlers } from '../../lib/mutations.ts';
@@ -49,11 +47,10 @@ export const CycleTitle = ({ contentId }: TRecordSlotProps) => {
   );
 };
 
-/** Start or delete an upcoming cycle, end the active one; a deleted one's page goes to the list. */
+/** Start or delete an upcoming cycle, end the active one; a deleted one leaves the panel. */
 const useCycleActions = (cycle: Cycle) => {
   const { t } = useTranslation('operation');
-  const navigate = useNavigate();
-  const expanded = usePanelExpanded();
+  const panel = useRecordPanel();
   const { confirm } = useConfirm();
   const name = useCycleName()(cycle);
   const keys = [orpc.cycles.key(), orpc.tasks.key()];
@@ -64,8 +61,7 @@ const useCycleActions = (cycle: Cycle) => {
     orpc.cycles.remove.mutationOptions(
       useMutationHandlers(keys, () => {
         toast({ title: t('cycle-deleted', 'Cycle deleted') });
-
-        if (expanded) void navigate(paths.teamCycles(cycle.teamId));
+        panel?.dismiss();
       }),
     ),
   );

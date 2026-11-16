@@ -7,7 +7,7 @@ import {
   PanelFormRow,
   Textarea,
   toast,
-  useOpenRecord,
+  useRecordPanel,
 } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
@@ -60,10 +60,10 @@ const ReviewForm = ({
   </form>
 );
 
-/** Accept: the request becomes a task of the team, with its history, and opens on top. */
+/** Accept: the request becomes a task of the team, with its history, in the request's place. */
 const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) => {
   const { t } = useTranslation('operation');
-  const { open } = useOpenRecord();
+  const panel = useRecordPanel();
   const fallback = useStartStatus(triage.teamId);
   const [picked, setPicked] = useState<string | null>(null);
   const statusId = picked ?? fallback;
@@ -88,7 +88,7 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
             onSuccess: (task) => {
               toast({ variant: 'success', title: t('request-accepted', 'Accepted as a task') });
               onDone();
-              open({ contentType: TASK_TYPE, contentId: task.id });
+              panel?.replace({ contentType: TASK_TYPE, contentId: task.id });
             },
           },
         )
