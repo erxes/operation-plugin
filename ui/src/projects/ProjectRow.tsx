@@ -134,6 +134,7 @@ export const ProjectRow = ({
       {wide && (
         <span className={COLUMNS.targetDate}>
           <DateField
+            label={t('target-date', 'Target date')}
             value={project.targetDate ? new Date(project.targetDate) : null}
             onChange={(targetDate) => change({ targetDate })}
             placeholder={t('target-date', 'Target date')}

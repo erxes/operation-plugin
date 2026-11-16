@@ -122,6 +122,7 @@ export const CycleNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =
           error={submitted && problem ? problem : undefined}
         >
           <DateField
+            label={t('start-date', 'Start date')}
             {...picker}
             value={startDate}
             onChange={setStartDate}
@@ -130,6 +131,7 @@ export const CycleNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =
         </PanelFormRow>
         <PanelFormRow label={t('ends', 'Ends')} icon={IconCalendarDue} required>
           <DateField
+            label={t('end-date', 'End date')}
             {...picker}
             value={endDate}
             onChange={setEndDate}

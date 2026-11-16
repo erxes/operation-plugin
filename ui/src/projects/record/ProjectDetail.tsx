@@ -74,6 +74,7 @@ const StateRows = ({ project, save, disabled }: RowsProps) => {
       </PanelField>
       <PanelField label={t('start-date', 'Start date')} icon={IconCalendar}>
         <DateField
+          label={t('start-date', 'Start date')}
           variant="cell"
           disabled={disabled}
           value={project.startDate ? new Date(project.startDate) : null}
@@ -83,6 +84,7 @@ const StateRows = ({ project, save, disabled }: RowsProps) => {
       </PanelField>
       <PanelField label={t('target-date', 'Target date')} icon={IconCalendarDue}>
         <DateField
+          label={t('target-date', 'Target date')}
           variant="cell"
           disabled={disabled}
           value={project.targetDate ? new Date(project.targetDate) : null}

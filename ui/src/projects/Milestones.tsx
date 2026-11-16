@@ -74,6 +74,7 @@ const MilestoneForm = ({
         onKeyDown={(event) => event.key === 'Escape' && onClose()}
       />
       <DateField
+        label={t('target-date', 'Target date')}
         variant="outline"
         value={targetDate}
         onChange={setTargetDate}

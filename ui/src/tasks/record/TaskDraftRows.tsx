@@ -68,6 +68,7 @@ export const StateRows = ({ teamId, draft, set }: { teamId: string; draft: Draft
       </PanelFormRow>
       <PanelFormRow label={t('start-date', 'Start date')} icon={IconCalendar}>
         <DateField
+          label={t('start-date', 'Start date')}
           {...picker}
           value={draft.startDate}
           onChange={(startDate) => set({ startDate })}
@@ -76,6 +77,7 @@ export const StateRows = ({ teamId, draft, set }: { teamId: string; draft: Draft
       </PanelFormRow>
       <PanelFormRow label={t('due-date', 'Due date')} icon={IconCalendarDue}>
         <DateField
+          label={t('due-date', 'Due date')}
           {...picker}
           value={draft.targetDate}
           onChange={(targetDate) => set({ targetDate })}

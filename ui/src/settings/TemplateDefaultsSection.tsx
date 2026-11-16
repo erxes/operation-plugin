@@ -152,6 +152,7 @@ const DateRows = () => {
         render={({ field }) => (
           <PropertyRow label={t('start-date', 'Start date')}>
             <DateField
+              label={t('start-date', 'Start date')}
               value={field.value}
               onChange={field.onChange}
               placeholder={t('none', 'None')}
@@ -165,6 +166,7 @@ const DateRows = () => {
         render={({ field }) => (
           <PropertyRow label={t('target-date', 'Target date')}>
             <DateField
+              label={t('target-date', 'Target date')}
               value={field.value}
               onChange={field.onChange}
               placeholder={t('none', 'None')}

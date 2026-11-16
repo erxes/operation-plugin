@@ -63,15 +63,18 @@ const CycleRows = ({ cycle, disabled }: { cycle: Cycle; disabled: boolean }) => 
         </span>
       </PanelField>
       <PanelField label={t('timing', 'Timing')} icon={IconClock} cell={false}>
-        <span className="flex min-h-7 items-center px-2 text-muted-foreground">
+        <span className="flex min-h-7 items-center px-2 text-sm text-muted-foreground">
           <CycleTiming cycle={cycle} />
         </span>
       </PanelField>
       <PanelField label={t('team', 'Team')} icon={IconUsersGroup} cell={false}>
-        <span className="flex min-h-7 items-center truncate px-2">{team.data?.name ?? '…'}</span>
+        <span className="flex min-h-7 items-center truncate px-2 text-sm">
+          {team.data?.name ?? '…'}
+        </span>
       </PanelField>
       <PanelField label={t('starts', 'Starts')} icon={IconCalendar}>
         <DateField
+          label={t('start-date', 'Start date')}
           variant="cell"
           disabled={disabled}
           value={savedStart}
@@ -81,6 +84,7 @@ const CycleRows = ({ cycle, disabled }: { cycle: Cycle; disabled: boolean }) => 
       </PanelField>
       <PanelField label={t('ends', 'Ends')} icon={IconCalendarDue}>
         <DateField
+          label={t('end-date', 'End date')}
           variant="cell"
           disabled={disabled}
           value={savedEnd}

@@ -263,6 +263,7 @@ export const DateCell = ({ task, field }: CellProps & { field: 'startDate' | 'ta
 
   return (
     <DateField
+      label={field === 'startDate' ? t('start-date', 'Start date') : t('due-date', 'Due date')}
       variant="cell"
       disabled={disabled}
       value={value ? new Date(value) : null}

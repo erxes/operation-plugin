@@ -11,6 +11,7 @@ export const DateField = ({
   value,
   onChange,
   placeholder,
+  label,
   variant = 'ghost',
   late = false,
   disabled = false,
@@ -18,6 +19,8 @@ export const DateField = ({
   value: Date | null;
   onChange: (date: Date | null) => void;
   placeholder: string;
+  /** What the date is, for screen readers: the button shows only the date. */
+  label: string;
   /** `cell` in a record table. */
   variant?: 'ghost' | 'outline' | 'cell';
   /** Shown in red, as a due date that passed. */
@@ -43,11 +46,12 @@ export const DateField = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {variant === 'cell' ? (
-        <RecordTableInlineCell.Trigger disabled={disabled} empty={!value}>
+        <RecordTableInlineCell.Trigger aria-label={label} disabled={disabled} empty={!value}>
           {shown}
         </RecordTableInlineCell.Trigger>
       ) : (
         <Popover.Trigger
+          aria-label={label}
           disabled={disabled}
           render={<Button variant={variant} size="sm" className="h-8 w-full justify-start" />}
         >

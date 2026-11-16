@@ -97,6 +97,7 @@ export const StateRows = ({ draft, set }: RowsProps) => {
       </PanelFormRow>
       <PanelFormRow label={t('start-date', 'Start date')} icon={IconCalendar}>
         <DateField
+          label={t('start-date', 'Start date')}
           {...picker}
           value={draft.startDate}
           onChange={(startDate) => set({ startDate })}
@@ -105,6 +106,7 @@ export const StateRows = ({ draft, set }: RowsProps) => {
       </PanelFormRow>
       <PanelFormRow label={t('target-date', 'Target date')} icon={IconCalendarDue}>
         <DateField
+          label={t('target-date', 'Target date')}
           {...picker}
           value={draft.targetDate}
           onChange={(targetDate) => set({ targetDate })}

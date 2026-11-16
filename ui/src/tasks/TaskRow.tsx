@@ -85,6 +85,7 @@ const ProjectAndDue = ({
       )}
       <Reveal empty={!task.targetDate} width="w-32">
         <DateField
+          label={t('due-date', 'Due date')}
           value={task.targetDate ? new Date(task.targetDate) : null}
           late={overdue(task)}
           placeholder={t('due-date', 'Due date')}
