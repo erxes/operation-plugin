@@ -2,8 +2,9 @@
 // table() adds operation_; schema.ts declares org_id, which the importer supplies.
 // Tags and timezone came from core's tags/configs, not operation collections: migrate
 // those separately (including label/tag definitions). There is no action_runs source.
-// GitHub collections are not ported. checklist.ts must not overwrite this map.
-import { cycleStatistics, mergeTaskTags, noteContentType } from './import-transforms.ts';
+// GitHub collections are not ported. Notes go onto core's timelines (scripts/import-notes.ts).
+// checklist.ts must not overwrite this map.
+import { cycleStatistics, mergeTaskTags } from './import-transforms.ts';
 import type { Db } from 'mongodb';
 
 export type ImportEntry = {
@@ -168,22 +169,6 @@ export const IMPORT_MAP: ImportEntry[] = [
       tagIds: 'tag_ids',
       createdAt: 'created_at',
       updatedAt: 'updated_at',
-    },
-  },
-  {
-    // statusId has no column. contentType is inferred from the referenced Mongo parent; orphans fail.
-    collection: 'operation_notes',
-    table: 'operation_notes',
-    transform: noteContentType,
-    columns: {
-      _id: 'id',
-      content: 'content',
-      contentId: 'content_id',
-      createdBy: 'created_by',
-      mentions: 'mentions',
-      createdAt: 'created_at',
-      updatedAt: 'updated_at',
-      contentType: 'content_type',
     },
   },
   {

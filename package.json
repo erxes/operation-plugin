@@ -19,6 +19,7 @@
     "migrate:inventory": "node migration/inventory.ts",
     "migrate:checklist": "node migration/checklist.ts && vp fmt MIGRATION.md migration",
     "migrate:import": "node --env-file-if-exists=.env scripts/import-mongo.ts",
+    "migrate:notes": "node --env-file-if-exists=.env scripts/import-notes.ts",
     "test:migration": "node --test migration/"
   },
   "devDependencies": {

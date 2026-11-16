@@ -150,7 +150,8 @@ export const manifest = {
   // Events, notifications, live signals and audit go through core's SQL
   // functions, which need no scope. customers:read: core sends customer and
   // company merges and deletions (CONTACT_EVENTS).
-  scopes: ['customers:read'],
+  // activities:write: `pnpm migrate:notes` brings old notes onto core's timelines.
+  scopes: ['customers:read', 'activities:write'],
   subscriptions: [...CONTACT_EVENTS],
   permissions: [
     { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },

@@ -57,7 +57,7 @@ export const noteContentType = async (document: Record<string, unknown>, source:
   if (contentId instanceof ObjectId) ids.push(contentId.toHexString());
   else if (/^[a-f\d]{24}$/i.test(contentId)) ids.push(new ObjectId(contentId));
 
-  const matches: string[] = [];
+  const matches: ('task' | 'project' | 'triage')[] = [];
 
   for (const [collection, type] of [
     ['operation_tasks', 'task'],
@@ -71,11 +71,66 @@ export const noteContentType = async (document: Record<string, unknown>, source:
     if (parent) matches.push(type);
   }
 
-  if (matches.length !== 1) {
+  const [contentType] = matches;
+
+  if (matches.length !== 1 || !contentType) {
     throw new Error(
       `Note ${String(noteId)}: expected one parent for ${String(contentId)}, found ${matches.length}`,
     );
   }
 
-  return { ...document, contentType: matches[0] };
+  return { ...document, contentType };
+};
+
+type Inline = { type: string; text?: string; content?: Inline[]; props?: { fullName?: string } };
+
+type Block = { content?: Inline[] | { type: string }; children?: Block[] };
+
+const InlineSchema: z.ZodType<Inline> = z.lazy(() =>
+  z.object({
+    type: z.string(),
+    text: z.string().optional(),
+    content: z.array(InlineSchema).optional(),
+    props: z.object({ fullName: z.string().optional() }).optional(),
+  }),
+);
+
+const BlockSchema: z.ZodType<Block> = z.lazy(() =>
+  z.object({
+    content: z.union([z.array(InlineSchema), z.object({ type: z.string() })]).optional(),
+    children: z.array(BlockSchema).optional(),
+  }),
+);
+
+const Blocks = z.array(BlockSchema);
+
+/** An inline run as text: its text, a link's words, a mention as `@name`. */
+const inlineText = (inline: Inline): string => {
+  if (inline.type === 'mention') return `@${inline.props?.fullName ?? ''}`;
+
+  return inline.text ?? (inline.content ?? []).map(inlineText).join('');
+};
+
+/** A block and the blocks nested under it, a line each. */
+const blockLines = (block: Block): string[] => [
+  Array.isArray(block.content) ? block.content.map(inlineText).join('') : '',
+  ...(block.children ?? []).flatMap(blockLines),
+];
+
+/**
+ * An old note's content as core's plain-text note body. The old editor saved its blocks as JSON
+ * (BlockNote); anything else is kept as written.
+ */
+export const noteText = (content: string) => {
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return content.trim();
+  }
+
+  const blocks = Blocks.safeParse(parsed).data;
+
+  return blocks ? blocks.flatMap(blockLines).join('\n').trim() : content.trim();
 };
