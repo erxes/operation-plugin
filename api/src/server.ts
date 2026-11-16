@@ -1,4 +1,10 @@
-import { bearerOf, verifyCoreCall, verifyCoreEvent, verifyPluginSession } from '@erxes/plugin-sdk';
+import {
+  bearerOf,
+  verifyCoreCall,
+  verifyCoreEvent,
+  verifyCoreJob,
+  verifyPluginSession,
+} from '@erxes/plugin-sdk';
 import { onError, ORPCError } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/node';
 import cors from 'cors';
@@ -6,6 +12,7 @@ import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { z, ZodError } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
+import { runJob } from '#/jobs.ts';
 import { logger } from '#/logger.ts';
 import { isAction, runAction } from '#/modules/automations/actions.ts';
 import { applyContactEvent } from '#/modules/contacts/contacts.ts';
@@ -63,6 +70,8 @@ export const createApp = () => {
   app.post('/api/automations/actions/:type', express.json({ limit: '1mb' }), automationAction);
   // Core delivers the events the manifest subscribes to; the token signs the raw body.
   app.post('/api/events', express.text({ type: '*/*', limit: '1mb' }), coreEvent);
+  // Core's jobs (`api/src/jobs.ts`); the token signs the raw body, so it stays text.
+  app.post('/api/jobs/:name', express.text({ type: '*/*' }), coreJob);
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));
 
@@ -131,4 +140,23 @@ const coreEvent = async (req: express.Request, res: express.Response) => {
     logger.error({ err: error, eventId: event.id, type: event.type }, 'core event failed');
     res.sendStatus(500);
   }
+};
+
+const coreJob = async (req: express.Request, res: express.Response) => {
+  const body = typeof req.body === 'string' ? req.body : '';
+
+  const job = await verifyCoreJob(req.headers.authorization, body, {
+    coreUrl: config.coreUrl,
+    plugin: PLUGIN,
+  }).catch(() => null);
+
+  if (!job) {
+    res.sendStatus(401);
+
+    return;
+  }
+
+  // A throw answers 500 and core retries it.
+  await runJob(job);
+  res.sendStatus(204);
 };

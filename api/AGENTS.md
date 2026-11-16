@@ -26,10 +26,12 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 - `settings.me` returns the member's id, their `operation.*` permissions and
   `canChange`. The UI uses it to hide what would be refused. Keep it the only
   place the UI learns permissions.
-- Background work runs per organisation in its own `withOrg`, as
-  `runCycleCheck(orgIds)` in `modules/cycles/job.ts` does. Nothing schedules it:
-  core can't list a plugin's installations, and that gap waits on core rather
-  than a plugin-side list.
+- Background work is core's jobs (the manifest's `jobs` in `src/core.ts`, run by
+  `src/jobs.ts`): core
+  POSTs each to `/api/jobs/<name>` (checked by `verifyCoreJob`), a `cron` one once
+  per organisation that has the plugin, and retries until it answers 2xx. A job
+  runs in that organisation's `withOrg`, as `checkOrgCycles` in
+  `modules/cycles/job.ts` does, and must be safe to repeat.
 - Call core (`core.forOrg(orgId)...`) outside `context.tx`; a failed core call
   must not roll back the plugin's own change.
 - Tests: `vite-plus/test`, run with `call(procedure, input, as(member))`
