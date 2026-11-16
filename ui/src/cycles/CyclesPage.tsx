@@ -1,7 +1,6 @@
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Button, PageContainer, PageHeader, Skeleton } from 'erxes-ui';
-import { useState } from 'react';
+import { Button, PageContainer, PageHeader, Skeleton, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { PageTitle } from '../components/PageTitle.tsx';
@@ -10,8 +9,8 @@ import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { orpc } from '../orpc.ts';
-import { CycleCreateDialog } from './CycleCreateDialog.tsx';
 import { CycleSections } from './CycleSections.tsx';
+import { CYCLE_TYPE } from './record/cycleRecord.ts';
 
 /** A team's cycles, every page so far, and how far each got. */
 const useTeamCycles = (teamId: string) => {
@@ -32,12 +31,12 @@ const useTeamCycles = (teamId: string) => {
   };
 };
 
-/** A team's cycles: the active one first, then upcoming, then ended. */
+/** A team's cycles: the active one first, then upcoming, then ended. Each opens in core's panel. */
 export const CyclesPage = () => {
   const { t } = useTranslation('operation');
   const { teamId = '' } = useParams();
   const me = useMe();
-  const [creating, setCreating] = useState(false);
+  const { openNew } = useOpenRecord();
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: teamId } }));
 
   const { cycles, list, scopeOf } = useTeamCycles(teamId);
@@ -45,7 +44,7 @@ export const CyclesPage = () => {
   useLive(['cycles', 'tasks'], [orpc.cycles.key()]);
 
   const newCycle = me.can('cycle.manage') && team.data?.cycleEnabled && (
-    <Button onClick={() => setCreating(true)}>
+    <Button onClick={() => openNew(CYCLE_TYPE, { teamId })}>
       <IconPlus />
       {t('new-cycle', 'New cycle')}
     </Button>
@@ -107,7 +106,6 @@ export const CyclesPage = () => {
           )}
         </div>
       )}
-      <CycleCreateDialog teamId={teamId} open={creating} onOpenChange={setCreating} />
     </PageContainer>
   );
 };

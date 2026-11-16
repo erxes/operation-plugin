@@ -9,7 +9,9 @@ import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { useMe } from './lib/me.ts';
 import { addOperationStyles } from './pluginStyles.ts';
+import { CYCLE_TYPE } from './cycles/record/cycleRecord.ts';
 import { TASK_TYPE } from './tasks/record/taskRecord.ts';
+import { TRIAGE_TYPE } from './triages/record/triageRecord.ts';
 
 addOperationStyles();
 
@@ -22,9 +24,8 @@ const ProjectDetailPage = lazyNamed(
   'ProjectDetailPage',
 );
 
-const TriagePage = lazyNamed(() => import('./triages/TriagePage.tsx'), 'TriagePage');
+const TeamTriage = lazyNamed(() => import('./triages/TriagePage.tsx'), 'TriagePage');
 const CyclesPage = lazyNamed(() => import('./cycles/CyclesPage.tsx'), 'CyclesPage');
-const CycleDetailPage = lazyNamed(() => import('./cycles/CycleDetailPage.tsx'), 'CycleDetailPage');
 const SettingsRoutes = lazyNamed(() => import('./settings/SettingsRoutes.tsx'), 'SettingsRoutes');
 
 const TeamTasks = () => <TasksPage teamId={useParams().teamId} />;
@@ -34,19 +35,21 @@ const TeamProjects = () => <ProjectsPage teamId={useParams().teamId} />;
 /** A task on its own page, as core draws a customer's: where its panel's expand leads. */
 const TaskPage = () => <RecordPage contentType={TASK_TYPE} contentId={useParams().taskId ?? ''} />;
 
+/** A cycle on its own page; the team's address for it (`team/:teamId/cycles/:cycleId`) too. */
+const CyclePage = () => (
+  <RecordPage contentType={CYCLE_TYPE} contentId={useParams().cycleId ?? ''} />
+);
+
+/**
+ * A triage request on its own page; the old plugin's `team/:teamId/triage/:triageId`, which
+ * notifications still link to, too.
+ */
+const TriagePage = () => (
+  <RecordPage contentType={TRIAGE_TYPE} contentId={useParams().triageId ?? ''} />
+);
+
 // The old plugin's addresses, which notifications, mentions and bookmarks still use.
 const OldTeamHome = () => <Navigate to={paths.teamTasks(useParams().teamId ?? '')} replace />;
-
-const OldTriageLink = () => {
-  const { teamId = '', triageId = '' } = useParams();
-
-  return (
-    <Navigate
-      to={`${paths.teamTriage(teamId)}?${new URLSearchParams({ triage: triageId }).toString()}`}
-      replace
-    />
-  );
-};
 
 const MainRoutes = () => {
   const { t } = useTranslation('operation');
@@ -75,10 +78,12 @@ const MainRoutes = () => {
           <Route path="team/:teamId" element={<OldTeamHome />} />
           <Route path="team/:teamId/tasks" element={<TeamTasks />} />
           <Route path="team/:teamId/tasks/:taskId" element={<TaskPage />} />
-          <Route path="team/:teamId/triage/:triageId" element={<OldTriageLink />} />
-          <Route path="team/:teamId/triage" element={<TriagePage />} />
+          <Route path="triage/:triageId" element={<TriagePage />} />
+          <Route path="team/:teamId/triage/:triageId" element={<TriagePage />} />
+          <Route path="team/:teamId/triage" element={<TeamTriage />} />
+          <Route path="cycles/:cycleId" element={<CyclePage />} />
           <Route path="team/:teamId/cycles" element={<CyclesPage />} />
-          <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />
+          <Route path="team/:teamId/cycles/:cycleId" element={<CyclePage />} />
           <Route path="team/:teamId/projects" element={<TeamProjects />} />
           <Route path="*" element={<Navigate to={paths.myTasks} replace />} />
         </Routes>

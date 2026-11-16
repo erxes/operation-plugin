@@ -1,24 +1,41 @@
 import { IconInbox, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, cn, PageContainer, PageHeader, Switch } from 'erxes-ui';
+import {
+  Button,
+  DisplayMenu,
+  ListFilter,
+  PageContainer,
+  PageHeader,
+  Switch,
+  useListDisplay,
+  useListFilterParams,
+  useOpenRecord,
+  ViewBar,
+} from 'erxes-ui';
+import { memberQueries } from '@erxes/core-contract/client';
+import { useSetAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { PageTitle } from '../components/PageTitle.tsx';
 import { EmptyState } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
-import type { Team } from '../lib/types.ts';
 import { useWide } from '../lib/useWide.ts';
 import { orpc } from '../orpc.ts';
-import { DeclineDialog } from './DeclineDialog.tsx';
-import { DECLINED, TriageDetail, type TriageDialog } from './TriageDetail.tsx';
-import { AcceptDialog, TriageCreateDialog } from './TriageDialogs.tsx';
-import { TriageList, useTriages } from './TriageList.tsx';
+import { reviewAtom, TRIAGE_TYPE } from './record/triageRecord.ts';
+import { TriageList, type TriageViewProps, useTriages } from './TriageList.tsx';
+import { TriageTable } from './TriageTable.tsx';
+import { useTriageFields } from './useTriageFields.ts';
 import { useTriageKeys } from './useTriageKeys.ts';
 
-/** The declined toggle. */
+/** The list's name for its filter bar and Display menu, kept per browser. */
+const LIST = 'operation-triage';
+
+const DISPLAYS = ['list', 'table'] as const;
+
+/** The declined toggle, among the bar's own controls. */
 const DeclinedToggle = ({
   checked,
   onCheckedChange,
@@ -40,8 +57,9 @@ const DeclinedToggle = ({
 };
 
 /** New request; an icon on a phone, where the header is narrow. */
-const NewRequest = ({ wide, onClick }: { wide: boolean; onClick: () => void }) => {
+const NewRequest = ({ onClick }: { onClick: () => void }) => {
   const { t } = useTranslation('operation');
+  const wide = useWide();
 
   return (
     <Button
@@ -55,107 +73,15 @@ const NewRequest = ({ wide, onClick }: { wide: boolean; onClick: () => void }) =
   );
 };
 
-/** The picked request, with a way back to the list on a phone, or a hint to pick one. */
-const TriagePane = ({
-  selected,
-  team,
-  wide,
-  onBack,
-  onDialog,
-}: {
-  selected: string | null;
-  team: Team | undefined;
-  wide: boolean;
-  onBack: () => void;
-  onDialog: (dialog: TriageDialog) => void;
-}) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <div className={cn('min-h-0 flex-1 flex-col', wide || selected ? 'flex' : 'hidden')}>
-      {selected && team ? (
-        <>
-          {!wide && (
-            <Button variant="ghost" size="sm" className="m-1 self-start" onClick={onBack}>
-              {t('back-to-triage', 'Back to triage')}
-            </Button>
-          )}
-          <TriageDetail key={selected} id={selected} team={team} onDialog={onDialog} />
-        </>
-      ) : (
-        <EmptyState
-          icon={<IconInbox />}
-          title={t('pick-request', 'Pick a request')}
-          description={t('pick-request-hint', 'Read it, then accept it as a task or decline it.')}
-        />
-      )}
-    </div>
-  );
-};
-
-/** Accept and Decline for the picked request, from its buttons or the a and d keys. */
-const useTriageDialogs = (
-  ids: string[],
-  selected: string | null,
-  select: (id: string | null) => void,
-) => {
-  const me = useMe();
-  const [dialog, setDialog] = useState<TriageDialog>(null);
-
-  const picked = useQuery({
-    ...orpc.triages.get.queryOptions({ input: { id: selected ?? '' } }),
-    enabled: Boolean(selected),
-  });
-
-  const open = (next: TriageDialog) => {
-    if (next === 'accept' && !me.can('triage.convert')) return;
-
-    if (next === 'decline' && (!me.can('triage.update') || picked.data?.status === DECLINED)) {
-      return;
-    }
-
-    setDialog(next);
-  };
-
-  // The next request, or the one before when the last was handled.
-  const advance = () => {
-    const index = selected ? ids.indexOf(selected) : -1;
-
-    select(ids[index + 1] ?? ids[index - 1] ?? null);
-  };
-
-  return { dialog, setDialog, open, advance, triage: picked.data };
-};
-
-/** Side by side with the request when wide; on a phone, the list or the picked request. */
-const ListColumn = ({
-  wide,
-  hidden,
-  children,
-}: {
-  wide: boolean;
-  hidden: boolean;
-  children: ReactNode;
-}) => (
-  <div
-    className={cn(
-      'min-h-0 flex-col overflow-y-auto hide-scroll border-r',
-      wide ? 'flex w-80 shrink-0' : hidden ? 'hidden' : 'flex w-full',
-    )}
-  >
-    {children}
-  </div>
-);
-
-/** The page title and its actions. */
+/** The page title and its action. */
 const TriageHeader = ({
   teamId,
   teamName,
-  actions,
+  action,
 }: {
   teamId: string;
   teamName: string | undefined;
-  actions: ReactNode;
+  action: ReactNode;
 }) => {
   const { t } = useTranslation('operation');
 
@@ -174,73 +100,95 @@ const TriageHeader = ({
           ]}
         />
       </PageHeader.Start>
-      <PageHeader.End>{actions}</PageHeader.End>
+      <PageHeader.End>{action}</PageHeader.End>
     </PageHeader>
   );
 };
 
-/** Accept and Decline for the picked request, once it has loaded. */
-const PickedDialogs = ({ dialogs }: { dialogs: ReturnType<typeof useTriageDialogs> }) =>
-  dialogs.triage ? (
-    <>
-      <AcceptDialog
-        triage={dialogs.triage}
-        open={dialogs.dialog === 'accept'}
-        onOpenChange={(open) => dialogs.setDialog(open ? 'accept' : null)}
-        onDone={dialogs.advance}
-      />
-      <DeclineDialog
-        triage={dialogs.triage}
-        open={dialogs.dialog === 'decline'}
-        onOpenChange={(open) => dialogs.setDialog(open ? 'decline' : null)}
-        onDone={dialogs.advance}
-      />
-    </>
-  ) : null;
+/** The requests in the chosen view. */
+const TriageView = (props: TriageViewProps) => {
+  const [view] = useListDisplay(LIST, DISPLAYS);
 
-/** A team's incoming requests: pick one to read, accept or decline it. */
+  return view === 'table' ? <TriageTable {...props} /> : <TriageList {...props} />;
+};
+
+/** The requests under the bar, opening in core's panel; j/k move through them, a and d review. */
+const TriageBody = ({
+  teamId,
+  teamName,
+  action,
+}: {
+  teamId: string;
+  teamName: string;
+  action: ReactNode;
+}) => {
+  const { t } = useTranslation('operation');
+  const { open } = useOpenRecord();
+  const setReview = useSetAtom(reviewAtom);
+  const bar = useListFilterParams();
+  const [showDeclined, setShowDeclined] = useState(false);
+  const [current, setCurrent] = useState<string | null>(null);
+  const triages = useTriages({ teamId, includeDeclined: showDeclined, ...bar });
+  const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
+
+  const openTriage = (id: string) => {
+    setCurrent(id);
+    open({ contentType: TRIAGE_TYPE, contentId: id });
+  };
+
+  const review = (mode: 'accept' | 'decline') => (id: string) => {
+    setReview({ id, mode });
+    open({ contentType: TRIAGE_TYPE, contentId: id });
+  };
+
+  useTriageKeys({
+    ids,
+    current,
+    enabled: ids.length > 0,
+    onOpen: openTriage,
+    onAccept: review('accept'),
+    onDecline: review('decline'),
+  });
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ViewBar allLabel={t('all-requests', 'All requests')}>
+        <ListFilter id={LIST} fields={useTriageFields()} members={memberQueries}>
+          <DeclinedToggle checked={showDeclined} onCheckedChange={setShowDeclined} />
+          <DisplayMenu list={LIST} displays={DISPLAYS} />
+        </ListFilter>
+      </ViewBar>
+      <TriageView
+        triages={triages}
+        teamName={teamName}
+        current={current}
+        filtered={Boolean(bar.filter || bar.search)}
+        showDeclined={showDeclined}
+        action={action}
+        onOpen={openTriage}
+      />
+    </div>
+  );
+};
+
+/** A team's incoming requests: each opens in core's panel, to read, accept or decline it. */
 export const TriagePage = () => {
   const { t } = useTranslation('operation');
   const { teamId = '' } = useParams();
   const me = useMe();
-  const [params, setParams] = useSearchParams();
-  const [showDeclined, setShowDeclined] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const selected = params.get('triage');
+  const { openNew } = useOpenRecord();
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: teamId } }));
-  const triages = useTriages(teamId, showDeclined);
-  const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
-  const wide = useWide();
-  const select = (id: string | null) => setParams(id ? { triage: id } : {});
-  const dialogs = useTriageDialogs(ids, selected, select);
   const off = team.data && !team.data.triageEnabled;
 
   useLive(['triages'], [orpc.triages.key()]);
-  useTriageKeys({
-    ids,
-    selected,
-    enabled: !off && !creating && !dialogs.dialog,
-    onSelect: select,
-    onAccept: () => dialogs.open('accept'),
-    onDecline: () => dialogs.open('decline'),
-  });
 
   const newRequest = me.can('triage.create') && !off && (
-    <NewRequest wide={wide} onClick={() => setCreating(true)} />
+    <NewRequest onClick={() => openNew(TRIAGE_TYPE, { teamId })} />
   );
 
   return (
     <PageContainer>
-      <TriageHeader
-        teamId={teamId}
-        teamName={team.data?.name}
-        actions={
-          <>
-            <DeclinedToggle checked={showDeclined} onCheckedChange={setShowDeclined} />
-            {newRequest}
-          </>
-        }
-      />
+      <TriageHeader teamId={teamId} teamName={team.data?.name} action={newRequest} />
       {off ? (
         <EmptyState
           icon={<IconInbox />}
@@ -248,34 +196,13 @@ export const TriagePage = () => {
           description={t('triage-off-hint', 'Turn it on in the team settings to take requests.')}
         />
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <ListColumn wide={wide} hidden={!wide && Boolean(selected)}>
-            <TriageList
-              triages={triages}
-              teamName={team.data?.name ?? ''}
-              selected={selected}
-              showDeclined={showDeclined}
-              wide={wide}
-              action={newRequest}
-              onSelect={select}
-            />
-          </ListColumn>
-          <TriagePane
-            selected={selected}
-            team={team.data}
-            wide={wide}
-            onBack={() => select(null)}
-            onDialog={dialogs.open}
-          />
-        </div>
+        <TriageBody
+          key={teamId}
+          teamId={teamId}
+          teamName={team.data?.name ?? ''}
+          action={newRequest}
+        />
       )}
-      <PickedDialogs dialogs={dialogs} />
-      <TriageCreateDialog
-        teamId={teamId}
-        open={creating}
-        onOpenChange={setCreating}
-        onCreated={select}
-      />
     </PageContainer>
   );
 };

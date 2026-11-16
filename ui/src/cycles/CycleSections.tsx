@@ -1,4 +1,4 @@
-import { useFormat } from 'erxes-ui';
+import { useFormat, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ProgressBar } from '../components/Progress.tsx';
@@ -6,9 +6,11 @@ import { paths } from '../layout/paths.ts';
 import { percent } from '../lib/format.ts';
 import type { Cycle, CycleSummary } from '../lib/types.ts';
 import { useWide } from '../lib/useWide.ts';
+import { plainClick } from '../tasks/useOpenTask.ts';
 import { cycleName, CycleTiming } from './CycleState.tsx';
+import { CYCLE_TYPE } from './record/cycleRecord.ts';
 
-/** A cycle with its dates, how long is left and its completed share. */
+/** A cycle with its dates, how long is left and its completed share; a click opens it in the panel. */
 const CycleRow = ({
   cycle,
   scope,
@@ -20,13 +22,20 @@ const CycleRow = ({
 }) => {
   const { t } = useTranslation('operation');
   const format = useFormat();
+  const { open } = useOpenRecord();
   const total = scope?.totalScope ?? 0;
   const done = percent(scope?.completedScope ?? 0, total);
 
   return (
     <li className="border-b last:border-b-0 hover:bg-accent/50">
       <Link
-        to={paths.cycle(cycle.teamId, cycle.id)}
+        to={paths.cycle(cycle.id)}
+        onClick={(event) => {
+          if (!plainClick(event)) return;
+
+          event.preventDefault();
+          open({ contentType: CYCLE_TYPE, contentId: cycle.id });
+        }}
         className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 text-sm"
       >
         <span className="min-w-0 flex-1">

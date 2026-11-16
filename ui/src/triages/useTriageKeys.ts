@@ -1,5 +1,5 @@
 import { usePreviousHotkeyScope, useScopedHotkeys } from 'erxes-ui';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 const SCOPE = 'operation-triage';
 
@@ -8,33 +8,25 @@ const inMenu = (event: KeyboardEvent) =>
   event.target instanceof HTMLElement && Boolean(event.target.closest('[role="menu"]'));
 
 /**
- * The triage list's keys: j/k or the arrows move through the requests, a
- * accepts and d declines the picked one. Off while a dialog is open; typing
- * in a field or the editor never triggers them.
+ * The triage list's keys: j/k or the arrows open the next or previous request in core's panel,
+ * a and d start accepting or declining the open one there. Typing in a field or the editor
+ * never triggers them.
  */
 export const useTriageKeys = ({
   ids,
-  selected,
+  current,
   enabled,
-  onSelect,
+  onOpen,
   onAccept,
   onDecline,
 }: {
   ids: string[];
-  selected: string | null;
+  current: string | null;
   enabled: boolean;
-  onSelect: (id: string) => void;
-  onAccept: () => void;
-  onDecline: () => void;
+  onOpen: (id: string) => void;
+  onAccept: (id: string) => void;
+  onDecline: (id: string) => void;
 }) => {
-  // A pick commits in a router transition, which waits for the request to
-  // load; keys pressed meanwhile move on from the last pick, kept here.
-  const current = useRef(selected);
-
-  useEffect(() => {
-    current.current = selected;
-  }, [selected]);
-
   const { setHotkeyScopeAndMemorizePreviousScope, goBackToPreviousHotkeyScope } =
     usePreviousHotkeyScope();
 
@@ -47,21 +39,14 @@ export const useTriageKeys = ({
   const options = { enabled, enableOnContentEditable: false, ignoreEventWhen: inMenu };
 
   const move = (step: number) => {
-    const picked = current.current;
-    const index = picked ? ids.indexOf(picked) : -1;
+    const index = current ? ids.indexOf(current) : -1;
     const next = ids[Math.min(Math.max(index + step, 0), ids.length - 1)];
 
-    if (!next) return;
-
-    current.current = next;
-    onSelect(next);
+    if (next) onOpen(next);
   };
 
-  /** Accept and decline wait until the picked request is the one shown. */
-  const shown = () => Boolean(current.current) && current.current === selected;
-
-  useScopedHotkeys('j, down', () => move(1), SCOPE, [ids, onSelect], options);
-  useScopedHotkeys('k, up', () => move(-1), SCOPE, [ids, onSelect], options);
-  useScopedHotkeys('a', () => shown() && onAccept(), SCOPE, [selected, onAccept], options);
-  useScopedHotkeys('d', () => shown() && onDecline(), SCOPE, [selected, onDecline], options);
+  useScopedHotkeys('j, down', () => move(1), SCOPE, [ids, current, onOpen], options);
+  useScopedHotkeys('k, up', () => move(-1), SCOPE, [ids, current, onOpen], options);
+  useScopedHotkeys('a', () => current && onAccept(current), SCOPE, [current, onAccept], options);
+  useScopedHotkeys('d', () => current && onDecline(current), SCOPE, [current, onDecline], options);
 };
