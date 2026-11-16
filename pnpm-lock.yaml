@@ -58,11 +58,11 @@ importers:
   api:
     dependencies:
       '@erxes/core-contract':
-        specifier: v2-next
-        version: 0.1.0-v2.13(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
+        specifier: 0.1.0-v2.20
+        version: 0.1.0-v2.20(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
       '@erxes/plugin-sdk':
-        specifier: v2-next
-        version: 0.1.0-v2.11(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)
+        specifier: 0.1.0-v2.19
+        version: 0.1.0-v2.19(@opentelemetry/api@1.10.0)(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0))(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)(ws@8.23.0)
       '@opentelemetry/instrumentation-express':
         specifier: ^0.73.0
         version: 0.73.0(@opentelemetry/api@1.10.0)
@@ -78,6 +78,9 @@ importers:
       '@opentelemetry/sdk-node':
         specifier: ^0.301.1
         version: 0.301.2(@opentelemetry/api@1.10.0)
+      '@orpc/openapi':
+        specifier: 1.16.2
+        version: 1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0)
       '@orpc/server':
         specifier: 1.16.2
         version: 1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0)
@@ -109,9 +112,6 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@orpc/openapi':
-        specifier: 1.16.2
-        version: 1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0)
       '@orpc/zod':
         specifier: 1.16.2
         version: 1.16.2(@opentelemetry/api@1.10.0)(@orpc/contract@1.16.2(@opentelemetry/api@1.10.0))(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0))(ws@8.23.0)(zod@4.6.7)
@@ -127,6 +127,9 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+      jose:
+        specifier: ^6.2.17
+        version: 6.2.17
 
   ui:
     dependencies:
@@ -137,7 +140,7 @@ importers:
         specifier: 10.0.0
         version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@erxes/core-contract':
-        specifier: v2-next
+        specifier: 0.1.0-v2.13
         version: 0.1.0-v2.13(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
       '@orpc/client':
         specifier: 1.16.2
@@ -557,11 +560,11 @@ packages:
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
-  '@erxes/core-contract@0.1.0-v2.12':
-    resolution: {integrity: sha512-N39t2wPZDSJb5LvbsoiW7EbcJHSgR2SOtlaDZMufaWqiREzG7doIUBdAKb7Lu0Th4n5B3zGXlyevUy+s6AA+nQ==}
-
   '@erxes/core-contract@0.1.0-v2.13':
     resolution: {integrity: sha512-/4NLpDKTQIcmgVI6HIM61+UMYQOmqd+TaWtyUbzf1X6M56svXWU226wVcdagDJAZlx3VJ3cwYydxeadWfz/kmg==}
+
+  '@erxes/core-contract@0.1.0-v2.20':
+    resolution: {integrity: sha512-PdTvcvJxFznJMoAE1q2W0+lpYmZRh24dYBmiC/lJBxbH/kd8tzrL9ltu3PeJBAOTda0hi1d+dRthco5Mq7dbOQ==}
 
   '@erxes/lint@0.1.1':
     resolution: {integrity: sha512-gBYV436cbTiat/Y5DhFYG1gdPFfq/xDbwDTn/7DnR+i/uoqNskkAQ5csVLdwDHJ5EcQaFxY7/PICQVf5VaP/cQ==}
@@ -569,8 +572,8 @@ packages:
     peerDependencies:
       vite-plus: ^1.6.0
 
-  '@erxes/plugin-sdk@0.1.0-v2.11':
-    resolution: {integrity: sha512-4T5I0MaDNLw8JgFkHkElb/Rbhl1lvNren+XnyEVQ9J890/CncHDGG/O0/qNpHzZs3sA33peJuJ10j4yCJz7gRA==}
+  '@erxes/plugin-sdk@0.1.0-v2.19':
+    resolution: {integrity: sha512-wc0Hv13HVnQmkgS2sg9FQk1eQLZb1D85rAFLCHrAtWBwG2QcL91kOaql4nolzXOsMQIZVzE2ITa4jAQllYAj0Q==}
     peerDependencies:
       drizzle-orm: 0.45.4
 
@@ -5552,7 +5555,7 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@erxes/core-contract@0.1.0-v2.12(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)':
+  '@erxes/core-contract@0.1.0-v2.13(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)':
     dependencies:
       '@orpc/client': 1.16.2(@opentelemetry/api@1.10.0)
       '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
@@ -5595,7 +5598,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@erxes/core-contract@0.1.0-v2.13(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)':
+  '@erxes/core-contract@0.1.0-v2.20(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)':
     dependencies:
       '@orpc/client': 1.16.2(@opentelemetry/api@1.10.0)
       '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
@@ -5647,12 +5650,14 @@ snapshots:
       - '@typescript-eslint/parser'
       - eslint
 
-  '@erxes/plugin-sdk@0.1.0-v2.11(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)':
+  '@erxes/plugin-sdk@0.1.0-v2.19(@opentelemetry/api@1.10.0)(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3))(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)(ws@8.21.3)':
     dependencies:
-      '@erxes/core-contract': 0.1.0-v2.12(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
+      '@erxes/core-contract': 0.1.0-v2.20(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
       '@orpc/client': 1.16.2(@opentelemetry/api@1.10.0)
       '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/openapi': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
       '@orpc/openapi-client': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/zod': 1.16.2(@opentelemetry/api@1.10.0)(@orpc/contract@1.16.2(@opentelemetry/api@1.10.0))(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)
       drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
       jose: 6.2.17
       zod: 4.6.7
@@ -5666,6 +5671,7 @@ snapshots:
       - '@netlify/db'
       - '@op-engineering/op-sqlite'
       - '@opentelemetry/api'
+      - '@orpc/server'
       - '@planetscale/database'
       - '@prisma/client'
       - '@tanstack/query-core'
@@ -5678,7 +5684,9 @@ snapshots:
       - '@xata.io/client'
       - better-sqlite3
       - bun-types
+      - crossws
       - expo-sqlite
+      - fastify
       - gel
       - knex
       - kysely
@@ -5688,6 +5696,55 @@ snapshots:
       - prisma
       - sql.js
       - sqlite3
+      - ws
+
+  '@erxes/plugin-sdk@0.1.0-v2.19(@opentelemetry/api@1.10.0)(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0))(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)(ws@8.23.0)':
+    dependencies:
+      '@erxes/core-contract': 0.1.0-v2.20(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
+      '@orpc/client': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/openapi': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0)
+      '@orpc/openapi-client': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/zod': 1.16.2(@opentelemetry/api@1.10.0)(@orpc/contract@1.16.2(@opentelemetry/api@1.10.0))(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0))(ws@8.23.0)(zod@4.6.7)
+      drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
+      jose: 6.2.17
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
+      - '@netlify/db'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@orpc/server'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tanstack/query-core'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@upstash/redis'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bun-types
+      - crossws
+      - expo-sqlite
+      - fastify
+      - gel
+      - knex
+      - kysely
+      - mysql2
+      - pg
+      - postgres
+      - prisma
+      - sql.js
+      - sqlite3
+      - ws
 
   '@erxes/ui@4.0.0-v2.19(756c90a57596f238a4255b3f978239bd)':
     dependencies:
@@ -6496,13 +6553,14 @@ snapshots:
 
   '@operation/api@file:api(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(ws@8.21.3)':
     dependencies:
-      '@erxes/core-contract': 0.1.0-v2.13(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
-      '@erxes/plugin-sdk': 0.1.0-v2.11(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)
+      '@erxes/core-contract': 0.1.0-v2.20(@opentelemetry/api@1.10.0)(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(pg@8.23.1)
+      '@erxes/plugin-sdk': 0.1.0-v2.19(@opentelemetry/api@1.10.0)(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3))(@tanstack/query-core@5.107.1)(@types/pg@8.23.1)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1))(pg@8.23.1)(ws@8.21.3)
       '@opentelemetry/instrumentation-express': 0.73.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-http': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-pg': 0.78.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-pino': 0.71.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node': 0.301.2(@opentelemetry/api@1.10.0)
+      '@orpc/openapi': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
       '@orpc/server': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
       cors: 2.8.6
       drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
@@ -6570,6 +6628,20 @@ snapshots:
 
   '@orpc/interop@1.16.2': {}
 
+  '@orpc/json-schema@1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)':
+    dependencies:
+      '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/interop': 1.16.2
+      '@orpc/openapi': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
+      '@orpc/server': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
+      '@orpc/shared': 1.16.2(@opentelemetry/api@1.10.0)
+      json-schema-typed: 8.0.2
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - crossws
+      - fastify
+      - ws
+
   '@orpc/json-schema@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0)':
     dependencies:
       '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
@@ -6592,6 +6664,23 @@ snapshots:
       '@orpc/standard-server': 1.16.2(@opentelemetry/api@1.10.0)
     transitivePeerDependencies:
       - '@opentelemetry/api'
+
+  '@orpc/openapi@1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)':
+    dependencies:
+      '@orpc/client': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/interop': 1.16.2
+      '@orpc/openapi-client': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/server': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
+      '@orpc/shared': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.16.2(@opentelemetry/api@1.10.0)
+      json-schema-typed: 8.0.2
+      rou3: 0.7.12
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - crossws
+      - fastify
+      - ws
 
   '@orpc/openapi@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0)':
     dependencies:
@@ -6707,6 +6796,22 @@ snapshots:
       '@tanstack/query-core': 5.107.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
+
+  '@orpc/zod@1.16.2(@opentelemetry/api@1.10.0)(@orpc/contract@1.16.2(@opentelemetry/api@1.10.0))(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)':
+    dependencies:
+      '@orpc/contract': 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/json-schema': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
+      '@orpc/openapi': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
+      '@orpc/server': 1.16.2(@opentelemetry/api@1.10.0)(ws@8.21.3)
+      '@orpc/shared': 1.16.2(@opentelemetry/api@1.10.0)
+      escape-string-regexp: 5.0.0
+      wildcard-match: 5.1.6
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - crossws
+      - fastify
+      - ws
 
   '@orpc/zod@1.16.2(@opentelemetry/api@1.10.0)(@orpc/contract@1.16.2(@opentelemetry/api@1.10.0))(@orpc/server@1.16.2(@opentelemetry/api@1.10.0)(ws@8.23.0))(ws@8.23.0)(zod@4.6.7)':
     dependencies:

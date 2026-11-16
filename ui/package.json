@@ -10,7 +10,7 @@
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
-    "@erxes/core-contract": "v2-next",
+    "@erxes/core-contract": "0.1.0-v2.13",
     "@orpc/client": "1.16.2",
     "@orpc/tanstack-query": "1.16.2",
     "@tabler/icons-react": "3.34.0",
