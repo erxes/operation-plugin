@@ -10,6 +10,9 @@ catalog:
 # the release-age gate stays on for everything else.
 minimumReleaseAgeExclude:
   - '@erxes/*'
+  - '@playwright/test@1.65.1'
+  - playwright-core@1.65.1
+  - playwright@1.65.1
 overrides:
   'vite@*': 'catalog:'
 # Install scripts nothing here needs: esbuild ships its binary as an optional
