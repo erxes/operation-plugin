@@ -30,8 +30,9 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
 - Permissions: `lib/me.ts` reads `settings.me` once. `me.can('task.update')`
   hides or disables what the API would refuse; the API still decides. A
   disabled `<fieldset>` turns off every picker in a record's side panel.
-- Members (names, avatars, search) and contacts go through `lib/members.ts`
-  and `lib/contacts.ts`: core's API with the member's session. Live updates:
+- Members (names, avatars, search) go through `lib/members.ts`: core's API
+  with the member's session. A customer or company field is erxes-ui's
+  `ContactRelationInput` (`components/ContactPicker.tsx`). Live updates:
   `useLive(topics, keys)` from `lib/live.ts`.
 - `src/styles.css` builds the plugin's own Tailwind utilities;
   `addOperationStyles()` (`pluginStyles.ts`) adds the classes web lacks, on
