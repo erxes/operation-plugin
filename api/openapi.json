@@ -3107,11 +3107,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "totalCount": {
+                      "type": "number"
+                    },
+                    "totalCapped": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "items",
-                    "nextCursor"
+                    "nextCursor",
+                    "totalCount",
+                    "totalCapped"
                   ]
                 }
               }

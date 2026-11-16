@@ -153,7 +153,13 @@ const TriageBody = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ViewBar allLabel={t('all-requests', 'All requests')}>
-        <ListFilter id={LIST} fields={useTriageFields()} members={memberQueries}>
+        <ListFilter
+          id={LIST}
+          fields={useTriageFields()}
+          members={memberQueries}
+          totalCount={triages.data?.pages[0]?.totalCount}
+          totalCapped={triages.data?.pages[0]?.totalCapped}
+        >
           <DeclinedToggle checked={showDeclined} onCheckedChange={setShowDeclined} />
           <DisplayMenu list={LIST} displays={DISPLAYS} />
         </ListFilter>

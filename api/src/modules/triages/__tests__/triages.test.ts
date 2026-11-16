@@ -152,6 +152,14 @@ describe('triage', () => {
     expect(await names({ path: 'subject.createdBy', op: 'in', value: ['me'] }, asker)).toEqual([
       urgent.id,
     ]);
+    // The bar's count is of every match, not of the page.
+    expect(
+      await call(
+        router.triages.list,
+        { teamId: team.id, limit: 1, filter: JSON.stringify({ match: 'all', rules: [] }) },
+        as(lead),
+      ),
+    ).toMatchObject({ totalCount: 2, totalCapped: false });
     await expect(names({ path: 'subject.statusId', op: 'exists' })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });

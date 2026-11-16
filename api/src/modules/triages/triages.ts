@@ -9,11 +9,12 @@ import { notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
+  countOf,
+  CountedPage,
   decodeCursor,
   Id,
   IdList,
   orderOf,
-  Page,
   PageInput,
   pageOf,
   Priority,
@@ -67,27 +68,29 @@ const list = reads(PERMISSIONS.triageView)
       filter: FilterRules.optional(),
     }),
   )
-  .output(Page(Triage))
+  .output(CountedPage(Triage))
   .handler(async ({ input, context: { tx, member } }) => {
+    const where = and(
+      input.teamId ? eq(triages.teamId, input.teamId) : undefined,
+      input.search ? ilike(triages.name, contains(input.search)) : undefined,
+      input.createdBy ? eq(triages.createdBy, input.createdBy) : undefined,
+      input.customerId ? eq(triages.customerId, input.customerId) : undefined,
+      input.companyId ? eq(triages.companyId, input.companyId) : undefined,
+      input.includeDeclined ? undefined : ne(triages.status, STATUS_TYPES.cancelled),
+      input.filter ? triageFilterSql(input.filter, member.userId) : undefined,
+    );
+
     const rows = await tx
       .select(columns)
       .from(triages)
-      .where(
-        and(
-          input.teamId ? eq(triages.teamId, input.teamId) : undefined,
-          input.search ? ilike(triages.name, contains(input.search)) : undefined,
-          input.createdBy ? eq(triages.createdBy, input.createdBy) : undefined,
-          input.customerId ? eq(triages.customerId, input.customerId) : undefined,
-          input.companyId ? eq(triages.companyId, input.companyId) : undefined,
-          input.includeDeclined ? undefined : ne(triages.status, STATUS_TYPES.cancelled),
-          input.filter ? triageFilterSql(input.filter, member.userId) : undefined,
-          afterCursor(KEYS, decodeCursor(input.cursor)),
-        ),
-      )
+      .where(and(where, afterCursor(KEYS, decodeCursor(input.cursor))))
       .orderBy(...orderOf(KEYS))
       .limit(input.limit + 1);
 
-    return pageOf(rows, input.limit, (row) => [row.createdAt.toISOString(), row.id]);
+    return {
+      ...pageOf(rows, input.limit, (row) => [row.createdAt.toISOString(), row.id]),
+      ...(await countOf(tx, triages, where)),
+    };
   });
 
 const get = reads(PERMISSIONS.triageView)
