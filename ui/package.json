@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "rsbuild dev --environment remote",
-    "dev:app": "rsbuild dev --environment standalone --port 3097",
+    "dev": "rsbuild dev",
     "build": "rsbuild build"
   },
   "dependencies": {
@@ -13,8 +12,6 @@
     "@dnd-kit/sortable": "10.0.0",
     "@erxes/core-contract": "v2-next",
     "@orpc/client": "1.16.2",
-    "@orpc/contract": "1.16.2",
-    "@orpc/openapi-client": "1.16.2",
     "@orpc/tanstack-query": "1.16.2",
     "@tabler/icons-react": "3.34.0",
     "@tanstack/react-query": "^5.107.1",

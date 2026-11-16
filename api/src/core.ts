@@ -149,10 +149,8 @@ export const manifest = {
   api: { url: `${config.publicUrl}/api` },
   // Events, notifications, live signals and audit go through core's SQL
   // functions, which need no scope. customers:read: core sends customer and
-  // company merges and deletions (CONTACT_EVENTS), and standalone Operation
-  // names and picks contacts. users:read: standalone Operation names and
-  // picks team members.
-  scopes: ['customers:read', 'users:read'],
+  // company merges and deletions (CONTACT_EVENTS).
+  scopes: ['customers:read'],
   subscriptions: [...CONTACT_EVENTS],
   permissions: [
     { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },
@@ -279,8 +277,4 @@ export const manifest = {
     { type: EVENTS.cycleEnded, label: 'Cycle ended' },
   ],
   actions: actionDefinitions,
-  // "Sign in with erxes" for standalone Operation: core sends codes only here.
-  ...(config.standalone && {
-    oauth: { redirectUris: [`${config.standalone.url}/auth/callback`] },
-  }),
 } satisfies PluginManifest;

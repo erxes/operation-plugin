@@ -27,18 +27,11 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   hides or disables what the API would refuse; the API still decides. A
   disabled `<fieldset>` turns off every picker in a record's side panel.
 - Members (names, avatars, search) and contacts go through `lib/members.ts`
-  and `lib/contacts.ts`: core's API with the member's session inside erxes,
-  Operation's `members` and `contacts` in standalone. Live updates:
-  `useLive(topics, keys)` from `lib/live.ts`; standalone gets no live signals
-  and refetches on focus instead.
-- `src/standalone/` is standalone Operation's own page: the `standalone`
-  environment in `rsbuild.config.ts` builds it into `dist/standalone` with
-  React, the router, the query client, i18n, nuqs and erxes-ui bundled, and
-  its own Tailwind utilities (`standalone/styles.css`). `STANDALONE`
-  (`lib/host.ts`) is set at build time. `/operation/*` is the same
-  `Operation` on `/api/rpc` with Operation's cookie; a 401 opens
-  `/auth/erxes`. `pnpm dev:app` serves it on 3097 and proxies `/auth` and
-  `/api` to `OPERATION_STANDALONE_PORT`.
+  and `lib/contacts.ts`: core's API with the member's session. Live updates:
+  `useLive(topics, keys)` from `lib/live.ts`.
+- `src/styles.css` builds the plugin's own Tailwind utilities;
+  `addOperationStyles()` (`pluginStyles.ts`) adds the classes web lacks, on
+  the pages and in each record core's panel shows.
 - Text uses `t(key, 'English default')` from `react-i18next`.
 - Development: `pnpm dev:ui` serves `http://localhost:3099/remoteEntry.js`;
   web loads it from the manifest's `UI_ENTRY_URL` or from its own

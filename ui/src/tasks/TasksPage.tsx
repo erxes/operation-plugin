@@ -21,7 +21,7 @@ import { ErrorState } from '../components/States.tsx';
 import { PageTitle } from '../components/PageTitle.tsx';
 import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
-import { memberQueries } from '../lib/members.ts';
+import { memberQueries } from '@erxes/core-contract/client';
 import type { Status, TaskFilter } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import { TaskCreateDialog } from './TaskCreateDialog.tsx';

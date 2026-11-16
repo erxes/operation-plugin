@@ -3,7 +3,8 @@ import { check, index, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { id, timestamps } from './columns.ts';
 import { table } from './table.ts';
 
-// Standalone Operation's tables (api/src/standalone).
+// Standalone Operation's tables. Standalone lives on the `standalone` branch now; the tables
+// stay so that no migration drops them.
 
 /** The registry's row-level-security scope: `app.org_id` in its own transaction. */
 export const REGISTRY_SCOPE = 'operation';

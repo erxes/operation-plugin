@@ -2,7 +2,6 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { sql } from 'drizzle-orm';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import type { CoreCaller } from '#/standalone/installed.ts';
 
 const ALL = Object.values(PERMISSIONS);
 
@@ -22,15 +21,8 @@ export const memberOf = (
   canChange: () => true,
 });
 
-/** Core for tests that never reach it. */
-export const noCore: CoreCaller = {
-  forOrg: () => {
-    throw new Error('this test does not reach core');
-  },
-};
-
-/** Call options for `call(procedure, input, as(member))`; `core` answers for core. */
-export const as = (member: PluginMember, core = noCore) => ({ context: { member, core } });
+/** Call options for `call(procedure, input, as(member))`. */
+export const as = (member: PluginMember) => ({ context: { member } });
 
 /** A fresh organisation id, so test cases don't see each other's rows. */
 export const newOrg = () => `org-${Math.random().toString(36).slice(2, 10)}`;

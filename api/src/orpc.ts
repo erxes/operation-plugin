@@ -1,15 +1,9 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
-import type { Account } from '#/modules/workspace/account.ts';
-import type { CoreCaller } from '#/standalone/installed.ts';
 
-/**
- * server.ts has verified the session token: `context.member` is the
- * signed-in member, `context.core` core called as this plugin. Standalone
- * Operation adds the `account` they signed in with.
- */
-const base = os.$context<{ member: PluginMember; core: CoreCaller; account?: Account }>();
+/** server.ts has verified the session token: `context.member` is the signed-in member. */
+const base = os.$context<{ member: PluginMember }>();
 
 const allowed = (action: string) =>
   base.middleware(({ context: { member }, next }) => {
@@ -34,12 +28,6 @@ export const reads = (action: string) => base.use(allowed(action)).use(inOrg(fal
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
 export const writes = (action: string) => base.use(allowed(action)).use(inOrg(true));
-
-/**
- * A read from core (`context.core`): the member holds `action`. No
- * transaction, so no connection is held while core answers.
- */
-export const asksCore = (action: string) => base.use(allowed(action));
 
 /** Services throw these; oRPC turns them into the right status. */
 export const notFound = (what: string) =>

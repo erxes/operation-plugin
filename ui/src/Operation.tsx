@@ -8,7 +8,10 @@ import { OperationSidebar } from './layout/OperationSidebar.tsx';
 import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { useMe } from './lib/me.ts';
+import { addOperationStyles } from './pluginStyles.ts';
 import { TaskPanelHost } from './tasks/TaskPanelHost.tsx';
+
+addOperationStyles();
 
 // Each page is its own chunk, fetched when it first opens.
 const TasksPage = lazyNamed(() => import('./tasks/TasksPage.tsx'), 'TasksPage');
