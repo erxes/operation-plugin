@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
-import { useListFilterParams } from 'erxes-ui';
+import { type TRecordTableSort, useListFilterParams } from 'erxes-ui';
 import { useQueryStates } from 'nuqs';
 import { useEffect } from 'react';
 import { z } from 'zod';
@@ -19,15 +19,27 @@ const PARSERS = {
   desc: fits(z.enum(['1'])),
 };
 
-/** The list's order: by status unless picked, each in its natural direction unless flipped. */
+/**
+ * The list's order: by status unless picked, each in its natural direction unless flipped. The
+ * table's headers read and set it as `tableSort`, which is null until a header is clicked.
+ */
 export const useProjectSort = () => {
   const [search, set] = useQueryStates(PARSERS, { history: 'push' });
+  const descending = search.desc === '1';
 
   return {
     sort: search.sort ?? 'status',
-    descending: search.desc === '1',
+    descending,
     setSort: (sort: Sort) => void set({ sort: sort === 'status' ? null : sort, desc: null }),
-    flip: () => void set({ desc: search.desc === '1' ? null : '1' }),
+    flip: () => void set({ desc: descending ? null : '1' }),
+    tableSort: search.sort
+      ? { by: search.sort, direction: descending ? ('desc' as const) : ('asc' as const) }
+      : null,
+    setTableSort: (next: TRecordTableSort | null) =>
+      void set({
+        sort: SORTS.find((each) => each === next?.by) ?? null,
+        desc: next?.direction === 'desc' ? '1' : null,
+      }),
   };
 };
 

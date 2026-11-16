@@ -212,7 +212,7 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
             totalCount={list.total?.count}
             totalCapped={list.total?.capped}
           >
-            <SortMenu />
+            {!table && <SortMenu />}
             <DisplayMenu list={LIST} displays={DISPLAYS} />
           </ListFilter>
         </ViewBar>

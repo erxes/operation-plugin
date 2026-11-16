@@ -1,4 +1,4 @@
-import { Button } from 'erxes-ui';
+import { Button, RecordList } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '../components/icons.tsx';
 import { useMe } from '../lib/me.ts';
@@ -8,16 +8,9 @@ import { useTeamsById } from '../tasks/useTasks.ts';
 import { ProjectRow } from './ProjectRow.tsx';
 import type { ProjectListData } from './useProjectList.ts';
 
-/** Runs of the same status, in the order the list has them. */
+/** The projects of each status, in the order the list has them. */
 const groupsOf = (projects: ProjectSummary[]) =>
-  projects.reduce<{ status: number; projects: ProjectSummary[] }[]>((groups, project) => {
-    const last = groups.at(-1);
-
-    if (last?.status === project.status) last.projects.push(project);
-    else groups.push({ status: project.status, projects: [project] });
-
-    return groups;
-  }, []);
+  Map.groupBy(projects, (project) => project.status).entries();
 
 const useStatusLabel = () => {
   const { t } = useTranslation('operation');
@@ -28,14 +21,6 @@ const useStatusLabel = () => {
     return t(key, english);
   };
 };
-
-const GroupTitle = ({ status, count }: { status: number; count: number }) => (
-  <h2 className="sticky top-0 z-10 flex h-9 items-center gap-2 border-b bg-muted px-3 text-xs font-medium">
-    <StatusIcon type={status} color={STATUS_TYPE_COLORS[status]} />
-    {useStatusLabel()(status)}
-    <span className="text-muted-foreground tabular-nums">{count}</span>
-  </h2>
-);
 
 /** "Load more" under a list, while the API has more pages. */
 const LoadMore = ({ list }: { list: ProjectListData }) => {
@@ -58,7 +43,10 @@ const LoadMore = ({ list }: { list: ProjectListData }) => {
   );
 };
 
-/** The projects grouped by status; status, priority, lead and target date change in place. */
+/**
+ * The projects grouped by status, each group folding away; status, priority, lead and target date
+ * change in place. No checkboxes: projects have no bulk actions.
+ */
 export const ProjectList = ({ list, showTeams }: { list: ProjectListData; showTeams: boolean }) => {
   const me = useMe();
   const wide = useWide();
@@ -66,34 +54,40 @@ export const ProjectList = ({ list, showTeams }: { list: ProjectListData; showTe
   const statusLabel = useStatusLabel();
   const { projects, leads, progressOf } = list;
 
+  const teamNames = (project: ProjectSummary) =>
+    showTeams
+      ? project.teamIds
+          .map((id) => teamsById.get(id)?.name)
+          .filter(Boolean)
+          .join(', ')
+      : null;
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
-      {groupsOf(projects).map((group) => (
-        <section key={group.status} aria-label={statusLabel(group.status)}>
-          <GroupTitle status={group.status} count={group.projects.length} />
-          <ul>
-            {group.projects.map((project) => (
-              <ProjectRow
-                key={project.id}
-                project={project}
-                lead={project.leadId ? leads.get(project.leadId) : undefined}
-                teamNames={
-                  showTeams
-                    ? project.teamIds
-                        .map((id) => teamsById.get(id)?.name)
-                        .filter(Boolean)
-                        .join(', ')
-                    : null
-                }
-                progress={progressOf.get(project.id)}
-                wide={wide}
-                canEdit={me.can('project.update')}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
-      <LoadMore list={list} />
-    </div>
+    <RecordList.Provider listId="operation_projects">
+      <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
+        <RecordList<ProjectSummary>
+          selectable={false}
+          groups={[...groupsOf(projects)].map(([status, rows]) => ({
+            id: String(status),
+            label: statusLabel(status),
+            icon: <StatusIcon type={status} color={STATUS_TYPE_COLORS[status]} />,
+            rows,
+          }))}
+          rowId={(project) => project.id}
+          rowLabel={(project) => project.name}
+          renderRow={(project) => (
+            <ProjectRow
+              project={project}
+              lead={project.leadId ? leads.get(project.leadId) : undefined}
+              teamNames={teamNames(project)}
+              progress={progressOf.get(project.id)}
+              wide={wide}
+              canEdit={me.can('project.update')}
+            />
+          )}
+        />
+        <LoadMore list={list} />
+      </div>
+    </RecordList.Provider>
   );
 };
