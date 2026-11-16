@@ -1,5 +1,14 @@
 import { useMe } from '../lib/me.ts';
-import { dateOf, dayOf, listOf, priorityLabel, priorityOf, readCsv } from '../lib/csv.ts';
+import {
+  dateOf,
+  dayOf,
+  descriptionBlocks,
+  descriptionText,
+  listOf,
+  priorityLabel,
+  priorityOf,
+  readCsv,
+} from '../lib/csv.ts';
 import type { TaskFilter, TaskImportRow } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 import {
@@ -39,7 +48,7 @@ const readTaskImport = (text: string, members: Map<string, string>) => {
       rows.push({
         line,
         name: name.slice(0, 500),
-        description: get('description'),
+        description: descriptionBlocks(get('description')),
         statusName: get('status'),
         priority: priorityOf(get('priority')),
         assigneeId: members.get(get('assignee')?.toLowerCase() ?? ''),
@@ -86,7 +95,7 @@ const exportRows = async (filter: TaskFilter) => {
     'Start date': dayOf(task.startDate),
     'Target date': dayOf(task.targetDate),
     Estimate: task.estimatePoint ?? '',
-    Description: (task.description ?? '').replaceAll(/<[^>]*>/g, ''),
+    Description: descriptionText(task.description),
     'Created at': new Date(task.createdAt).toISOString(),
   }));
 };

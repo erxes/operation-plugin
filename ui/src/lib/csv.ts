@@ -1,3 +1,4 @@
+import { editorText } from 'erxes-ui';
 import Papa from 'papaparse';
 import { PRIORITIES } from './types.ts';
 
@@ -22,7 +23,7 @@ export const readCsv = <C extends string>(text: string, columns: Record<C, reado
 
   return parsed.data.map((record, index) => ({
     line: index + 2,
-    get: (column: C) => record[column]?.trim() || undefined,
+    get: (column: C) => unescapeFormula(record[column]?.trim() ?? '') || undefined,
   }));
 };
 
@@ -61,9 +62,38 @@ export const priorityOf = (text: string | undefined) => {
 export const priorityLabel = (priority: number) =>
   PRIORITIES.find(([value]) => value === priority)?.[2] ?? '';
 
-/** A spreadsheet of rows, CSV with a byte-order mark so Excel reads it as UTF-8. */
+/**
+ * A spreadsheet of rows, CSV with a byte-order mark so Excel reads it as UTF-8. A cell that
+ * starts like a formula (`=`, `+`, `-`, `@`) gets a leading `'` so a spreadsheet shows it as
+ * text; `readCsv` takes it off again.
+ */
 export const toCsv = (rows: Record<string, string | number>[]) =>
-  `﻿${Papa.unparse(rows, { newline: '\r\n' })}`;
+  `﻿${Papa.unparse(rows, { newline: '\r\n', escapeFormulae: true })}`;
+
+/** A cell `toCsv` guarded against formulas, as it was. */
+const unescapeFormula = (text: string) => (/^'[=+\-@\t\r]/.test(text) ? text.slice(1) : text);
+
+/** A stored description (block JSON, or HTML from older records) as plain text, for a file. */
+export const descriptionText = (content: string | null | undefined) =>
+  content ? editorText(content) : '';
+
+/**
+ * A file's description as the editor stores it: block JSON, a paragraph per line, so the
+ * lines survive (the editor reads plain text as HTML, which joins them).
+ */
+export const descriptionBlocks = (text: string | undefined) => {
+  if (!text) return undefined;
+
+  return JSON.stringify(
+    text.split(/\r?\n/).map((line) => ({
+      id: crypto.randomUUID(),
+      type: 'paragraph',
+      props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },
+      content: line ? [{ type: 'text', text: line, styles: {} }] : [],
+      children: [],
+    })),
+  );
+};
 
 /** Saves the text as a file in the browser's downloads. */
 export const download = (name: string, text: string) => {

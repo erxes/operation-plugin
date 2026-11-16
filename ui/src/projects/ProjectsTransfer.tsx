@@ -5,7 +5,16 @@ import {
   memberEmails,
   membersByEmailAndName,
 } from '../components/Transfer.tsx';
-import { dateOf, dayOf, listOf, priorityLabel, priorityOf, readCsv } from '../lib/csv.ts';
+import {
+  dateOf,
+  dayOf,
+  descriptionBlocks,
+  descriptionText,
+  listOf,
+  priorityLabel,
+  priorityOf,
+  readCsv,
+} from '../lib/csv.ts';
 import { useMe } from '../lib/me.ts';
 import { type ProjectImportRow, type ProjectSummary, STATUS_TYPE_LABELS } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
@@ -50,7 +59,7 @@ const readProjectImport = (text: string, members: Map<string, string>) => {
       rows.push({
         line,
         name: name.slice(0, 500),
-        description: get('description'),
+        description: descriptionBlocks(get('description')),
         status: statusOf(get('status')),
         priority: priorityOf(get('priority')),
         teamNames: listOf(get('teams')),
@@ -105,7 +114,7 @@ const exportRows = async (input: Parameters<typeof allProjects>[0]) => {
     Tags: project.tagIds.flatMap((id) => tagNames.get(id) ?? []).join(', '),
     'Start date': dayOf(project.startDate),
     'Target date': dayOf(project.targetDate),
-    Description: (project.description ?? '').replaceAll(/<[^>]*>/g, ''),
+    Description: descriptionText(project.description),
     'Created at': new Date(project.createdAt).toISOString(),
   }));
 };
