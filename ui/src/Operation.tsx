@@ -3,9 +3,11 @@ import { AppLayout, AppLayoutFooterLink, IconsProvider, Spinner } from 'erxes-ui
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Closed } from './components/States.tsx';
 import { OperationSidebar } from './layout/OperationSidebar.tsx';
 import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
+import { useMe } from './lib/me.ts';
 import { TaskPanelHost } from './tasks/TaskPanelHost.tsx';
 
 // Each page is its own chunk, fetched when it first opens.
@@ -84,15 +86,21 @@ const MainRoutes = () => {
 
 /**
  * The page module core-ui renders under `/operation/*` (loaded as `operation_ui/operation`).
- * Teams have icons by name, which erxes-ui resolves only inside `IconsProvider`.
+ * Teams have icons by name, which erxes-ui resolves only inside `IconsProvider`. A member with
+ * no Operation role sees that instead of pages that would all be refused.
  */
-export const Operation = () => (
-  <IconsProvider>
-    <Suspense fallback={<Spinner />}>
-      <Routes>
-        <Route path="settings/*" element={<SettingsRoutes />} />
-        <Route path="*" element={<MainRoutes />} />
-      </Routes>
-    </Suspense>
-  </IconsProvider>
-);
+export const Operation = () => {
+  // Without a role every page would be refused: say so once instead.
+  if (useMe().noRole) return <Closed />;
+
+  return (
+    <IconsProvider>
+      <Suspense fallback={<Spinner />}>
+        <Routes>
+          <Route path="settings/*" element={<SettingsRoutes />} />
+          <Route path="*" element={<MainRoutes />} />
+        </Routes>
+      </Suspense>
+    </IconsProvider>
+  );
+};

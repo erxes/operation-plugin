@@ -1,4 +1,4 @@
-import { IconAlertTriangle } from '@tabler/icons-react';
+import { IconAlertTriangle, IconLock } from '@tabler/icons-react';
 import { Button, Empty, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -52,3 +52,25 @@ export const EmptyState = ({
     {action && <Empty.Content>{action}</Empty.Content>}
   </Empty>
 );
+
+/** Operation closed for this member: off the plan, or no Operation role. */
+export const Closed = ({ offPlan = false, action }: { offPlan?: boolean; action?: ReactNode }) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <EmptyState
+      icon={<IconLock />}
+      title={
+        offPlan
+          ? t('operation-off', 'Operation is not in your plan')
+          : t('no-operation-role', 'You have no Operation role')
+      }
+      description={
+        offPlan
+          ? t('operation-off-hint', 'Your organisation turned Operation off. Its data is kept.')
+          : t('no-operation-role-hint', 'Ask an owner in erxes to give you an Operation role.')
+      }
+      action={action}
+    />
+  );
+};

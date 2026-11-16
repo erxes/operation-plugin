@@ -1,5 +1,3 @@
-import { ORPCError } from '@orpc/client';
-import { IconLock } from '@tabler/icons-react';
 import {
   MutationCache,
   QueryCache,
@@ -13,14 +11,12 @@ import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { EmptyState, ErrorState } from '../components/States.tsx';
+import { Closed, ErrorState } from '../components/States.tsx';
 import { Operation } from '../Operation.tsx';
-import { orpc } from '../orpc.ts';
+import { orpc, statusOf } from '../orpc.ts';
 import { Header } from './Header.tsx';
 import { i18n } from './i18n.ts';
 import { SignedOutPage, SignInRefusedPage } from './SignInPages.tsx';
-
-const statusOf = (error: unknown) => (error instanceof ORPCError ? error.status : null);
 
 /** No session, or it ended: "Sign in with erxes" again and back to this page. */
 const signIn = () => {
@@ -82,30 +78,6 @@ const SignOut = () => {
   );
 };
 
-/** Operation closed for this member: off the plan, or no Operation role. */
-const Closed = ({ offPlan }: { offPlan: boolean }) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <FullScreen>
-      <EmptyState
-        icon={<IconLock />}
-        title={
-          offPlan
-            ? t('operation-off', 'Operation is not in your plan')
-            : t('no-operation-role', 'You have no Operation role')
-        }
-        description={
-          offPlan
-            ? t('operation-off-hint', 'Your organisation turned Operation off. Its data is kept.')
-            : t('no-operation-role-hint', 'Ask an owner in erxes to give you an Operation role.')
-        }
-        action={<SignOut />}
-      />
-    </FullScreen>
-  );
-};
-
 /** Operation's pages under the header, once the session is known to be good. */
 const SignedIn = () => {
   const account = useQuery(orpc.account.queryOptions());
@@ -119,7 +91,13 @@ const SignedIn = () => {
     );
   }
 
-  if (status === 402 || status === 403) return <Closed offPlan={status === 402} />;
+  if (status === 402 || status === 403) {
+    return (
+      <FullScreen>
+        <Closed offPlan={status === 402} action={<SignOut />} />
+      </FullScreen>
+    );
+  }
 
   if (account.error) {
     return (
