@@ -9,3 +9,5 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+deploy/secrets/
+e2e/test-results/

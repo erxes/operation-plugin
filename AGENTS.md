@@ -42,6 +42,8 @@ without line-by-line review.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
   `pnpm test:migration` (the Mongo import kit, `node:test`), `pnpm check:rls`,
   `pnpm build`. `vp run fix` formats and fixes lint.
+  CI adds the image, its smoke test and `pnpm e2e` (Playwright) in core's stack:
+  `deploy/README.md` lists every job. `pnpm test:migration` runs locally only.
 - Core finds the plugin by these names, so they stay fixed: plugin `operation`,
   remote `operation_ui` exposing `./config` and `./operation`, pages under `/operation/*`.
 - Every table, index and constraint starts with `operation_`, and every table has

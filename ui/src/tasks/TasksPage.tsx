@@ -234,7 +234,7 @@ export const TaskBoard = (props: BoardProps) => {
   );
 };
 
-/** The title: the team, then Tasks. */
+/** The title: the team, then Tasks; without a team, My tasks, as the sidebar names it. */
 const TasksTitle = ({ teamId }: { teamId?: string }) => {
   const { t } = useTranslation('operation');
 
@@ -244,7 +244,7 @@ const TasksTitle = ({ teamId }: { teamId?: string }) => {
   });
 
   const tasks = {
-    label: t('tasks', 'Tasks'),
+    label: teamId ? t('tasks', 'Tasks') : t('my-tasks', 'My tasks'),
     to: teamId ? paths.teamTasks(teamId) : paths.myTasks,
     icon: IconChecklist,
   };
