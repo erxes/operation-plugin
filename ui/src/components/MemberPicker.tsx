@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { memberName, useMemberSearch, useMembers } from '../lib/members.ts';
 import { orpc } from '../orpc.ts';
 import { MemberAvatar } from './MemberAvatar.tsx';
-import { Picker } from './Picker.tsx';
+import { MultiPicker, Picker } from './Picker.tsx';
 import type { Variant } from './pickers.tsx';
 
 /**
@@ -79,6 +79,47 @@ export const MemberPicker = ({
           <MemberAvatar member={undefined} />
         ) : undefined)
       }
+    />
+  );
+};
+
+/**
+ * Any number of people from the organisation, found by search; who is picked stays listed
+ * while the search changes.
+ */
+export const MembersPicker = ({
+  values,
+  onChange,
+  label,
+  ...rest
+}: Variant & {
+  values: string[];
+  onChange: (ids: string[]) => void;
+  label: string;
+}) => {
+  const [search, setSearch] = useState('');
+  const found = useMemberSearch(search);
+  const picked = useMembers(values);
+
+  const options = [
+    ...values.flatMap((id) => picked.get(id) ?? []),
+    ...(found.data ?? []).filter((member) => !values.includes(member.id)),
+  ].map((member) => ({
+    value: member.id,
+    label: memberName(member),
+    icon: <MemberAvatar member={member} />,
+  }));
+
+  return (
+    <MultiPicker
+      {...rest}
+      label={label}
+      placeholder={rest.placeholder ?? label}
+      values={values}
+      onChange={onChange}
+      onSearch={setSearch}
+      loading={found.isFetching}
+      options={options}
     />
   );
 };

@@ -1,6 +1,6 @@
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, cn, toast } from 'erxes-ui';
+import { Button, cn, toast, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { DateField } from '../components/DateField.tsx';
@@ -14,6 +14,8 @@ import type { Member } from '../lib/members.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Progress, ProjectChanges, ProjectSummary } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
+import { plainClick } from '../tasks/useOpenTask.ts';
+import { PROJECT_TYPE } from './record/projectRecord.ts';
 import type { ProjectView, Sort } from './useProjectList.ts';
 
 /** Column widths, shared by the header and the rows. */
@@ -48,6 +50,25 @@ const ProgressCell = ({ progress }: { progress: Progress | undefined }) => (
   </span>
 );
 
+/** The project's name, opening it in core's panel; a modified click keeps the link's own. */
+const ProjectLink = ({ project }: { project: ProjectSummary }) => {
+  const { open } = useOpenRecord();
+
+  return (
+    <Link
+      to={paths.project(project.id)}
+      className="min-w-0 flex-1 truncate font-medium hover:underline"
+      onClick={(event) => {
+        if (!plainClick(event)) return;
+        event.preventDefault();
+        open({ contentType: PROJECT_TYPE, contentId: project.id });
+      }}
+    >
+      {project.name}
+    </Link>
+  );
+};
+
 /**
  * One project: status, name, teams, priority, lead, target date and progress.
  * Status, priority, lead and target date change in place for those allowed.
@@ -81,9 +102,7 @@ export const ProjectRow = ({
         value={project.status}
         onChange={(status) => change({ status })}
       />
-      <Link to={paths.project(project.id)} className="min-w-0 flex-1 truncate font-medium">
-        {project.name}
-      </Link>
+      <ProjectLink project={project} />
       {wide && teamNames !== null && (
         <span className={cn(COLUMNS.teams, 'truncate text-xs text-muted-foreground')}>
           {teamNames}

@@ -1,7 +1,15 @@
 import { IconBriefcase, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, PageContainer, PageHeader, Select, Skeleton, Switch } from 'erxes-ui';
-import { type ReactNode, useState } from 'react';
+import {
+  Button,
+  PageContainer,
+  PageHeader,
+  Select,
+  Skeleton,
+  Switch,
+  useOpenRecord,
+} from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SearchField, StatusTypeSelect } from '../components/ListFilters.tsx';
 import { PageTitle } from '../components/PageTitle.tsx';
@@ -11,8 +19,8 @@ import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
 import { useWide } from '../lib/useWide.ts';
 import { orpc } from '../orpc.ts';
-import { ProjectCreateDialog } from './ProjectCreateDialog.tsx';
 import { ProjectList } from './ProjectList.tsx';
+import { PROJECT_TYPE } from './record/projectRecord.ts';
 import { type ProjectView, SORTS, useProjectList, useProjectView } from './useProjectList.ts';
 
 const SORT_LABELS: Record<(typeof SORTS)[number], [key: string, english: string]> = {
@@ -125,7 +133,7 @@ const ListSkeleton = () => (
 export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
-  const [creating, setCreating] = useState(false);
+  const { openNew } = useOpenRecord();
   const view = useProjectView();
   const list = useProjectList(teamId, view);
   const wide = useWide();
@@ -138,7 +146,7 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
   useLive(['projects'], [orpc.projects.key()]);
 
   const newProject = me.can('project.create') && (
-    <Button onClick={() => setCreating(true)}>
+    <Button onClick={() => openNew(PROJECT_TYPE, { teamId })}>
       <IconPlus />
       {t('new-project', 'New project')}
     </Button>
@@ -177,7 +185,6 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
       ) : (
         <ProjectList list={list} view={view} wide={wide} showTeams={!teamId} />
       )}
-      <ProjectCreateDialog open={creating} onOpenChange={setCreating} teamId={teamId} />
     </PageContainer>
   );
 };

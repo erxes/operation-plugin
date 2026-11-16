@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MemberLabel } from '../components/MemberAvatar.tsx';
 import { ProgressBreakdown, ProgressChart, ProgressSummary } from '../components/Progress.tsx';
 import { ErrorState } from '../components/States.tsx';
+import { useLive } from '../lib/live.ts';
 import { useMembers } from '../lib/members.ts';
 import type { Project } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
@@ -16,6 +17,9 @@ export const ProjectProgress = ({ project }: { project: Project }) => {
   const chart = useQuery(orpc.projects.chart.queryOptions({ input: { id: project.id } }));
   const teams = useTeamsById();
   const members = useMembers((progress.data?.byAssignee ?? []).map((row) => row.assigneeId));
+
+  // A task's change anywhere may move the project's scope.
+  useLive(['tasks'], [orpc.projects.progress.key(), orpc.projects.chart.key()]);
 
   if (progress.error) return <ErrorState error={progress.error} />;
 

@@ -9,6 +9,7 @@ import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { useMe } from './lib/me.ts';
 import { addOperationStyles } from './pluginStyles.ts';
+import { PROJECT_TYPE } from './projects/record/projectRecord.ts';
 import { TASK_TYPE } from './tasks/record/taskRecord.ts';
 
 addOperationStyles();
@@ -16,12 +17,6 @@ addOperationStyles();
 // Each page is its own chunk, fetched when it first opens.
 const TasksPage = lazyNamed(() => import('./tasks/TasksPage.tsx'), 'TasksPage');
 const ProjectsPage = lazyNamed(() => import('./projects/ProjectsPage.tsx'), 'ProjectsPage');
-
-const ProjectDetailPage = lazyNamed(
-  () => import('./projects/ProjectDetailPage.tsx'),
-  'ProjectDetailPage',
-);
-
 const TriagePage = lazyNamed(() => import('./triages/TriagePage.tsx'), 'TriagePage');
 const CyclesPage = lazyNamed(() => import('./cycles/CyclesPage.tsx'), 'CyclesPage');
 const CycleDetailPage = lazyNamed(() => import('./cycles/CycleDetailPage.tsx'), 'CycleDetailPage');
@@ -34,8 +29,16 @@ const TeamProjects = () => <ProjectsPage teamId={useParams().teamId} />;
 /** A task on its own page, as core draws a customer's: where its panel's expand leads. */
 const TaskPage = () => <RecordPage contentType={TASK_TYPE} contentId={useParams().taskId ?? ''} />;
 
+/** A project on its own page, where its panel's expand leads. */
+const ProjectPage = () => (
+  <RecordPage contentType={PROJECT_TYPE} contentId={useParams().projectId ?? ''} />
+);
+
 // The old plugin's addresses, which notifications, mentions and bookmarks still use.
 const OldTeamHome = () => <Navigate to={paths.teamTasks(useParams().teamId ?? '')} replace />;
+
+// A project's `/overview` and `/tasks` tabs, under a team or not, are tabs of its record now.
+const OldProjectLink = () => <Navigate to={paths.project(useParams().projectId ?? '')} replace />;
 
 const OldTriageLink = () => {
   const { teamId = '', triageId = '' } = useParams();
@@ -71,7 +74,8 @@ const MainRoutes = () => {
           <Route path="tasks" element={<TasksPage mine />} />
           <Route path="tasks/:taskId" element={<TaskPage />} />
           <Route path="projects" element={<ProjectsPage />} />
-          <Route path="projects/:projectId/:tab?" element={<ProjectDetailPage />} />
+          <Route path="projects/:projectId" element={<ProjectPage />} />
+          <Route path="projects/:projectId/:tab" element={<OldProjectLink />} />
           <Route path="team/:teamId" element={<OldTeamHome />} />
           <Route path="team/:teamId/tasks" element={<TeamTasks />} />
           <Route path="team/:teamId/tasks/:taskId" element={<TaskPage />} />
@@ -80,6 +84,7 @@ const MainRoutes = () => {
           <Route path="team/:teamId/cycles" element={<CyclesPage />} />
           <Route path="team/:teamId/cycles/:cycleId" element={<CycleDetailPage />} />
           <Route path="team/:teamId/projects" element={<TeamProjects />} />
+          <Route path="team/:teamId/projects/:projectId/:tab?" element={<OldProjectLink />} />
           <Route path="*" element={<Navigate to={paths.myTasks} replace />} />
         </Routes>
       </Suspense>

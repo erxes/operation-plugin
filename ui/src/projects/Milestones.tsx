@@ -173,7 +173,7 @@ const MilestoneRow = ({
   );
 };
 
-/** A project's milestones with their progress; tasks join one from the task page. */
+/** A project's milestones with their progress; tasks join one from the task's panel. */
 export const Milestones = ({ projectId }: { projectId: string }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
@@ -181,7 +181,7 @@ export const Milestones = ({ projectId }: { projectId: string }) => {
   const [adding, setAdding] = useState(false);
   const canManage = me.can('milestone.manage');
 
-  useLive([`milestones.${projectId}`], [orpc.milestones.key()]);
+  useLive([`milestones.${projectId}`, 'tasks'], [orpc.milestones.key()]);
 
   return (
     <section aria-labelledby="operation-milestones" className="flex flex-col gap-3">

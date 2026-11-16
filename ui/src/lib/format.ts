@@ -13,6 +13,3 @@ export const taskRef = (teamName: string | undefined, number: number) =>
 
 export const percent = (part: number, whole: number) =>
   whole > 0 ? Math.round((part / whole) * 100) : 0;
-
-/** Blank text is no description: the API stores null. */
-export const textOrNull = (value: string) => (value.trim() ? value : null);

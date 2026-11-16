@@ -52,7 +52,7 @@ const useOpenCycleId = (task: Task) => {
 };
 
 /** Copies text, with a toast either way. */
-const useClipboard = () => {
+export const useClipboard = () => {
   const { t } = useTranslation('operation');
 
   return async (value: string) => {
