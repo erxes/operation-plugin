@@ -1,4 +1,4 @@
-import { createORPCClient } from '@orpc/client';
+import { createORPCClient, ORPCError } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
 import { createTanstackQueryUtils } from '@orpc/tanstack-query';
 import type { Client } from '@operation/api';
@@ -36,3 +36,6 @@ const client: Client = createORPCClient(link);
 
 /** TanStack Query options per procedure: `useQuery(orpc.items.list.queryOptions({ input }))`. */
 export const orpc = createTanstackQueryUtils(client);
+
+/** The HTTP status of a failed call: 401 signed out, 403 refused, 402 off the plan. */
+export const statusOf = (error: unknown) => (error instanceof ORPCError ? error.status : null);
