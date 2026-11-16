@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { TRecordContacts, TRecordProperties } from 'erxes-ui';
 import { paths } from '../../layout/paths.ts';
 import { useLive } from '../../lib/live.ts';
+import { TASK_LIMITS } from '../../lib/propertyLimits.ts';
 import { useMutationHandlers } from '../../lib/mutations.ts';
 import type { TaskChanges } from '../../lib/types.ts';
 import { orpc, PLUGIN } from '../../orpc.ts';
@@ -20,6 +21,16 @@ export const taskProperties: TRecordProperties = {
   type: TASK_TIMELINE,
   values: (id) => orpc.tasks.properties.queryOptions({ input: { id } }),
   save: (id, patch) => orpc.tasks.setProperties.call({ id, patch }),
+  limits: TASK_LIMITS,
+  // Under the task's key, so moving it to another team or project shows that one's groups.
+  appliesTo: (id) => ({
+    queryKey: [...orpc.tasks.get.queryKey({ input: { id } }), 'applies-to'],
+    queryFn: async ({ signal }) => {
+      const task = await orpc.tasks.get.call({ id }, { signal });
+
+      return { team: [task.teamId], project: task.projectId ? [task.projectId] : [] };
+    },
+  }),
 };
 
 /** The task a panel shows, and its team; its slots share these queries, kept live. */

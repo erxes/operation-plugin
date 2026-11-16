@@ -2,10 +2,12 @@ import type { RouterClient } from '@orpc/server';
 import { cycleProcedures } from '#/modules/cycles/cycles.ts';
 import { milestoneProcedures } from '#/modules/milestones/milestones.ts';
 import { projectProcedures } from '#/modules/projects/projects.ts';
+import { projectTransferProcedures } from '#/modules/projects/transfer.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import { statusProcedures } from '#/modules/statuses/statuses.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { taskProcedures } from '#/modules/tasks/tasks.ts';
+import { taskTransferProcedures } from '#/modules/tasks/transfer.ts';
 import { teamProcedures } from '#/modules/teams/teams.ts';
 import { templateProcedures } from '#/modules/templates/templates.ts';
 import { triageProcedures } from '#/modules/triages/triages.ts';
@@ -14,9 +16,9 @@ import { triageProcedures } from '#/modules/triages/triages.ts';
 export const router = {
   teams: teamProcedures,
   statuses: statusProcedures,
-  tasks: taskProcedures,
+  tasks: { ...taskProcedures, ...taskTransferProcedures },
   triages: triageProcedures,
-  projects: projectProcedures,
+  projects: { ...projectProcedures, ...projectTransferProcedures },
   milestones: milestoneProcedures,
   cycles: cycleProcedures,
   templates: templateProcedures,

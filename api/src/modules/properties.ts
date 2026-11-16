@@ -1,4 +1,5 @@
 import {
+  type AppliesTo,
   CustomFieldsPatch,
   CustomValue,
   type CustomFields,
@@ -33,6 +34,7 @@ export type CheckProperties = (input: {
   contentType: PluginRecordType;
   current: Values;
   patch: z.infer<typeof CustomFieldsPatch>;
+  appliesTo: AppliesTo;
 }) => Promise<{ values: Values }>;
 
 /** Core refuses a field that isn't the type's or a value that doesn't fit: 400 with its reason. */
@@ -42,6 +44,8 @@ const isRefusal = (error: unknown): error is Error =>
 /**
  * Has core check `patch` against the record's values, outside any transaction, then saves the
  * patched fields onto the values as they are by then, so a save beside it keeps its fields.
+ * `appliesTo` tells core the record's team and project, so it refuses fields of a group
+ * limited to others (`ui/src/lib/propertyLimits.ts` lists the limits).
  */
 export const patchProperties = async (
   orgId: string,
@@ -55,18 +59,24 @@ export const patchProperties = async (
     check: CheckProperties;
   },
   record: {
-    read: (tx: Tx) => Promise<Record<string, unknown>>;
+    read: (tx: Tx) => Promise<{ data: Record<string, unknown>; appliesTo: AppliesTo }>;
     save: (tx: Tx, values: Record<string, unknown>) => Promise<Record<string, unknown>>;
   },
 ) => {
-  const current = await withOrg(orgId, async (tx) => valuesOf(await record.read(tx)));
+  const { current, appliesTo } = await withOrg(orgId, async (tx) => {
+    const { data, appliesTo: of } = await record.read(tx);
 
-  const { values } = await check({ contentType, current, patch }).catch((error: unknown) => {
-    throw isRefusal(error) ? refused(error.message) : error;
+    return { current: valuesOf(data), appliesTo: of };
   });
 
+  const { values } = await check({ contentType, current, patch, appliesTo }).catch(
+    (error: unknown) => {
+      throw isRefusal(error) ? refused(error.message) : error;
+    },
+  );
+
   return withOrg(orgId, async (tx) => {
-    const latest = await record.read(tx);
+    const { data: latest } = await record.read(tx);
     const kept = Object.entries(latest).filter(([field]) => !(field in patch));
     const patched = Object.entries(values).filter(([field]) => field in patch);
 

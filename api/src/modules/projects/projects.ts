@@ -234,7 +234,11 @@ const setProperties = writesThroughCore(PERMISSIONS.projectUpdate)
         check: (input) => core.forOrg(member.orgId).fields.check(input),
       },
       {
-        read: async (tx) => (await getProject(tx, id)).propertiesData,
+        read: async (tx) => {
+          const project = await getProject(tx, id);
+
+          return { data: project.propertiesData, appliesTo: { team: project.teamIds } };
+        },
         save: async (tx, propertiesData) =>
           (await updateProject(tx, member, id, { propertiesData })).propertiesData,
       },

@@ -28,7 +28,11 @@ const setup = async () => {
       lead.orgId,
       { contentType: TIMELINES.task, patch: values, check },
       {
-        read: async (tx) => (await getTask(tx, task.id)).propertiesData,
+        read: async (tx) => {
+          const row = await getTask(tx, task.id);
+
+          return { data: row.propertiesData, appliesTo: { team: [row.teamId] } };
+        },
         save: async (tx, propertiesData) =>
           (await updateTask(tx, lead, task.id, { propertiesData })).propertiesData,
       },
@@ -76,6 +80,19 @@ describe('task properties', () => {
     });
 
     expect(saved).toEqual({ owner: 'ops', size: 'S' });
+  });
+
+  it('tells core what the record is in, so a group limited to other teams is refused', async () => {
+    const { task, patch } = await setup();
+    const asked: Parameters<CheckProperties>[0][] = [];
+
+    await patch({ size: 'L' }, async (input) => {
+      asked.push(input);
+
+      return applies(input);
+    });
+
+    expect(asked).toMatchObject([{ appliesTo: { team: [task.teamId] }, patch: { size: 'L' } }]);
   });
 
   it('answers 400 with core’s reason when core refuses the patch', async () => {

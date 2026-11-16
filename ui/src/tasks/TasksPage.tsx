@@ -29,6 +29,7 @@ import { TASK_TYPE } from './record/taskRecord.ts';
 import { NoTasks, TasksBoard } from './TasksBoard.tsx';
 import { TasksList } from './TasksList.tsx';
 import { TasksTable } from './TasksTable.tsx';
+import { TasksTransfer } from './TasksTransfer.tsx';
 import { type TaskScope, useTaskFields } from './useTaskFields.tsx';
 import { TASKS_SCOPE, useTasksScope } from './useTaskKeys.ts';
 import { totalOf, useTasks } from './useTasks.ts';
@@ -75,14 +76,23 @@ type BoardProps = {
   title?: ReactNode;
 };
 
-/** The page's title and its Add task button (`C`). */
-const BoardHeader = ({ title, create }: { title: ReactNode; create?: () => void }) => {
+/** The page's title, Import and Export, and its Add task button (`C`). */
+const BoardHeader = ({
+  title,
+  create,
+  filter,
+}: {
+  title: ReactNode;
+  create?: () => void;
+  filter: TaskFilter;
+}) => {
   const { t } = useTranslation('operation');
 
   return (
     <PageHeader>
       <PageHeader.Start>{title}</PageHeader.Start>
       <PageHeader.End>
+        <TasksTransfer filter={filter} teamId={filter.teamId} name={t('tasks', 'Tasks')} />
         {create && (
           <Button onClick={create}>
             <IconPlus />
@@ -200,7 +210,7 @@ export const TaskBoard = (props: BoardProps) => {
 
   return (
     <>
-      {title && <BoardHeader title={title} create={create && (() => create())} />}
+      {title && <BoardHeader title={title} create={create && (() => create())} filter={filter} />}
       <div className="flex min-h-0 flex-1 flex-col">
         <ViewBar allLabel={t('all-tasks', 'All tasks')} tabs={props.mine ? <WhoTabs /> : undefined}>
           <ListFilter

@@ -9,11 +9,10 @@ GraphQL types (44) are listed in `migration/inventory.json` for reference; proce
 
 ## Not ported
 
-169 items are done and 40 are open:
+183 items are done and 26 are open:
 
-- Gaps in core, to file as issues: GitHub's public webhook and setup routes, import and export, segments, default roles.
+- Gaps in core, to file as issues: GitHub's public webhook and setup routes, segments, default roles.
 - GitHub integration (tables, procedures, settings page, `GITHUB_*` env). It waits on core's public routes.
-- Custom fields on tasks (`modules/fields`). The old ones lived in core, but core's fields cover customers, companies and products only.
 - Automation triggers "Milestone reached" and "Team work completed" are published with `isFirst`, `isLast` and `allReached`, which cover the old "some", "first", "last" and whole-project modes. "Every milestone or team in a chosen set" waits on core: a plugin can't read an automation's trigger settings.
 - `cpGetProjects`, the client-portal query, has no caller until core has a client portal.
 
@@ -28,6 +27,8 @@ Other changes from the old plugin:
 - Core's audit log (`core_record_audit()`, in the change's transaction) gets deletions of tasks, projects, teams, statuses, milestones and cycles, team membership changes, cycles ended early, declined triage and settings changes. Creating and editing records go on the record's Activity tab in core.
 - History and notes are core's: each task, project, cycle and triage request has a timeline in the manifest (`timelines`), and the plugin publishes what happens to it (created, each changed field, status moves, assigned, linked, completed) with `core_publish_event` in the change's transaction. Notes are written on core's Activity tab. `pnpm migrate:notes` brings the old notes onto those timelines with their authors and dates (core's `activities.importNote`, scope `activities:write`). The old history still imports into `operation_activities`, which nothing reads: core has no way for a plugin to import past events without delivering them.
 - The project chart counts scope by day, without the old per-status breakdown.
+- Custom fields are core's record properties. A field group can be limited to some teams (tasks and projects) or projects (tasks), as old sales limited them to boards and pipelines.
+- Import and export are CSV files on the Tasks and Projects pages: tasks import into the page's team, projects into the teams a row names. Rows that fail come back as a file. Custom fields aren't in the files.
 
 ## Plugin-wide
 
@@ -38,15 +39,15 @@ Other changes from the old plugin:
 
 ### Core calls
 
-- [ ] core `users.find` → contract `users.list` (member needs team.view; keep user ids on the server) `operation_api/src/meta/import-export/export/getProjectExportData.ts:126`
-- [ ] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/meta/import-export/export/getProjectExportData.ts:137`
-- [ ] core `users.find` → contract `users.list` (member needs team.view; keep user ids on the server) `operation_api/src/meta/import-export/export/getTaskExportData.ts:194`
-- [ ] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/meta/import-export/export/getTaskExportData.ts:225`
-- [ ] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/meta/import-export/import/processTaskRows.ts:569`
-- [ ] core `fields.validateFieldValues` → plugin-owned `zod in the procedure input` `operation_api/src/meta/import-export/import/processTaskRows.ts:623`
-- [ ] core `users.find` → contract `users.list` (member needs team.view; keep user ids on the server) `operation_api/src/meta/import-export/import/processTaskRows.ts:775`
-- [ ] core `fields.find` → plugin-owned `operation_fields` (core custom fields cover customers, companies and products) `operation_api/src/meta/import-export/utils.ts:195`
-- [ ] core `fieldsGroups.find` → plugin-owned `operation_fields` `operation_api/src/meta/import-export/utils.ts:217`
+- [x] core `users.find` → contract `users.list` (member needs team.view; keep user ids on the server) `operation_api/src/meta/import-export/export/getProjectExportData.ts:126`
+- [x] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/meta/import-export/export/getProjectExportData.ts:137`
+- [x] core `users.find` → contract `users.list` (member needs team.view; keep user ids on the server) `operation_api/src/meta/import-export/export/getTaskExportData.ts:194`
+- [x] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/meta/import-export/export/getTaskExportData.ts:225`
+- [x] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/meta/import-export/import/processTaskRows.ts:569`
+- [x] core `fields.validateFieldValues` → plugin-owned `zod in the procedure input` `operation_api/src/meta/import-export/import/processTaskRows.ts:623`
+- [x] core `users.find` → contract `users.list` (member needs team.view; keep user ids on the server) `operation_api/src/meta/import-export/import/processTaskRows.ts:775`
+- [x] core `fields.find` → core record properties (`tasks.setProperties`); a file's columns cover the built-in fields `operation_api/src/meta/import-export/utils.ts:195`
+- [x] core `fieldsGroups.find` → core record properties, limited to teams and projects `operation_api/src/meta/import-export/utils.ts:217`
 - [x] core `configs.getConfig` → plugin-owned `operation_settings` (country and currency: organizations.current (sdk)) `operation_api/src/worker/dailyCheckCycles.ts:24`
 
 ### Events
@@ -65,9 +66,9 @@ Other changes from the old plugin:
 
 ### Registrations
 
-- [ ] import-export `operation:task.task` (import) → **gap**: core's import and export cover contacts only `operation_api/src/main.ts:82`
-- [ ] import-export `operation:task.task` (export) → **gap**: core's import and export cover contacts only `operation_api/src/main.ts:107`
-- [ ] import-export `operation:project.project` (export) → **gap**: core's import and export cover contacts only `operation_api/src/main.ts:112`
+- [x] import-export `operation:task.task` (import) → plugin `tasks.import`, CSV read in the browser `operation_api/src/main.ts:82`
+- [x] import-export `operation:task.task` (export) → plugin `tasks.export`, CSV written in the browser `operation_api/src/main.ts:107`
+- [x] import-export `operation:project.project` (export) → `projects.list` paged in the browser; `projects.import` too `operation_api/src/main.ts:112`
 - [x] notification `taskAssignee` (task) → sdk `manifest.notificationKinds` `operation_api/src/meta/notifications.ts:16`
 - [x] notification `noteMention` (note) → sdk `manifest.notificationKinds` `operation_api/src/meta/notifications.ts:29`
 - [x] notification `triageCreated` (triage) → sdk `manifest.notificationKinds` `operation_api/src/meta/notifications.ts:43`
@@ -172,8 +173,8 @@ Other changes from the old plugin:
 
 ### Core calls
 
-- [ ] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/modules/fields/fieldUtils.ts:294`
-- [ ] core `fields.validateFieldValues` → plugin-owned `zod in the procedure input` `operation_api/src/modules/fields/validatePropertiesData.ts:7`
+- [x] core `tags.find` → plugin-owned `operation_tags` (core's tags are for customers and companies (decision 9)) `operation_api/src/modules/fields/fieldUtils.ts:294`
+- [x] core `fields.validateFieldValues` → core `fields.check`, which refuses a field whose group isn't on the task's team or project `operation_api/src/modules/fields/validatePropertiesData.ts:7`
 
 ## githubIntegration
 
