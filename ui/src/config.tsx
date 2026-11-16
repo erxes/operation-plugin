@@ -12,6 +12,7 @@ import type { IUIConfig } from 'erxes-ui';
 import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from './cycles/record/cycleRecord.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { PLUGIN } from './orpc.ts';
+import { SETTINGS_PAGES } from './settings/settingsPages.ts';
 import {
   PROJECT_TIMELINE,
   PROJECT_TYPE,
@@ -82,6 +83,8 @@ export const CONFIG: IUIConfig = {
   path: PLUGIN,
   icon: IconChecklist,
   modules: [{ name: PLUGIN, path: PLUGIN, icon: IconChecklist }],
+  // Core links these from its settings sidebar, under Operation; they open in the plugin.
+  settings: SETTINGS_PAGES.map(({ path, label, icon }) => ({ path, label, icon })),
   recordTypes: [
     {
       contentType: TASK_TYPE,
