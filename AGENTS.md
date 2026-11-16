@@ -67,7 +67,7 @@ without line-by-line review.
   table or column, `verify` before calling a change done.
 - This repo ports the old erxes `operation` plugin. Work through
   `MIGRATION.md` with the `plugin-migrate` skill. Teams, statuses, tasks,
-  projects, milestones, cycles, triage, notes, activity, templates, tags and
+  projects, milestones, cycles, triage, templates, tags and
   settings are ported; the open items are under "Not ported" there.
   `pnpm migrate:import` copies one organisation's old Mongo data in.
 - Development: `pnpm dev:api` restarts on any file change in this repo, so

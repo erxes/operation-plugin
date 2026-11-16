@@ -1,13 +1,13 @@
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Alert, Button, Editor, Kbd, Skeleton, useFormat } from 'erxes-ui';
+import { Alert, Button, Editor, Kbd, RecordTimeline, Skeleton, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { PriorityPicker, TagsPicker } from '../components/pickers.tsx';
 import { PropertyRow } from '../components/PropertyRow.tsx';
 import { ErrorState } from '../components/States.tsx';
 import { TitleInput } from '../components/TitleInput.tsx';
-import { Feed } from '../feed/Feed.tsx';
+
 import { taskRef } from '../lib/format.ts';
 import { useMe } from '../lib/me.ts';
 import { memberName, useMembers } from '../lib/members.ts';
@@ -20,7 +20,7 @@ export const DECLINED = STATUS_TYPES.cancelled;
 
 export type TriageDialog = 'accept' | 'decline' | null;
 
-const keys = () => [orpc.triages.key(), orpc.activities.key()];
+const keys = () => [orpc.triages.key()];
 
 /** The request's number and state, with Decline and Accept and their keys. */
 const TriageToolbar = ({
@@ -167,7 +167,7 @@ export const TriageDetail = ({
             className="h-auto min-h-24"
           />
         </div>
-        <Feed contentType="triage" contentId={item.id} currentUserId={me.userId} />
+        <RecordTimeline type="operation.triage" id={item.id} />
       </div>
     </div>
   );

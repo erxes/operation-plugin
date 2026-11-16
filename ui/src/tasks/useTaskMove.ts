@@ -16,7 +16,7 @@ export const useTaskMove = (task: Task, onOpenChange: (open: boolean) => void) =
 
   const move = useMutation(
     orpc.tasks.update.mutationOptions(
-      useMutationHandlers([orpc.tasks.key(), orpc.activities.key()], () => {
+      useMutationHandlers([orpc.tasks.key()], () => {
         toast({ title: t('task-moved', 'Task moved') });
         onOpenChange(false);
       }),

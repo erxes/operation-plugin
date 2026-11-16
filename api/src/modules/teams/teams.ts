@@ -12,9 +12,7 @@ import {
   tasks,
   teamMembers,
   teams,
-  triages,
 } from '#/db/schema.ts';
-import { removeTrail } from '#/modules/activities/activities.ts';
 import { notFound, reads, writes } from '#/orpc.ts';
 import { Id, IdList, Removed } from '#/modules/shared.ts';
 
@@ -179,16 +177,6 @@ const remove = writes(PERMISSIONS.teamRemove)
     // A project of this team only goes with it; projects of several teams drop it.
     const onlyThisTeam = sql`${projects.teamIds} = array[${input.id}]::text[]`;
 
-    // Tasks and triage requests cascade with the team; their notes and history don't.
-    await removeTrail(
-      tx,
-      tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.teamId, input.id)),
-    );
-    await removeTrail(
-      tx,
-      tx.select({ id: triages.id }).from(triages).where(eq(triages.teamId, input.id)),
-    );
-    await removeTrail(tx, tx.select({ id: projects.id }).from(projects).where(onlyThisTeam));
     await tx.delete(teams).where(eq(teams.id, input.id));
     await tx.delete(projects).where(onlyThisTeam);
     await tx
@@ -218,7 +206,6 @@ const notifyAdded = async (
     type: EVENTS.teamMemberAdded,
     payload: { teamId: team.id, memberIds: userIds },
     actorUserId: member.userId,
-    entity: { type: 'operation.team', id: team.id },
     link: `/operation/team/${team.id}`,
     notify: {
       userIds,

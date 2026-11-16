@@ -5,9 +5,9 @@ import { liveSignal } from '#/db/core-functions.ts';
 import { milestones, projects, tasks } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { notFound, refused } from '#/orpc.ts';
-import { changeEntries, recordActivities } from '#/modules/activities/activities.ts';
 import { checkCycle, statusFor } from './queries.ts';
-import { type Actor, assigned, statusChangedEvents, type Task, TaskFields } from './service.ts';
+import { publishTaskChanges } from './events.ts';
+import { type Actor, type Task, TaskFields } from './service.ts';
 
 /** What the list's selection can change on many tasks at once. */
 export const BulkChanges = TaskFields.pick({
@@ -77,12 +77,12 @@ const checkChanges = async (tx: Tx, before: Task[], input: BulkChanges) => {
 
 /**
  * Applies `input` to every task in `ids` the organisation has, in a few
- * set-based statements, with the history, events and live signals `updateTask`
+ * set-based statements, with the events and live signals `updateTask`
  * records for one. Returns the tasks as they are now.
  */
 export const updateTasks = async (tx: Tx, actor: Actor, ids: string[], input: BulkChanges) => {
   // Locked, in id order so two bulk changes can't deadlock: a task can't move
-  // team or go away between these checks and the update, so the history and
+  // team or go away between these checks and the update, so the events and
   // signals cover exactly the tasks the update changes.
   const before = await tx
     .select()
@@ -118,13 +118,6 @@ export const updateTasks = async (tx: Tx, actor: Actor, ids: string[], input: Bu
       );
   }
 
-  await recordActivities(
-    tx,
-    before.flatMap((task) =>
-      changeEntries({ orgId: actor.orgId, contentId: task.id, userId: actor.userId }, task, input),
-    ),
-  );
-
   const after = await tx
     .update(tasks)
     .set({ ...input, ...extra })
@@ -138,11 +131,7 @@ export const updateTasks = async (tx: Tx, actor: Actor, ids: string[], input: Bu
   await inOrder(after, async (task) => {
     const was = previous.get(task.id);
 
-    if (!was) return;
-
-    if (task.assigneeId && task.assigneeId !== was.assigneeId) await assigned(tx, actor, task);
-
-    if (task.statusId !== was.statusId) await statusChangedEvents(tx, actor, task, was);
+    if (was) await publishTaskChanges(tx, actor, task, was);
   });
 
   await liveSignal(tx, actor.orgId, 'tasks', ...found.map((id) => `task.${id}`));

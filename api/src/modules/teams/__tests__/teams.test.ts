@@ -137,7 +137,7 @@ describe('teams', () => {
     await call(router.statuses.remove, { id: added.id }, as(lead));
   });
 
-  it('deleting a team takes its tasks’ and only-team projects’ notes and history too', async () => {
+  it('deleting a team takes its tasks and only-team projects, and leaves shared ones', async () => {
     const lead = memberOf(newOrg(), 'lead');
     const team = await call(router.teams.create, { name: 'Gone' }, as(lead));
     const other = await call(router.teams.create, { name: 'Stays' }, as(lead));
@@ -150,25 +150,14 @@ describe('teams', () => {
       as(lead),
     );
 
-    for (const [contentType, contentId] of [
-      ['task', task.id],
-      ['project', solo.id],
-      ['project', shared.id],
-    ] as const) {
-      await call(router.notes.create, { contentType, contentId, content: 'note' }, as(lead));
-    }
-
-    await call(router.tasks.update, { id: task.id, priority: 2 }, as(lead));
     await call(router.teams.remove, { id: team.id }, as(lead));
 
-    const notesOf = (contentId: string) => call(router.notes.list, { contentId }, as(lead));
-
-    expect(await notesOf(task.id)).toEqual([]);
-    expect(await notesOf(solo.id)).toEqual([]);
-    expect(await notesOf(shared.id)).toHaveLength(1);
-    expect((await call(router.activities.list, { contentId: task.id }, as(lead))).items).toEqual(
-      [],
-    );
+    await expect(call(router.tasks.get, { id: task.id }, as(lead))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(call(router.projects.get, { id: solo.id }, as(lead))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(await call(router.projects.get, { id: shared.id }, as(lead))).toMatchObject({
       teamIds: [other.id],
     });

@@ -1,0 +1,79 @@
+import { EVENTS, TIMELINES } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { publishEvent, publishEvents } from '#/db/core-functions.ts';
+import type { cycles } from '#/db/schema.ts';
+import {
+  about,
+  fieldChanges,
+  type RecordEvent,
+  type TimelineActor,
+  type TrackedFields,
+} from '#/modules/timeline.ts';
+
+// What happens to a cycle, on its timeline (`operation.cycle`).
+
+type Cycle = typeof cycles.$inferSelect;
+
+/** The cycle's own page, where its timeline is. */
+const cycleLink = (cycle: Pick<Cycle, 'id' | 'teamId'>) =>
+  `/operation/team/${cycle.teamId}/cycles/${cycle.id}`;
+
+const fieldsOf = ({
+  orgId: _org,
+  description: _text,
+  statistics: _statistics,
+  unfinishedTaskIds: _unfinished,
+  id,
+  ...cycle
+}: Cycle) => ({ cycleId: id, ...cycle });
+
+const aboutCycle = (actor: TimelineActor, cycle: Cycle, event: RecordEvent) =>
+  about(
+    actor,
+    { entityType: TIMELINES.cycle, id: cycle.id, link: cycleLink(cycle), fields: fieldsOf(cycle) },
+    event,
+  );
+
+export const publishCycleCreated = (tx: Tx, actor: TimelineActor, cycle: Cycle) =>
+  publishEvent(
+    tx,
+    aboutCycle(actor, cycle, {
+      type: EVENTS.cycleCreated,
+      summary: `Cycle ${cycle.name} created`,
+      dedupeKey: `cycle:${cycle.id}:created`,
+    }),
+  );
+
+const FIELDS = [
+  ['description', 'description'],
+  ['startDate', 'start date'],
+  ['endDate', 'end date'],
+] as const satisfies TrackedFields<Cycle>;
+
+export const publishCycleChanges = (tx: Tx, actor: TimelineActor, cycle: Cycle, before: Cycle) =>
+  publishEvents(
+    tx,
+    fieldChanges(EVENTS.cycleChanged, before, cycle, FIELDS).map((event) =>
+      aboutCycle(actor, cycle, event),
+    ),
+  );
+
+/** Ended, by a member early or by the cycle job on its day; its open tasks moved on. */
+export const publishCycleEnded = (
+  tx: Tx,
+  actor: TimelineActor,
+  cycle: Cycle,
+  next: Pick<Cycle, 'id' | 'name'>,
+  unfinishedTaskIds: string[],
+) =>
+  publishEvent(
+    tx,
+    aboutCycle(actor, cycle, {
+      type: EVENTS.cycleEnded,
+      payload: { nextCycleId: next.id, unfinishedTaskIds },
+      summary: unfinishedTaskIds.length
+        ? `${cycle.name} ended; ${unfinishedTaskIds.length} open tasks moved to ${next.name}`
+        : `${cycle.name} ended`,
+      dedupeKey: `cycle:${cycle.id}:ended`,
+    }),
+  );

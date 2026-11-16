@@ -24,7 +24,8 @@ const CORE_FUNCTIONS = readFileSync(new URL('./core-functions.sql', import.meta.
 const CORE_STAND_INS = `
 CREATE TABLE test_core_events (
   id serial PRIMARY KEY, org_id text, type text, payload jsonb, subject_type text,
-  subject_id text, summary text, link text, notify jsonb, dedupe_key text, actor_user_id text
+  subject_id text, summary text, link text, notify jsonb, dedupe_key text, actor_user_id text,
+  entity_type text, entity_id text
 );
 CREATE TABLE test_core_signals (id serial PRIMARY KEY, org_id text, plugin text, topic text);
 CREATE OR REPLACE FUNCTION core_publish_event(
@@ -33,8 +34,8 @@ CREATE OR REPLACE FUNCTION core_publish_event(
   p_link text DEFAULT NULL, p_notify jsonb DEFAULT NULL, p_dedupe_key text DEFAULT NULL,
   p_actor_user_id text DEFAULT NULL, p_entity_type text DEFAULT NULL, p_entity_id text DEFAULT NULL
 ) RETURNS text LANGUAGE sql SECURITY DEFINER AS $$
-  INSERT INTO test_core_events (org_id, type, payload, subject_type, subject_id, summary, link, notify, dedupe_key, actor_user_id)
-  VALUES (p_org_id, p_type, p_payload, p_subject_type, p_subject_id, p_summary, p_link, p_notify, p_dedupe_key, p_actor_user_id)
+  INSERT INTO test_core_events (org_id, type, payload, subject_type, subject_id, summary, link, notify, dedupe_key, actor_user_id, entity_type, entity_id)
+  VALUES (p_org_id, p_type, p_payload, p_subject_type, p_subject_id, p_summary, p_link, p_notify, p_dedupe_key, p_actor_user_id, p_entity_type, p_entity_id)
   RETURNING id::text
 $$;
 CREATE OR REPLACE FUNCTION core_live_signal(p_org_id text, p_plugin text, p_topic text, p_user_ids text[] DEFAULT NULL)

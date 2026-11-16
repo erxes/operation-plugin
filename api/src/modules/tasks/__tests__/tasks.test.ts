@@ -67,55 +67,6 @@ describe('tasks', () => {
     expect(await signalsOf(orgId)).toContain('tasks');
   });
 
-  it('puts a task about a customer on that customer’s timeline', async () => {
-    const { orgId, lead, team } = await setup();
-
-    await call(
-      router.tasks.create,
-      { teamId: team.id, name: 'Call back', customerId: 'cust-1' },
-      as(lead),
-    );
-
-    const [created] = await eventsOf(orgId, EVENTS.taskCreated);
-
-    expect(created).toMatchObject({
-      subject_type: 'customer',
-      subject_id: 'cust-1',
-      summary: 'Task Call back created',
-    });
-  });
-
-  it('records status changes, publishes completion and keeps the history short', async () => {
-    const { orgId, lead, team, statusOf } = await setup();
-    const task = await call(router.tasks.create, { teamId: team.id, name: 'Ship it' }, as(lead));
-    const started = statusOf(STATUS_TYPES.started);
-    const done = statusOf(STATUS_TYPES.completed);
-
-    await call(router.tasks.update, { id: task.id, statusId: started.id }, as(lead));
-    const finished = await call(router.tasks.update, { id: task.id, statusId: done.id }, as(lead));
-
-    expect(finished).toMatchObject({ statusType: STATUS_TYPES.completed });
-    expect(finished.statusChangedAt).toBeInstanceOf(Date);
-    expect((await eventsOf(orgId, EVENTS.taskCompleted)).length).toBe(1);
-
-    // Two quick status changes are one line: from to-do to done.
-    const history = await call(router.activities.list, { contentId: task.id }, as(lead));
-
-    expect(history.items.map((entry) => [entry.module, entry.metadata])).toEqual([
-      ['STATUS', { previousValue: statusOf(STATUS_TYPES.unstarted).id, newValue: done.id }],
-    ]);
-
-    // Back to where it started: the line goes.
-    await call(
-      router.tasks.update,
-      { id: task.id, statusId: statusOf(STATUS_TYPES.unstarted).id },
-      as(lead),
-    );
-    expect((await call(router.activities.list, { contentId: task.id }, as(lead))).items).toEqual(
-      [],
-    );
-  });
-
   it('refuses a status of another team and a project the team is not in', async () => {
     const { lead, team } = await setup();
     const other = await call(router.teams.create, { name: 'Design' }, as(lead));
@@ -344,20 +295,14 @@ describe('tasks', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
-  it('deletes a task with its notes and history', async () => {
+  it('deletes a task', async () => {
     const { lead, team } = await setup();
     const task = await call(router.tasks.create, { teamId: team.id, name: 'Gone' }, as(lead));
 
-    await call(
-      router.notes.create,
-      { contentType: 'task', contentId: task.id, content: 'note' },
-      as(lead),
-    );
     await call(router.tasks.remove, { id: task.id }, as(lead));
 
-    expect(await call(router.notes.list, { contentId: task.id }, as(lead))).toEqual([]);
-    expect((await call(router.activities.list, { contentId: task.id }, as(lead))).items).toEqual(
-      [],
-    );
+    await expect(call(router.tasks.get, { id: task.id }, as(lead))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { IconArrowsDiagonal, IconHistory, IconListDetails, IconX } from '@tabler/icons-react';
-import { Button, buttonVariants, PageHeader, Tabs } from 'erxes-ui';
+import { Button, buttonVariants, PageHeader, RecordTimeline, Tabs } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -12,7 +12,7 @@ import {
 } from '../components/RecordPage.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
 import { TitleInput } from '../components/TitleInput.tsx';
-import { Feed } from '../feed/Feed.tsx';
+import { TASK_TIMELINE } from './taskRecord.ts';
 import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import type { Task, TaskChanges, Team } from '../lib/types.ts';
@@ -41,7 +41,6 @@ const usePanelTabs = (
   save: (changes: TaskChanges) => void,
 ): RecordTab[] => {
   const { t } = useTranslation('operation');
-  const me = useMe();
 
   return [
     {
@@ -74,12 +73,7 @@ const usePanelTabs = (
       content: (
         <RecordScroll>
           <div className="p-3">
-            <Feed
-              contentType="task"
-              contentId={task.id}
-              teamId={task.teamId}
-              currentUserId={me.userId}
-            />
+            <RecordTimeline type={TASK_TIMELINE} id={task.id} />
           </div>
         </RecordScroll>
       ),

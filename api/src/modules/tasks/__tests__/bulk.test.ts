@@ -46,11 +46,16 @@ describe('tasks.updateMany', () => {
 
     expect(untouched).toMatchObject({ priority: 0, assigneeId: null });
 
-    const history = await call(router.activities.list, { contentId: first.id }, as(lead));
+    const timeline = (await eventsOf(orgId)).filter((event) => event.entity_id === first.id);
 
-    expect(history.items.map((entry) => entry.module).toSorted()).toEqual(
-      ['ASSIGNEE', 'PRIORITY', 'STATUS'].toSorted(),
-    );
+    expect(timeline.map((event) => event.type)).toEqual([
+      EVENTS.taskCreated,
+      EVENTS.taskChanged,
+      EVENTS.taskAssigned,
+      EVENTS.taskStatusChanged,
+      EVENTS.taskCompleted,
+    ]);
+    expect(timeline[1]?.payload).toMatchObject({ field: 'priority', before: 0, after: 1 });
 
     expect(await eventsOf(orgId, EVENTS.taskAssigned)).toHaveLength(2);
     expect(await eventsOf(orgId, EVENTS.taskStatusChanged)).toHaveLength(2);

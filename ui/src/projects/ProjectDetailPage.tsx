@@ -8,6 +8,7 @@ import {
   Editor,
   PageContainer,
   PageHeader,
+  RecordTimeline,
   Separator,
   useConfirm,
 } from 'erxes-ui';
@@ -17,7 +18,7 @@ import { DetailLayout } from '../components/DetailLayout.tsx';
 import { RecordMeta } from '../components/RecordMeta.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
 import { TitleInput } from '../components/TitleInput.tsx';
-import { Feed } from '../feed/Feed.tsx';
+
 import { paths } from '../layout/paths.ts';
 import { useLive } from '../lib/live.ts';
 import { useMe } from '../lib/me.ts';
@@ -136,7 +137,6 @@ const ProjectOverview = ({
   canEdit: boolean;
   save: (changes: ProjectChanges) => void;
 }) => {
-  const me = useMe();
   const saveDescription = useDebounced((description: string) => save({ description }));
 
   return (
@@ -180,7 +180,7 @@ const ProjectOverview = ({
           <ProjectProgress project={project} />
           <Milestones projectId={project.id} />
           <Separator />
-          <Feed contentType="project" contentId={project.id} currentUserId={me.userId} />
+          <RecordTimeline type="operation.project" id={project.id} />
         </div>
       }
     />
@@ -192,9 +192,7 @@ const ProjectView = ({ project, tab }: { project: Project; tab: 'overview' | 'ta
   const canEdit = me.can('project.update');
 
   const update = useMutation(
-    orpc.projects.update.mutationOptions(
-      useMutationHandlers([orpc.projects.key(), orpc.activities.key()]),
-    ),
+    orpc.projects.update.mutationOptions(useMutationHandlers([orpc.projects.key()])),
   );
 
   const save = (changes: ProjectChanges) => update.mutate({ id: project.id, ...changes });

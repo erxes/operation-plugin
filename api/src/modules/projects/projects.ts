@@ -1,17 +1,11 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { AUDIT, EVENTS, PERMISSIONS } from '#/core.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { ProgressChart } from '#/db/columns.ts';
-import { liveSignal, publishEvent, recordAudit, subjectOf } from '#/db/core-functions.ts';
+import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes } from '#/orpc.ts';
-import {
-  recordActivity,
-  recordChanges,
-  recordTeamChanges,
-  removeTrail,
-} from '#/modules/activities/activities.ts';
 import {
   progressByAssignee,
   progressByTeam,
@@ -20,7 +14,9 @@ import {
 } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
 import { DateInput, Id, IdList, Priority, Removed } from '#/modules/shared.ts';
+import { publishConverted } from '#/modules/tasks/events.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
+import { publishProjectChanges, publishProjectCreated } from './events.ts';
 import { list, summaries } from './list.ts';
 import { Project, projectColumns, ProjectProgress } from './schemas.ts';
 
@@ -73,19 +69,6 @@ const convertedFrom = reads(PERMISSIONS.projectView)
     return project ?? null;
   });
 
-const created = (tx: Tx, orgId: string, userId: string, project: typeof projects.$inferSelect) =>
-  publishEvent(tx, {
-    orgId,
-    type: EVENTS.projectCreated,
-    payload: { project },
-    subject: subjectOf(project),
-    summary: `Project ${project.name} created`,
-    actorUserId: userId,
-    entity: { type: 'operation.project', id: project.id },
-    link: `/operation/projects/${project.id}`,
-    dedupeKey: `project:${project.id}:created`,
-  });
-
 export const NewProject = Fields.partial().required({ name: true, teamIds: true }).extend({
   /** A task this project replaces; a task converts once. */
   convertedFromId: Id.optional(),
@@ -98,13 +81,13 @@ export const createProject = async (
 ) => {
   await checkTeams(tx, input.teamIds);
 
-  if (input.convertedFromId) {
-    await getTask(tx, input.convertedFromId);
+  const source = input.convertedFromId ? await getTask(tx, input.convertedFromId) : null;
 
+  if (source) {
     const [existing] = await tx
       .select({ id: projects.id })
       .from(projects)
-      .where(eq(projects.convertedFromId, input.convertedFromId));
+      .where(eq(projects.convertedFromId, source.id));
 
     if (existing) throw conflict('The task was converted to a project already');
   }
@@ -116,19 +99,9 @@ export const createProject = async (
 
   if (!project) throw notFound('project');
 
-  if (project.convertedFromId) {
-    await recordActivity(tx, {
-      orgId: actor.orgId,
-      contentId: project.convertedFromId,
-      module: 'CONVERT',
-      action: 'CONVERTED',
-      newValue: project.id,
-      previousValue: project.convertedFromId,
-      createdBy: actor.userId,
-    });
-  }
+  if (source) await publishConverted(tx, actor, source, project);
 
-  await created(tx, actor.orgId, actor.userId, project);
+  await publishProjectCreated(tx, actor, project);
   await liveSignal(tx, actor.orgId, 'projects');
 
   return project;
@@ -149,7 +122,6 @@ export const updateProject = async (
   changes: z.infer<typeof ProjectChanges>,
 ) => {
   const before = await getProject(tx, id);
-  const context = { orgId: actor.orgId, contentId: id, userId: actor.userId };
 
   if (changes.teamIds) {
     await checkTeams(tx, changes.teamIds);
@@ -164,18 +136,13 @@ export const updateProject = async (
       : [];
 
     if (stays) throw refused("A team with tasks in the project can't leave it");
-
-    await recordTeamChanges(tx, context, before.teamIds, changes.teamIds);
   }
-
-  const { teamIds: _teams, ...tracked } = changes;
-
-  await recordChanges(tx, context, before, tracked);
 
   const [project] = await tx.update(projects).set(changes).where(eq(projects.id, id)).returning();
 
   if (!project) throw notFound('project');
 
+  await publishProjectChanges(tx, actor, project, before);
   await liveSignal(tx, actor.orgId, 'projects', `project.${id}`);
 
   return project;
@@ -202,7 +169,6 @@ const remove = writes(PERMISSIONS.projectRemove)
 
     if (task) throw conflict('The project has tasks: move or delete them first');
 
-    await removeTrail(tx, [input.id]);
     await tx.delete(projects).where(eq(projects.id, input.id));
     await recordAudit(tx, member, AUDIT.projectRemoved, {
       type: 'project',

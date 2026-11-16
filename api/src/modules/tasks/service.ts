@@ -1,14 +1,18 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { AUDIT, EVENTS } from '#/core.ts';
+import { AUDIT, EVENTS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { liveSignal, publishEvent, recordAudit, subjectOf } from '#/db/core-functions.ts';
-import { activities, STATUS_TYPES, tasks } from '#/db/schema.ts';
+import { liveSignal, publishEvents, recordAudit } from '#/db/core-functions.ts';
+import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
-import { recordActivities, recordChanges, removeTrail } from '#/modules/activities/activities.ts';
 import { DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
-import { completionEvents } from './completion.ts';
+import {
+  publishFirstAssignee,
+  publishTaskChanges,
+  publishTaskCreated,
+  taskLink,
+} from './events.ts';
 import {
   checkCycle,
   checkMilestone,
@@ -50,50 +54,6 @@ export const TaskChanges = TaskFields.partial().extend({ teamId: Id.optional() }
 
 export type TaskChanges = z.infer<typeof TaskChanges>;
 
-const link = (task: Task) => `/operation/team/${task.teamId}/tasks/${task.id}`;
-
-export const assigned = (tx: Tx, actor: Actor, task: Task) =>
-  publishEvent(tx, {
-    orgId: actor.orgId,
-    type: EVENTS.taskAssigned,
-    payload: { task },
-    actorUserId: actor.userId,
-    entity: { type: 'operation.task', id: task.id },
-    link: link(task),
-    dedupeKey: `task:${task.id}:assigned:${task.assigneeId}:${task.updatedAt.getTime()}`,
-    // Assigning yourself sends no notification.
-    notify:
-      task.assigneeId && task.assigneeId !== actor.userId
-        ? { userIds: [task.assigneeId], title: `${task.name} is assigned to you`, link: link(task) }
-        : undefined,
-  });
-
-/** A status change, and a task newly completed. */
-export const statusChangedEvents = async (tx: Tx, actor: Actor, task: Task, before: Task) => {
-  const event = {
-    orgId: actor.orgId,
-    payload: { task, previousStatusId: before.statusId },
-    actorUserId: actor.userId,
-    entity: { type: 'operation.task', id: task.id },
-    link: link(task),
-  };
-
-  await publishEvent(tx, {
-    ...event,
-    type: EVENTS.taskStatusChanged,
-    dedupeKey: `task:${task.id}:status:${task.statusId}:${task.updatedAt.getTime()}`,
-  });
-
-  if (task.statusType === STATUS_TYPES.completed && before.statusType !== STATUS_TYPES.completed) {
-    await publishEvent(tx, {
-      ...event,
-      type: EVENTS.taskCompleted,
-      dedupeKey: `task:${task.id}:completed:${task.updatedAt.getTime()}`,
-    });
-    await completionEvents(tx, actor, task);
-  }
-};
-
 /**
  * Without a status a task starts in the team's first to-do status (a task
  * from triage in its backlog). `id` and `createdBy` keep a triage's.
@@ -131,19 +91,8 @@ export const createTask = async (
 
   if (!task) throw notFound('task');
 
-  await publishEvent(tx, {
-    orgId: actor.orgId,
-    type: EVENTS.taskCreated,
-    payload: { task },
-    subject: subjectOf(task),
-    summary: `Task ${task.name} created`,
-    actorUserId: actor.userId,
-    entity: { type: 'operation.task', id: task.id },
-    link: link(task),
-    dedupeKey: `task:${task.id}:created`,
-  });
-
-  if (task.assigneeId) await assigned(tx, actor, task);
+  await publishTaskCreated(tx, actor, task);
+  await publishFirstAssignee(tx, actor, task);
 
   await liveSignal(tx, actor.orgId, 'tasks');
 
@@ -172,10 +121,6 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: TaskCh
     changes.number = await nextNumber(tx, teamId);
     changes.statusId = status.id;
     changes.cycleId = input.cycleId ?? null;
-    // Status history names the old team's statuses.
-    await tx
-      .delete(activities)
-      .where(and(eq(activities.contentId, id), eq(activities.module, 'STATUS')));
   } else if (input.statusId && input.statusId !== before.statusId) {
     await statusFor(tx, teamId, input.statusId, before.statusType);
   }
@@ -210,27 +155,18 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: TaskCh
     if (cycle && cycle.id !== before.cycleId) changes.cycleId = cycle.id;
   }
 
-  await recordChanges(
-    tx,
-    { orgId: actor.orgId, contentId: id, userId: actor.userId },
-    before,
-    changes,
-  );
-
   const [task] = await tx.update(tasks).set(changes).where(eq(tasks.id, id)).returning();
 
   if (!task) throw notFound('task');
 
-  if (input.assigneeId && input.assigneeId !== before.assigneeId) await assigned(tx, actor, task);
-
-  if (statusChanged) await statusChangedEvents(tx, actor, task, before);
+  await publishTaskChanges(tx, actor, task, before);
 
   await liveSignal(tx, actor.orgId, 'tasks', `task.${id}`);
 
   return task;
 };
 
-/** Deletes the tasks with their notes and history; returns the ids it deleted. */
+/** Deletes the tasks; returns the ids it deleted. */
 export const removeTasks = async (tx: Tx, actor: Actor, ids: string[]) => {
   const rows = await tx
     .delete(tasks)
@@ -241,7 +177,6 @@ export const removeTasks = async (tx: Tx, actor: Actor, ids: string[]) => {
 
   if (removed.length === 0) return removed;
 
-  await removeTrail(tx, removed);
   await recordAudit(
     tx,
     actor,
@@ -269,18 +204,19 @@ export const moveOpenTasks = async (
         sql`${tasks.statusType} not in (${STATUS_TYPES.completed}, ${STATUS_TYPES.cancelled})`,
       ),
     )
-    .returning({ id: tasks.id });
+    .returning({ id: tasks.id, name: tasks.name });
 
-  await recordActivities(
+  // The cycle job moves them, not a member.
+  await publishEvents(
     tx,
-    moved.map(({ id }) => ({
+    moved.map((task) => ({
       orgId,
-      contentId: id,
-      module: 'CYCLE',
-      action: 'CHANGED',
-      newValue: toCycleId,
-      previousValue: fromCycleId,
-      createdBy: 'system',
+      type: EVENTS.taskChanged,
+      payload: { taskId: task.id, field: 'cycleId', before: fromCycleId, after: toCycleId },
+      summary: `Moved ${task.name} to the next cycle`,
+      entityType: TIMELINES.task,
+      entityId: task.id,
+      link: taskLink(task.id),
     })),
   );
 

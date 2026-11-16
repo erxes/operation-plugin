@@ -1,9 +1,10 @@
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
+import { EVENTS, TIMELINES } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
-import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
 import { runCycleCheck } from '../job.ts';
 import { checkCycles } from '../service.ts';
 
@@ -196,6 +197,23 @@ describe('cycles', () => {
     );
     expect(unfinishedTaskIds).toEqual([open.id]);
     expect((await call(router.tasks.get, { id: open.id }, as(lead))).cycleId).toBe(next.id);
+
+    // The cycle's timeline tells it was created and ended; the moved task's tells the move.
+    expect(
+      (await eventsOf(lead.orgId))
+        .filter((event) => event.entity_id === cycle.id)
+        .map((event) => [event.type, event.entity_type, event.summary]),
+    ).toEqual([
+      [EVENTS.cycleCreated, TIMELINES.cycle, `Cycle ${cycle.name} created`],
+      [
+        EVENTS.cycleEnded,
+        TIMELINES.cycle,
+        `${cycle.name} ended; 1 open tasks moved to ${next.name}`,
+      ],
+    ]);
+    expect(
+      (await eventsOf(lead.orgId, EVENTS.taskChanged)).find((event) => event.entity_id === open.id),
+    ).toMatchObject({ summary: 'Moved open to the next cycle', payload: { after: next.id } });
 
     // Ended cycles answer with what they froze, and can't take tasks.
     expect(await call(router.cycles.progress, { id: cycle.id }, as(lead))).toEqual(

@@ -16,9 +16,7 @@ export const TaskDescription = ({ task, disabled }: { task: Task; disabled: bool
   const saved = useRef(task.description ?? '');
 
   const update = useMutation(
-    orpc.tasks.update.mutationOptions(
-      useMutationHandlers([orpc.tasks.key(), orpc.activities.key()]),
-    ),
+    orpc.tasks.update.mutationOptions(useMutationHandlers([orpc.tasks.key()])),
   );
 
   const { mutate } = update;

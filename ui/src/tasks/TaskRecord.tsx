@@ -24,10 +24,7 @@ export const useTaskRecord = (taskId: string) => {
     enabled: Boolean(task.data),
   });
 
-  useLive(
-    [`task.${taskId}`],
-    [orpc.tasks.get.key({ input: { id: taskId } }), orpc.activities.key()],
-  );
+  useLive([`task.${taskId}`], [orpc.tasks.get.key({ input: { id: taskId } })]);
 
   return {
     task: task.data,
@@ -39,7 +36,7 @@ export const useTaskRecord = (taskId: string) => {
 
 /** Saves a change to the task; `update` says how the last save went. */
 export const useTaskSave = (task: Task) => {
-  const keys = [orpc.tasks.key(), orpc.activities.key(), orpc.projects.key(), orpc.cycles.key()];
+  const keys = [orpc.tasks.key(), orpc.projects.key(), orpc.cycles.key()];
   const update = useMutation(orpc.tasks.update.mutationOptions(useMutationHandlers(keys)));
 
   return { update, save: (changes: TaskChanges) => update.mutate({ id: task.id, ...changes }) };

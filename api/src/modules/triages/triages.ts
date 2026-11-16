@@ -1,13 +1,11 @@
 import { and, eq, getTableColumns, ilike, max, ne } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { AUDIT, EVENTS, PERMISSIONS } from '#/core.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { liveSignal, publishEvent, recordAudit, subjectOf } from '#/db/core-functions.ts';
+import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { STATUS_TYPES, teams, triages } from '#/db/schema.ts';
-import { createNote } from '#/modules/notes/notes.ts';
-import { found, notFound, refused, reads, writes } from '#/orpc.ts';
-import { recordActivity } from '#/modules/activities/activities.ts';
+import { notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
@@ -22,15 +20,17 @@ import {
 } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
+import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
 import { getTeam, teamMemberIds } from '#/modules/teams/teams.ts';
+import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
 
 const { orgId, ...columns } = getTableColumns(triages);
 
 const Triage = createSelectSchema(triages).omit({ orgId: true });
 
 const getTriage = async (tx: Tx, id: string) => {
-  const [triage] = await tx.select(columns).from(triages).where(eq(triages.id, id));
+  const [triage] = await tx.select().from(triages).where(eq(triages.id, id));
 
   if (!triage) throw notFound('triage request');
 
@@ -119,22 +119,8 @@ const create = writes(PERMISSIONS.triageCreate)
     if (!triage) throw notFound('triage request');
 
     const userIds = (await teamMemberIds(tx, team.id)).filter((id) => id !== member.userId);
-    const link = `/operation/team/${team.id}/triage/${triage.id}`;
 
-    await publishEvent(tx, {
-      orgId: member.orgId,
-      type: EVENTS.triageCreated,
-      payload: { triage },
-      subject: subjectOf(triage),
-      summary: `Triage request ${triage.name} sent to ${team.name}`,
-      actorUserId: member.userId,
-      entity: { type: 'operation.triage', id: triage.id },
-      link,
-      dedupeKey: `triage:${triage.id}:created`,
-      notify: userIds.length
-        ? { userIds, title: `New triage request in ${team.name}: ${triage.name}`, link }
-        : undefined,
-    });
+    await publishTriageCreated(tx, member, triage, team.name, userIds);
     await liveSignal(tx, member.orgId, 'triages');
 
     return triage;
@@ -144,17 +130,16 @@ const update = writes(PERMISSIONS.triageUpdate)
   .input(Fields.partial().extend({ id: Id }))
   .output(Triage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    await getTriage(tx, id);
+    const before = await getTriage(tx, id);
 
-    const [triage] = await tx
-      .update(triages)
-      .set(fields)
-      .where(eq(triages.id, id))
-      .returning(columns);
+    const [triage] = await tx.update(triages).set(fields).where(eq(triages.id, id)).returning();
 
+    if (!triage) throw notFound('triage request');
+
+    await publishTriageChanges(tx, member, triage, before);
     await liveSignal(tx, member.orgId, 'triages');
 
-    return found(triage, 'triage request');
+    return triage;
   });
 
 /** Kept with its reason; "Show declined" lists it. */
@@ -170,9 +155,11 @@ const decline = writes(PERMISSIONS.triageUpdate)
       .update(triages)
       .set({ status: STATUS_TYPES.cancelled, declineReason: input.reason })
       .where(and(eq(triages.id, input.id), ne(triages.status, STATUS_TYPES.cancelled)))
-      .returning(columns);
+      .returning();
 
     if (!triage) throw refused('The request is declined already');
+
+    await publishDeclined(tx, member, triage);
 
     await recordAudit(tx, member, AUDIT.triageDeclined, {
       type: 'triage',
@@ -245,25 +232,7 @@ const accept = writes(PERMISSIONS.triageConvert)
       { id: triage.id, createdBy: triage.createdBy, fromTriage: true },
     );
 
-    if (input.reason) {
-      await createNote(tx, member, {
-        contentType: 'task',
-        contentId: task.id,
-        content: input.reason,
-      });
-    }
-
-    if (status?.type !== STATUS_TYPES.cancelled) {
-      await recordActivity(tx, {
-        orgId: member.orgId,
-        contentId: task.id,
-        module: 'TRIAGE_ACCEPTANCE',
-        action: 'ACCEPTED',
-        newValue: task.id,
-        previousValue: triage.id,
-        createdBy: member.userId,
-      });
-    }
+    await publishAccepted(tx, member, task, input.reason);
 
     await liveSignal(tx, member.orgId, 'triages');
 

@@ -24,7 +24,7 @@ export const DeclineDialog = ({
 
   const decline = useMutation(
     orpc.triages.decline.mutationOptions(
-      useMutationHandlers([orpc.triages.key(), orpc.activities.key()], () => {
+      useMutationHandlers([orpc.triages.key()], () => {
         toast({ title: t('request-declined', 'Request declined') });
         setReason('');
         onOpenChange(false);

@@ -12,37 +12,50 @@ export type EventInput = {
   type: string;
   payload: Record<string, unknown>;
   /** The customer or company it is about: it then shows on that record's timeline. */
-  subject?: { type: 'customer' | 'company'; id: string } | null;
+  subjectType?: 'customer' | 'company' | null;
+  subjectId?: string | null;
   summary?: string;
   link?: string;
   /** Team members to notify; the event type is the notification kind. */
   notify?: { userIds: string[]; title: string; body?: string; link?: string };
   dedupeKey?: string;
   actorUserId?: string;
-  entity?: { type: string; id: string };
+  /** The record it is about (a `TIMELINES` type and its id): it shows on that record's timeline. */
+  entityType?: string;
+  entityId?: string;
 };
 
-export const publishEvent = async (tx: Tx, event: EventInput) => {
-  const notify = event.notify?.userIds.length ? JSON.stringify(event.notify) : null;
+/** Publishes the events in the order given, in one statement. */
+export const publishEvents = async (tx: Tx, events: EventInput[]) => {
+  if (events.length === 0) return;
+
+  const rows = events.map((event) => ({
+    ...event,
+    notify: event.notify?.userIds.length ? event.notify : null,
+  }));
 
   await tx.execute(sql`
     select core_publish_event(
-      p_org_id => ${event.orgId},
+      p_org_id => e->>'orgId',
       p_source => ${PLUGIN},
-      p_type => ${event.type},
-      p_payload => ${JSON.stringify(event.payload)}::jsonb,
-      p_subject_type => ${event.subject?.type ?? null},
-      p_subject_id => ${event.subject?.id ?? null},
-      p_summary => ${event.summary ?? null},
-      p_link => ${event.link ?? null},
-      p_notify => ${notify}::jsonb,
-      p_dedupe_key => ${event.dedupeKey ?? null},
-      p_actor_user_id => ${event.actorUserId ?? null},
-      p_entity_type => ${event.entity?.type ?? null},
-      p_entity_id => ${event.entity?.id ?? null}
+      p_type => e->>'type',
+      p_payload => e->'payload',
+      p_subject_type => e->>'subjectType',
+      p_subject_id => e->>'subjectId',
+      p_summary => e->>'summary',
+      p_link => e->>'link',
+      p_notify => nullif(e->'notify', 'null'::jsonb),
+      p_dedupe_key => e->>'dedupeKey',
+      p_actor_user_id => e->>'actorUserId',
+      p_entity_type => e->>'entityType',
+      p_entity_id => e->>'entityId'
     )
+    from jsonb_array_elements(${JSON.stringify(rows)}::jsonb) with ordinality as events(e, n)
+    order by n
   `);
 };
+
+export const publishEvent = (tx: Tx, event: EventInput) => publishEvents(tx, [event]);
 
 export type AuditTarget = {
   type: string;
@@ -91,11 +104,11 @@ export const liveSignal = async (tx: Tx, orgId: string, ...topics: string[]) => 
   );
 };
 
-/** The subject of a record that may belong to a customer or company. */
+/** The customer or company a record belongs to, to spread into an event. */
 export const subjectOf = (record: { customerId: string | null; companyId: string | null }) => {
-  if (record.customerId) return { type: 'customer' as const, id: record.customerId };
+  if (record.customerId) return { subjectType: 'customer' as const, subjectId: record.customerId };
 
-  if (record.companyId) return { type: 'company' as const, id: record.companyId };
+  if (record.companyId) return { subjectType: 'company' as const, subjectId: record.companyId };
 
-  return null;
+  return { subjectType: null, subjectId: null };
 };

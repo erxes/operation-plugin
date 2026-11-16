@@ -148,12 +148,15 @@ describe('milestones', () => {
       milestoneId: null,
     });
     expect(
-      (await call(router.activities.list, { contentId: project.id }, as(lead))).items.map(
-        (item) => [item.module, item.action],
-      ),
+      (await eventsOf(lead.orgId))
+        .filter(
+          (event) =>
+            event.entity_id === project.id && event.type.startsWith('operation.milestone.'),
+        )
+        .map((event) => [event.type, event.summary]),
     ).toEqual([
-      ['MILESTONE', 'CREATED'],
-      ['MILESTONE', 'REMOVED'],
+      [EVENTS.milestoneCreated, `Added the milestone ${milestone.name}`],
+      [EVENTS.milestoneRemoved, `Removed the milestone ${milestone.name}`],
     ]);
     await expect(call(router.milestones.get, { id: milestone.id }, as(lead))).rejects.toMatchObject(
       { code: 'NOT_FOUND' },

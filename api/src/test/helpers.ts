@@ -42,6 +42,8 @@ type Published = {
   subject_id: string | null;
   summary: string | null;
   notify: { userIds: string[]; title: string } | null;
+  entity_type: string | null;
+  entity_id: string | null;
 };
 
 /** What the plugin published through `core_publish_event`, oldest first. */

@@ -1,9 +1,11 @@
 import { asc, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
-import { EVENTS } from '#/core.ts';
+import { EVENTS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/core-functions.ts';
 import { milestones, projects, STATUS_TYPES, tasks, teams } from '#/db/schema.ts';
-import type { Actor, Task } from './service.ts';
+import type { TimelineActor as Actor } from '#/modules/timeline.ts';
+
+type Task = typeof tasks.$inferSelect;
 
 // What a newly completed task can complete with it: its project, its milestone
 // and its team's work. As in the old plugin, each is complete when it has
@@ -40,9 +42,11 @@ const projectCompleted = async (tx: Tx, actor: Actor, task: Task, projectId: str
   await publishEvent(tx, {
     orgId: actor.orgId,
     type: EVENTS.projectCompleted,
-    payload: { project, projectId, lastTaskId: task.id },
+    payload: { projectId, name: project.name, lastTaskId: task.id },
+    summary: `${project.name} completed`,
     actorUserId: actor.userId,
-    entity: { type: 'operation.project', id: projectId },
+    entityType: TIMELINES.project,
+    entityId: projectId,
     link: `/operation/projects/${projectId}`,
     dedupeKey: `project:${projectId}:completed:${task.updatedAt.getTime()}`,
   });
@@ -73,16 +77,18 @@ const milestoneReached = async (tx: Tx, actor: Actor, task: Task, milestoneId: s
     orgId: actor.orgId,
     type: EVENTS.milestoneReached,
     payload: {
-      milestone,
       milestoneId,
+      name: milestone.name,
       projectId: milestone.projectId,
       isFirst: ordered[0]?.id === milestoneId,
       isLast: ordered.at(-1)?.id === milestoneId,
       allReached,
       lastTaskId: task.id,
     },
+    summary: `Milestone ${milestone.name} reached`,
     actorUserId: actor.userId,
-    entity: { type: 'operation.milestone', id: milestoneId },
+    entityType: TIMELINES.project,
+    entityId: milestone.projectId,
     link: `/operation/projects/${milestone.projectId}`,
     dedupeKey: `milestone:${milestoneId}:reached:${task.updatedAt.getTime()}`,
   });
@@ -96,9 +102,8 @@ const teamWorkCompleted = async (tx: Tx, actor: Actor, task: Task) => {
   await publishEvent(tx, {
     orgId: actor.orgId,
     type: EVENTS.teamWorkCompleted,
-    payload: { team, teamId: team.id, lastTaskId: task.id },
+    payload: { teamId: team.id, name: team.name, lastTaskId: task.id },
     actorUserId: actor.userId,
-    entity: { type: 'operation.team', id: team.id },
     link: `/operation/team/${team.id}/tasks`,
     dedupeKey: `team:${team.id}:work_completed:${task.updatedAt.getTime()}`,
   });

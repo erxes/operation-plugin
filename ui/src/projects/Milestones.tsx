@@ -13,7 +13,7 @@ import { useMutationHandlers } from '../lib/mutations.ts';
 import type { MilestoneProgress } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
 
-const keys = () => [orpc.milestones.key(), orpc.activities.key()];
+const keys = () => [orpc.milestones.key()];
 
 /** Name and target date: a new milestone's, or `milestone`'s when editing it. */
 const MilestoneForm = ({

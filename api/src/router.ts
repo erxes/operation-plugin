@@ -1,8 +1,6 @@
 import type { RouterClient } from '@orpc/server';
-import { activityProcedures } from '#/modules/activities/activities.ts';
 import { cycleProcedures } from '#/modules/cycles/cycles.ts';
 import { milestoneProcedures } from '#/modules/milestones/milestones.ts';
-import { noteProcedures } from '#/modules/notes/notes.ts';
 import { projectProcedures } from '#/modules/projects/projects.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import { statusProcedures } from '#/modules/statuses/statuses.ts';
@@ -24,8 +22,6 @@ export const router = {
   projects: projectProcedures,
   milestones: milestoneProcedures,
   cycles: cycleProcedures,
-  notes: noteProcedures,
-  activities: activityProcedures,
   templates: templateProcedures,
   tags: tagProcedures,
   settings: settingsProcedures,

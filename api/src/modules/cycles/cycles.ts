@@ -5,7 +5,7 @@ import { AUDIT, PERMISSIONS } from '#/core.ts';
 import { CycleStatistics } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { cycles, tasks } from '#/db/schema.ts';
-import { found, notFound, refused, reads, writes } from '#/orpc.ts';
+import { notFound, refused, reads, writes } from '#/orpc.ts';
 import { dayIn, totals } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
 import {
@@ -22,6 +22,7 @@ import {
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { getTeam } from '#/modules/teams/teams.ts';
+import { publishCycleChanges, publishCycleCreated } from './events.ts';
 import {
   checkOverlap,
   cycleStatistics,
@@ -128,6 +129,7 @@ const create = writes(PERMISSIONS.cycleManage)
 
     if (!cycle) throw notFound('cycle');
 
+    await publishCycleCreated(tx, member, cycle);
     await liveSignal(tx, member.orgId, 'cycles');
 
     if (first !== today) return cycle;
@@ -160,11 +162,14 @@ const update = writes(PERMISSIONS.cycleManage)
     }
 
     await checkOverlap(tx, before.teamId, range, id);
-    const [cycle] = await tx.update(cycles).set(fields).where(eq(cycles.id, id)).returning(columns);
+    const [cycle] = await tx.update(cycles).set(fields).where(eq(cycles.id, id)).returning();
 
+    if (!cycle) throw notFound('cycle');
+
+    await publishCycleChanges(tx, member, cycle, before);
     await liveSignal(tx, member.orgId, 'cycles');
 
-    return found(cycle, 'cycle');
+    return cycle;
   });
 
 /** Its tasks stay, without a cycle. */
@@ -194,7 +199,7 @@ const end = writes(PERMISSIONS.cycleEnd)
   .input(z.object({ id: Id }))
   .output(z.object({ ended: Cycle, next: Cycle, unfinishedTaskIds: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const result = await endCycle(tx, await getCycle(tx, input.id));
+    const result = await endCycle(tx, await getCycle(tx, input.id), member.userId);
 
     // Ended early by a member; the cycle job ends the others on their day.
     await recordAudit(tx, member, AUDIT.cycleEnded, {

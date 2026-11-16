@@ -33,10 +33,6 @@ export type CycleSummary = Outputs['cycles']['summaries'][number];
 
 export type Triage = Outputs['triages']['get'];
 
-export type Note = Outputs['notes']['get'];
-
-export type Activity = Outputs['activities']['list']['items'][number];
-
 export type Tag = Outputs['tags']['list'][number];
 
 export type Template = Outputs['templates']['get'];

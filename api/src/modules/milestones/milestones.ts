@@ -7,7 +7,7 @@ import { Progress } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { milestones, STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { found, notFound, reads, writes } from '#/orpc.ts';
-import { recordActivity } from '#/modules/activities/activities.ts';
+import { publishMilestone } from '#/modules/projects/events.ts';
 import { getProject } from '#/modules/projects/projects.ts';
 import {
   afterCursor,
@@ -75,7 +75,7 @@ const create = writes(PERMISSIONS.milestoneManage)
   .input(Fields.partial().required({ name: true }).extend({ projectId: Id }))
   .output(Milestone)
   .handler(async ({ input, context: { tx, member } }) => {
-    await getProject(tx, input.projectId);
+    const project = await getProject(tx, input.projectId);
 
     const [milestone] = await tx
       .insert(milestones)
@@ -84,14 +84,7 @@ const create = writes(PERMISSIONS.milestoneManage)
 
     if (!milestone) throw notFound('milestone');
 
-    await recordActivity(tx, {
-      orgId: member.orgId,
-      contentId: input.projectId,
-      module: 'MILESTONE',
-      action: 'CREATED',
-      newValue: milestone.id,
-      createdBy: member.userId,
-    });
+    await publishMilestone(tx, member, project, milestone, 'added');
     await liveSignal(tx, member.orgId, `milestones.${input.projectId}`);
 
     return milestone;
@@ -127,14 +120,13 @@ const remove = writes(PERMISSIONS.milestoneManage)
       id: milestone.id,
       label: milestone.name,
     });
-    await recordActivity(tx, {
-      orgId: member.orgId,
-      contentId: milestone.projectId,
-      module: 'MILESTONE',
-      action: 'REMOVED',
-      previousValue: milestone.id,
-      createdBy: member.userId,
-    });
+    await publishMilestone(
+      tx,
+      member,
+      await getProject(tx, milestone.projectId),
+      milestone,
+      'removed',
+    );
     await liveSignal(tx, member.orgId, `milestones.${milestone.projectId}`, 'tasks');
 
     return { id: input.id };

@@ -1,5 +1,5 @@
 import { IconAlignLeft, IconCheckbox, IconHistory } from '@tabler/icons-react';
-import { PageContainer } from 'erxes-ui';
+import { PageContainer, RecordTimeline } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { RecordMeta } from '../components/RecordMeta.tsx';
 import { RecordPageHeader, RecordPageTabs, RecordScroll } from '../components/RecordPage.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
 import { TitleInput } from '../components/TitleInput.tsx';
-import { Feed } from '../feed/Feed.tsx';
+import { TASK_TIMELINE } from './taskRecord.ts';
 import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import type { Task, Team } from '../lib/types.ts';
@@ -105,12 +105,7 @@ const TaskView = ({ task, team }: { task: Task; team: Team }) => {
             content: (
               <RecordScroll>
                 <div className="mx-auto w-full max-w-3xl p-4">
-                  <Feed
-                    contentType="task"
-                    contentId={task.id}
-                    teamId={task.teamId}
-                    currentUserId={me.userId}
-                  />
+                  <RecordTimeline type={TASK_TIMELINE} id={task.id} />
                 </div>
               </RecordScroll>
             ),

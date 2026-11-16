@@ -1,6 +1,6 @@
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
-import { EVENTS } from '#/core.ts';
+import { EVENTS, TIMELINES } from '#/core.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
 import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
@@ -44,7 +44,7 @@ describe('triage', () => {
   });
 
   it('accepts a request as a task with the same id, keeping who asked and the reason', async () => {
-    const { lead, team } = await setup();
+    const { orgId, lead, team } = await setup();
     const asker = memberOf(lead.orgId, 'asker');
 
     const triage = await call(
@@ -69,14 +69,11 @@ describe('triage', () => {
       statusId: backlog?.id,
       tagIds: ['t'],
     });
-    expect(
-      (await call(router.notes.list, { contentId: task.id }, as(lead))).map((note) => note.content),
-    ).toEqual(['Reproduced it']);
-    expect(
-      (await call(router.activities.list, { contentId: task.id }, as(lead))).items.map(
-        (entry) => entry.module,
-      ),
-    ).toEqual(['NOTE', 'TRIAGE_ACCEPTANCE']);
+    expect((await eventsOf(orgId, EVENTS.triageAccepted))[0]).toMatchObject({
+      entity_type: TIMELINES.task,
+      entity_id: task.id,
+      summary: 'Accepted the request: Reproduced it',
+    });
     await expect(call(router.triages.get, { id: triage.id }, as(lead))).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

@@ -1,6 +1,6 @@
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
-import { EVENTS } from '#/core.ts';
+import { EVENTS, TIMELINES } from '#/core.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
 import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
@@ -35,11 +35,10 @@ describe('projects', () => {
         as(lead),
       ),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect(
-      (await call(router.activities.list, { contentId: task.id }, as(lead))).items[0],
-    ).toMatchObject({
-      module: 'CONVERT',
-      action: 'CONVERTED',
+    expect((await eventsOf(lead.orgId, EVENTS.taskConverted))[0]).toMatchObject({
+      entity_type: TIMELINES.task,
+      entity_id: task.id,
+      payload: { projectId: project.id },
     });
   });
 
