@@ -62,15 +62,13 @@ const CycleRows = ({ cycle, disabled }: { cycle: Cycle; disabled: boolean }) => 
           <CycleState cycle={cycle} />
         </span>
       </PanelField>
-      <PanelField label={t('timing', 'Timing')} icon={IconClock} cell={false}>
-        <span className="flex min-h-7 items-center px-2 text-sm text-muted-foreground">
+      <PanelField label={t('timing', 'Timing')} icon={IconClock}>
+        <span className="flex min-h-7 items-center px-2 text-muted-foreground">
           <CycleTiming cycle={cycle} />
         </span>
       </PanelField>
-      <PanelField label={t('team', 'Team')} icon={IconUsersGroup} cell={false}>
-        <span className="flex min-h-7 items-center truncate px-2 text-sm">
-          {team.data?.name ?? '…'}
-        </span>
+      <PanelField label={t('team', 'Team')} icon={IconUsersGroup}>
+        <span className="flex min-h-7 items-center truncate px-2">{team.data?.name ?? '…'}</span>
       </PanelField>
       <PanelField label={t('starts', 'Starts')} icon={IconCalendar}>
         <DateField

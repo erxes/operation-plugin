@@ -221,7 +221,7 @@ export const TeamCell = ({ task }: CellProps) => {
       display={
         team && (
           <>
-            <IconComponent name={team.icon} />
+            <IconComponent name={team.icon} className="size-4 shrink-0" />
             <span className="truncate">{team.name}</span>
           </>
         )
@@ -230,7 +230,7 @@ export const TeamCell = ({ task }: CellProps) => {
       options={(teams.data ?? []).map((each) => ({
         value: each.id,
         label: each.name,
-        icon: <IconComponent name={each.icon} />,
+        icon: <IconComponent name={each.icon} className="size-4 shrink-0" />,
       }))}
     />
   );

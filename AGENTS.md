@@ -52,7 +52,7 @@ without line-by-line review.
   does the quality section above. Change them in core.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`),
   the UI's `pluginFetch`, and core's typed contract client for team members and
-  contacts (`ui/src/lib/members.ts`, `ui/src/lib/contacts.ts`). It
+  contacts (`ui/src/lib/members.ts`, `ui/src/components/ContactPicker.tsx`). It
   never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
   with `verifyPluginSession`.

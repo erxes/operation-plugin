@@ -46,15 +46,15 @@ const GeneralRows = ({ triage, team, save, disabled }: RowsProps) => {
 
   return (
     <PanelSection title={t('general', 'General')} nested>
-      <PanelField label={t('id', 'ID')} icon={IconHash} cell={false}>
+      <PanelField label={t('id', 'ID')} icon={IconHash}>
         <Value>{taskRef(team.name, triage.number)}</Value>
       </PanelField>
-      <PanelField label={t('requested-by-label', 'Requested by')} icon={IconUser} cell={false}>
+      <PanelField label={t('requested-by-label', 'Requested by')} icon={IconUser}>
         <Value>
           <MemberLabel member={author} />
         </Value>
       </PanelField>
-      <PanelField label={t('team', 'Team')} icon={IconUsersGroup} cell={false}>
+      <PanelField label={t('team', 'Team')} icon={IconUsersGroup}>
         <Value>{team.name}</Value>
       </PanelField>
       <PanelField label={t('priority', 'Priority')} icon={IconFlag}>
