@@ -1,6 +1,6 @@
 import { IconUserMinus } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, toast, useConfirm } from 'erxes-ui';
+import { Button, Form, toast, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { MemberAvatar } from '../components/MemberAvatar.tsx';
 import { useMe } from '../lib/me.ts';
@@ -27,13 +27,14 @@ export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[
   const canManage = me.can('team.members');
 
   return (
-    <section aria-labelledby="team-members" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="team-members" className="text-sm font-semibold">
-          {t('members-count', '{{count}} members', { count: team.memberIds.length })}
-        </h2>
-        {canManage && <AddMembers teamId={team.id} memberIds={team.memberIds} />}
-      </div>
+    <Form.Section
+      title={t('members-count', '{{count}} members', { count: team.memberIds.length })}
+      description={t(
+        'team-members-hint',
+        'Only members are assigned its tasks and see the team in their sidebar.',
+      )}
+    >
+      {canManage && <AddMembers teamId={team.id} memberIds={team.memberIds} />}
       <ul className="divide-y rounded-lg border">
         {team.memberIds.map((id) => {
           const member = members.get(id);
@@ -73,6 +74,6 @@ export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[
           );
         })}
       </ul>
-    </section>
+    </Form.Section>
   );
 };

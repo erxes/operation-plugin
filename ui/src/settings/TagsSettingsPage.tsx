@@ -1,15 +1,15 @@
 import { IconTag, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, ColorPicker, Input, PageContainer, PageHeader, useConfirm } from 'erxes-ui';
+import { Button, ColorPicker, Form, Input, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageTitle } from '../components/PageTitle.tsx';
 import { ErrorState, Loading } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
 import { useMutationHandlers } from '../lib/mutations.ts';
 import type { Tag } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
+import { SettingsPage } from './SettingsPage.tsx';
 
 const COLORS: Record<string, string> = {
   gray: '#6B7280',
@@ -96,55 +96,50 @@ export const TagsSettingsPage = () => {
   const canManage = me.can('tag.manage');
 
   return (
-    <PageContainer>
-      <PageHeader>
-        <PageHeader.Start>
-          <PageTitle
-            items={[{ label: t('tags', 'Tags'), to: paths.settingsTags, icon: IconTag }]}
-          />
-        </PageHeader.Start>
-      </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
-          {canManage && (
-            <form
-              className="flex gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
+    <SettingsPage crumbs={[{ label: t('tags', 'Tags'), to: paths.settingsTags, icon: IconTag }]}>
+      <Form.Section
+        title={t('tags', 'Tags')}
+        description={t(
+          'tags-hint',
+          'Tags label tasks, projects and triage across teams. Changes save as you make them.',
+        )}
+      >
+        {canManage && (
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
 
-                if (name.trim()) create.mutate({ name: name.trim() });
-              }}
-            >
-              <Input
-                aria-label={t('new-tag', 'New tag')}
-                placeholder={t('new-tag', 'New tag')}
-                className="h-8 flex-1"
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-              <Button type="submit" size="sm" disabled={!name.trim() || create.isPending}>
-                {t('add-tag', 'Add tag')}
-              </Button>
-            </form>
-          )}
-          {tags.error ? (
-            <ErrorState error={tags.error} retry={() => void tags.refetch()} />
-          ) : !tags.data ? (
-            <Loading />
-          ) : tags.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t('no-tags', 'No tags yet. Tags label tasks and projects across teams.')}
-            </p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {tags.data.map((tag) => (
-                <TagRow key={tag.id} tag={tag} canManage={canManage} />
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </PageContainer>
+              if (name.trim()) create.mutate({ name: name.trim() });
+            }}
+          >
+            <Input
+              aria-label={t('new-tag', 'New tag')}
+              placeholder={t('new-tag', 'New tag')}
+              className="h-8 flex-1"
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Button type="submit" size="sm" disabled={!name.trim() || create.isPending}>
+              {t('add-tag', 'Add tag')}
+            </Button>
+          </form>
+        )}
+        {tags.error ? (
+          <ErrorState error={tags.error} retry={() => void tags.refetch()} />
+        ) : !tags.data ? (
+          <Loading />
+        ) : tags.data.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('no-tags-yet', 'No tags yet.')}</p>
+        ) : (
+          <ul className="divide-y rounded-lg border">
+            {tags.data.map((tag) => (
+              <TagRow key={tag.id} tag={tag} canManage={canManage} />
+            ))}
+          </ul>
+        )}
+      </Form.Section>
+    </SettingsPage>
   );
 };

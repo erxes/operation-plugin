@@ -15,7 +15,7 @@ import {
 } from '@dnd-kit/sortable';
 import { IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Input, Skeleton } from 'erxes-ui';
+import { Button, Form, Input, Skeleton } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '../components/States.tsx';
@@ -111,24 +111,25 @@ const StatusGroup = ({
   };
 
   return (
-    <section aria-label={t(key, english)} className="overflow-hidden rounded-lg border">
-      <h2 className="border-b bg-muted px-3 py-2 text-xs font-medium">{t(key, english)}</h2>
-      {statuses.length === 0 && (
-        <p className="px-3 py-2 text-xs text-muted-foreground">
-          {t('no-statuses-of-type', 'No statuses of this type.')}
-        </p>
-      )}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <ul className="divide-y">
-            {statuses.map((status) => (
-              <StatusRow key={status.id} status={status} canManage={canManage} />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
-      {canManage && <AddStatus teamId={teamId} type={type} />}
-    </section>
+    <Form.Section title={t(key, english)}>
+      <div className="overflow-hidden rounded-lg border">
+        {statuses.length === 0 && (
+          <p className="px-3 py-2 text-xs text-muted-foreground">
+            {t('no-statuses-of-type', 'No statuses of this type.')}
+          </p>
+        )}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+            <ul className="divide-y">
+              {statuses.map((status) => (
+                <StatusRow key={status.id} status={status} canManage={canManage} />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
+        {canManage && <AddStatus teamId={teamId} type={type} />}
+      </div>
+    </Form.Section>
   );
 };
 
@@ -156,7 +157,7 @@ export const StatusesSection = ({ teamId }: { teamId: string }) => {
   return (
     <div className="flex flex-col gap-4">
       {canManage && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t(
             'statuses-hint',
             'Drag a status to reorder it within its type. Task lists and pickers follow this order.',
