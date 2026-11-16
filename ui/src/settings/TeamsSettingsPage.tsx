@@ -58,7 +58,7 @@ export const TeamsSettingsPage = () => {
                 to={paths.settingsTeam(team.id)}
                 className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50"
               >
-                <IconComponent name={team.icon} className="size-5" />
+                <IconComponent name={team.icon} className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{team.name}</span>
                   {team.description && (
