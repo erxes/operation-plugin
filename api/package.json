@@ -17,18 +17,19 @@
     "build": "vp pack src/main.ts src/telemetry.ts --format esm --sourcemap --no-dts",
     "start": "node --enable-source-maps --import ./dist/telemetry.mjs dist/main.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node --env-file-if-exists=../.env src/db/migrate.ts",
+    "db:migrate": "node --env-file-if-exists=../.env src/migrate.ts",
     "openapi": "node scripts/openapi.ts",
     "db:check": "drizzle-kit check"
   },
   "dependencies": {
-    "@erxes/core-contract": "v2-next",
-    "@erxes/plugin-sdk": "v2-next",
+    "@erxes/core-contract": "0.1.0-v2.23",
+    "@erxes/plugin-sdk": "0.1.0-v2.22",
     "@opentelemetry/instrumentation-express": "^0.73.0",
     "@opentelemetry/instrumentation-http": "^0.301.1",
     "@opentelemetry/instrumentation-pg": "^0.78.0",
     "@opentelemetry/instrumentation-pino": "^0.71.0",
     "@opentelemetry/sdk-node": "^0.301.1",
+    "@orpc/openapi": "1.16.2",
     "@orpc/server": "1.16.2",
     "cors": "^2.8.6",
     "drizzle-orm": "0.45.4",
@@ -41,11 +42,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@orpc/openapi": "1.16.2",
     "@orpc/zod": "1.16.2",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
-    "drizzle-kit": "0.31.11"
+    "drizzle-kit": "0.31.11",
+    "jose": "^6.2.17"
   }
 }

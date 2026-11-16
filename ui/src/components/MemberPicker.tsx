@@ -1,4 +1,7 @@
+import { memberQueries } from '@erxes/core-contract/client';
+import { IconPencil } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
+import { MemberLink, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { memberName, useMemberSearch, useMembers } from '../lib/members.ts';
@@ -80,6 +83,60 @@ export const MemberPicker = ({
         ) : undefined)
       }
     />
+  );
+};
+
+/**
+ * One person in a panel row, as core draws its owner field: a chip that opens them in core's
+ * side panel, then a button that shows on hover to change them. Outside erxes, or with nobody
+ * picked, only the picker.
+ */
+export const MemberField = ({
+  value,
+  onChange,
+  disabled,
+  label,
+  none,
+}: {
+  value: string | null | undefined;
+  onChange: (id: string | null) => void;
+  disabled: boolean;
+  label: string;
+  none: string;
+}) => {
+  const { canOpen } = useOpenRecord();
+
+  if (!canOpen || !value) {
+    return (
+      <MemberPicker
+        variant="cell"
+        disabled={disabled}
+        label={label}
+        none={none}
+        value={value}
+        onChange={onChange}
+      />
+    );
+  }
+
+  return (
+    <div className="group/member flex min-h-8 min-w-0 items-center gap-1 px-1">
+      <div className="flex min-w-0 overflow-hidden">
+        <MemberLink memberId={value} members={memberQueries} />
+      </div>
+      {!disabled && (
+        <MemberPicker
+          variant="ghost"
+          iconOnly
+          className="shrink-0 opacity-0 group-hover/member:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+          label={label}
+          none={none}
+          value={value}
+          onChange={onChange}
+          display={<IconPencil className="size-4 text-muted-foreground" aria-hidden="true" />}
+        />
+      )}
+    </div>
   );
 };
 

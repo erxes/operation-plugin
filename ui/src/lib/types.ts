@@ -15,6 +15,10 @@ export type TaskFilter = Omit<Inputs['tasks']['list'], 'cursor' | 'limit'>;
 
 export type TaskPage = Outputs['tasks']['list'];
 
+export type TaskImportRow = Inputs['tasks']['import']['rows'][number];
+
+export type ProjectImportRow = Inputs['projects']['import']['rows'][number];
+
 export type BulkTaskChanges = Inputs['tasks']['updateMany']['changes'];
 
 export type TaskChanges = Omit<Inputs['tasks']['update'], 'id'>;

@@ -28,6 +28,7 @@ import { useMe } from '../lib/me.ts';
 import { orpc } from '../orpc.ts';
 import { ProjectList } from './ProjectList.tsx';
 import { ProjectsTable } from './ProjectsTable.tsx';
+import { ProjectsTransfer } from './ProjectsTransfer.tsx';
 import { PROJECT_TYPE } from './record/projectRecord.ts';
 import { useProjectFields } from './useProjectFields.ts';
 import { type ProjectListData, SORTS, useProjectList, useProjectSort } from './useProjectList.ts';
@@ -201,7 +202,10 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
         <PageHeader.Start>
           <ProjectsTitle teamId={teamId} />
         </PageHeader.Start>
-        <PageHeader.End>{newProject}</PageHeader.End>
+        <PageHeader.End>
+          <ProjectsTransfer teamId={teamId} name={t('projects', 'Projects')} />
+          {newProject}
+        </PageHeader.End>
       </PageHeader>
       <div className="flex min-h-0 flex-1 flex-col">
         <ViewBar allLabel={t('all-projects', 'All projects')}>

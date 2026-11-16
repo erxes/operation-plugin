@@ -112,20 +112,20 @@ const TeamItem = ({ team }: { team: Team }) => {
       : []),
   ];
 
+  // The team is the list's item and its pages a list inside it, so the sidebar stays one list.
   return (
     <Collapsible
       className="group/team"
       open={open}
       onOpenChange={(next) => setOpenTeams({ ...openTeams, [team.id]: next })}
+      render={<Sidebar.MenuItem />}
     >
-      <Sidebar.MenuItem>
-        <Collapsible.Trigger render={<Sidebar.MenuButton />}>
-          <IconComponent name={team.icon} />
-          <span className="min-w-0 truncate font-semibold">{team.name}</span>
-          <IconCaretRightFilled className="size-3 shrink-0 text-accent-foreground transition-transform group-data-open/team:rotate-90" />
-        </Collapsible.Trigger>
-        <TeamActions team={team} />
-      </Sidebar.MenuItem>
+      <Collapsible.Trigger render={<Sidebar.MenuButton />}>
+        <IconComponent name={team.icon} />
+        <span className="min-w-0 truncate font-semibold">{team.name}</span>
+        <IconCaretRightFilled className="size-3 shrink-0 text-accent-foreground transition-transform group-data-open/team:rotate-90" />
+      </Collapsible.Trigger>
+      <TeamActions team={team} />
       <Collapsible.Panel>
         <Sidebar.Menu className="mt-1">
           {items.map((item) => (

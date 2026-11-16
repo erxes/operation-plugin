@@ -151,7 +151,11 @@ export const manifest = {
   version: config.version,
   description: 'Teams, tasks, projects, cycles and triage',
   ui: { remote: 'operation_ui', entry: config.uiEntryUrl },
-  api: { url: `${config.publicUrl}/api` },
+  // `server.ts` serves the procedures as REST at /api/v1 and their document here.
+  api: {
+    url: `${config.publicUrl}/api`,
+    docs: [{ audience: 'member', path: '/openapi/member.json' }],
+  },
   // Events, notifications, live signals and audit go through core's SQL
   // functions, which need no scope. customers:read: core sends customer and
   // company merges and deletions (CONTACT_EVENTS).

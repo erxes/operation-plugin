@@ -42,6 +42,8 @@ without line-by-line review.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
   `pnpm test:migration` (the Mongo import kit, `node:test`), `pnpm check:rls`,
   `pnpm build`. `vp run fix` formats and fixes lint.
+  CI adds the image, its smoke test and `pnpm e2e` (Playwright) in core's stack:
+  `deploy/README.md` lists every job. `pnpm test:migration` runs locally only.
 - Core finds the plugin by these names, so they stay fixed: plugin `operation`,
   remote `operation_ui` exposing `./config` and `./operation`, pages under `/operation/*`.
 - Every table, index and constraint starts with `operation_`, and every table has
@@ -55,7 +57,10 @@ without line-by-line review.
   contacts (`ui/src/lib/members.ts`, `ui/src/components/ContactPicker.tsx`). It
   never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
-  with `verifyPluginSession`.
+  with `verifyPluginSession`. The same procedures are REST at `/api/v1` for
+  scripts, which get the token from core with an API key; `/api/openapi/member.json`
+  documents them (the manifest's `api.docs`) and core's Settings › Developer › API
+  reference shows it. Renaming a procedure breaks those scripts.
 - Operation runs only inside erxes. Standalone Operation (its own website with
   "Sign in with erxes") is kept on the `standalone` branch.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
