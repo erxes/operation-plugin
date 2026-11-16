@@ -14,20 +14,29 @@ const allowed = (action: string) =>
     return next();
   });
 
-const inOrg = (change: boolean) =>
-  base.middleware(({ context: { member }, next }) => {
-    if (change && !member.canChange()) {
-      throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left your plan' });
-    }
+const changing = base.middleware(({ context: { member }, next }) => {
+  if (!member.canChange()) {
+    throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left your plan' });
+  }
 
-    return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
-  });
+  return next();
+});
+
+const inOrg = base.middleware(({ context: { member }, next }) =>
+  withOrg(member.orgId, async (tx) => next({ context: { tx } })),
+);
 
 /** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
-export const reads = (action: string) => base.use(allowed(action)).use(inOrg(false));
+export const reads = (action: string) => base.use(allowed(action)).use(inOrg);
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (action: string) => base.use(allowed(action)).use(inOrg(true));
+export const writes = (action: string) => base.use(allowed(action)).use(changing).use(inOrg);
+
+/**
+ * A change that calls core: like `writes`, without the transaction. The handler reads in one
+ * `withOrg`, calls core after it, and writes in another, so a slow core holds no row locks.
+ */
+export const writesThroughCore = (action: string) => base.use(allowed(action)).use(changing);
 
 /** Services throw these; oRPC turns them into the right status. */
 export const notFound = (what: string) =>

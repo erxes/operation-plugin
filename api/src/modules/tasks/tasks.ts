@@ -1,9 +1,11 @@
+import { CustomFields } from '@erxes/core-contract';
 import { FilterParam } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { statuses, tasks } from '#/db/schema.ts';
-import { notFound, refused, reads, writes } from '#/orpc.ts';
+import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
+import { notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
@@ -171,4 +173,42 @@ const updateMany = writes(PERMISSIONS.taskUpdate)
     return updateTasks(tx, member, ids, changes);
   });
 
-export const taskProcedures = { list, get, create, update, updateMany, remove, removeMany };
+/** The task's custom field values, for its Properties tab. */
+const properties = reads(PERMISSIONS.taskView)
+  .input(z.object({ id: Id }))
+  .output(CustomFields)
+  .handler(async ({ input, context: { tx } }) =>
+    valuesOf((await getTask(tx, input.id)).propertiesData),
+  );
+
+/** Changes custom field values once core has checked them; answers the task's values. */
+const setProperties = writesThroughCore(PERMISSIONS.taskUpdate)
+  .input(PropertiesPatch)
+  .output(CustomFields)
+  .handler(({ input: { id, patch }, context: { member } }) =>
+    patchProperties(
+      member.orgId,
+      {
+        contentType: TIMELINES.task,
+        patch,
+        check: (input) => core.forOrg(member.orgId).fields.check(input),
+      },
+      {
+        read: async (tx) => (await getTask(tx, id)).propertiesData,
+        save: async (tx, propertiesData) =>
+          (await updateTask(tx, member, id, { propertiesData })).propertiesData,
+      },
+    ),
+  );
+
+export const taskProcedures = {
+  list,
+  get,
+  create,
+  update,
+  updateMany,
+  remove,
+  removeMany,
+  properties,
+  setProperties,
+};

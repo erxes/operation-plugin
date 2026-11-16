@@ -16,8 +16,7 @@ type RuleContext = { userId: string; teamId: string | undefined };
 
 /**
  * What the tasks list's bar can filter by (`ui/src/tasks/useTaskFields.tsx`), compiled by core's
- * `compileFilter`. Status types and priorities are numbers the bar picks as text. Customer and
- * company rules compare ids as member rules do.
+ * `compileFilter`. Status types and priorities are numbers the bar picks as text.
  */
 const FIELDS = new Map<string, FilterColumn>(
   Object.entries({
@@ -25,8 +24,8 @@ const FIELDS = new Map<string, FilterColumn>(
     'subject.priority': { type: 'select', expr: sql`${tasks.priority}::text` },
     'subject.assigneeId': { type: 'member', expr: tasks.assigneeId },
     'subject.createdBy': { type: 'member', expr: tasks.createdBy },
-    'subject.customerId': { type: 'member', expr: tasks.customerId },
-    'subject.companyId': { type: 'member', expr: tasks.companyId },
+    'subject.customerId': { type: 'customer', expr: tasks.customerId },
+    'subject.companyId': { type: 'company', expr: tasks.companyId },
     'subject.projectId': { type: 'select', expr: tasks.projectId },
     'subject.milestoneId': { type: 'select', expr: tasks.milestoneId },
     'subject.tagIds': { type: 'tags', expr: tasks.tagIds },

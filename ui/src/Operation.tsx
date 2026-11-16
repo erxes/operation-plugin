@@ -1,4 +1,5 @@
 import { IconSettings } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { AppLayout, AppLayoutFooterLink, IconsProvider, RecordPage, Spinner } from 'erxes-ui';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { OperationSidebar } from './layout/OperationSidebar.tsx';
 import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { useMe } from './lib/me.ts';
+import { orpc } from './orpc.ts';
 import { addOperationStyles } from './pluginStyles.ts';
 import { CYCLE_TYPE } from './cycles/record/cycleRecord.ts';
 import { PROJECT_TYPE } from './projects/record/projectRecord.ts';
@@ -27,26 +29,71 @@ const TeamTasks = () => <TasksPage teamId={useParams().teamId} />;
 
 const TeamProjects = () => <ProjectsPage teamId={useParams().teamId} />;
 
-/** A task on its own page, as core draws a customer's: where its panel's expand leads. */
-const TaskPage = () => <RecordPage contentType={TASK_TYPE} contentId={useParams().taskId ?? ''} />;
+// A record's own page, where its panel's expand leads, as core draws a customer's. Closing or
+// deleting it goes back to the list it belongs to: its team's when the address names the team.
 
-/** A project on its own page, where its panel's expand leads. */
+const TaskPage = () => {
+  const { taskId = '', teamId } = useParams();
+
+  return (
+    <RecordPage
+      contentType={TASK_TYPE}
+      contentId={taskId}
+      listPath={teamId ? paths.teamTasks(teamId) : paths.myTasks}
+    />
+  );
+};
+
 const ProjectPage = () => (
-  <RecordPage contentType={PROJECT_TYPE} contentId={useParams().projectId ?? ''} />
+  <RecordPage
+    contentType={PROJECT_TYPE}
+    contentId={useParams().projectId ?? ''}
+    listPath={paths.projects}
+  />
 );
 
-/** A cycle on its own page; the team's address for it (`team/:teamId/cycles/:cycleId`) too. */
-const CyclePage = () => (
-  <RecordPage contentType={CYCLE_TYPE} contentId={useParams().cycleId ?? ''} />
-);
+/** A cycle; without the team in the address, the cycle names it. */
+const CyclePage = () => {
+  const { cycleId = '', teamId } = useParams();
+
+  const cycle = useQuery({
+    ...orpc.cycles.get.queryOptions({ input: { id: cycleId } }),
+    enabled: !teamId,
+  });
+
+  const team = teamId ?? cycle.data?.teamId;
+
+  return (
+    <RecordPage
+      contentType={CYCLE_TYPE}
+      contentId={cycleId}
+      listPath={team ? paths.teamCycles(team) : paths.myTasks}
+    />
+  );
+};
 
 /**
- * A triage request on its own page; the old plugin's `team/:teamId/triage/:triageId`, which
- * notifications still link to, too.
+ * A triage request; the old plugin's `team/:teamId/triage/:triageId`, which notifications still
+ * link to, too. Without the team in the address, the request names it.
  */
-const TriagePage = () => (
-  <RecordPage contentType={TRIAGE_TYPE} contentId={useParams().triageId ?? ''} />
-);
+const TriagePage = () => {
+  const { triageId = '', teamId } = useParams();
+
+  const triage = useQuery({
+    ...orpc.triages.get.queryOptions({ input: { id: triageId } }),
+    enabled: !teamId,
+  });
+
+  const team = teamId ?? triage.data?.teamId;
+
+  return (
+    <RecordPage
+      contentType={TRIAGE_TYPE}
+      contentId={triageId}
+      listPath={team ? paths.teamTriage(team) : paths.myTasks}
+    />
+  );
+};
 
 // The old plugin's addresses, which notifications, mentions and bookmarks still use.
 const OldTeamHome = () => <Navigate to={paths.teamTasks(useParams().teamId ?? '')} replace />;

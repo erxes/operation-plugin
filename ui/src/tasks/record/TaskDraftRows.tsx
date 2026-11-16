@@ -192,6 +192,10 @@ export const AboutRows = ({
           onChange={(next) => set({ description: next })}
           scope="operation-task-new.description"
           label={description}
+          placeholder={t(
+            'task-description-hint',
+            'What needs doing, and how you’ll know it’s done',
+          )}
         />
       </div>
     </>

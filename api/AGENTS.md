@@ -16,7 +16,12 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 - `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.
   Both check the permission and run the handler in `withOrg(member.orgId)`, so
   row-level security shows `context.tx` one organisation's rows. Queries carry
-  no org filter; only an insert sets `orgId`, from `context.member`.
+  no org filter; only an insert sets `orgId`, from `context.member`. A change
+  that calls core is `writesThroughCore(action)`, with no transaction: it reads
+  in one `withOrg`, calls core, then writes in another (`modules/properties.ts`).
+- Tasks and projects have custom fields: core keeps the fields and draws the
+  Properties tab, `propertiesData` keeps the values, and `setProperties` saves a
+  patch once core's `fields.check` has checked it.
 - Every procedure has a zod `.input()` and `.output()`. A row's schema is
   drizzle-zod's `createSelectSchema(table).omit({ orgId: true })`, and handlers
   select and return `getTableColumns(table)` without `orgId`. After a contract

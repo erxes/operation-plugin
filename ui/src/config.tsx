@@ -18,8 +18,15 @@ import {
   PROJECT_TYPE,
   projectContacts,
   projectPath,
+  projectProperties,
 } from './projects/record/projectRecord.ts';
-import { TASK_TIMELINE, TASK_TYPE, taskContacts, taskPath } from './tasks/record/taskRecord.ts';
+import {
+  TASK_TIMELINE,
+  TASK_TYPE,
+  taskContacts,
+  taskPath,
+  taskProperties,
+} from './tasks/record/taskRecord.ts';
 import {
   TRIAGE_TIMELINE,
   TRIAGE_TYPE,
@@ -97,6 +104,7 @@ export const CONFIG: IUIConfig = {
       New: TaskNew,
       contacts: taskContacts,
       activity: TASK_TIMELINE,
+      properties: taskProperties,
     },
     {
       contentType: PROJECT_TYPE,
@@ -124,6 +132,7 @@ export const CONFIG: IUIConfig = {
       ],
       contacts: projectContacts,
       activity: PROJECT_TIMELINE,
+      properties: projectProperties,
     },
     {
       contentType: CYCLE_TYPE,

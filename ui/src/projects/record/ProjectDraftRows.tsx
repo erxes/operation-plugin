@@ -150,6 +150,7 @@ export const AboutRows = ({ draft, set }: RowsProps) => {
           onChange={(next) => set({ description: next })}
           scope="operation-project-new.description"
           label={description}
+          placeholder={t('project-description-hint', 'The goal, and what’s in and out of scope')}
         />
       </div>
     </>
