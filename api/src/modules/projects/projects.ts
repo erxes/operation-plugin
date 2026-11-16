@@ -1,11 +1,13 @@
+import { CustomFields } from '@erxes/core-contract';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { AUDIT, PERMISSIONS } from '#/core.ts';
+import { AUDIT, core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { ProgressChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
-import { conflict, notFound, refused, reads, writes } from '#/orpc.ts';
+import { conflict, notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
+import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
 import {
   progressByAssignee,
   progressByTeam,
@@ -211,6 +213,34 @@ const chart = reads(PERMISSIONS.projectView)
     );
   });
 
+/** The project's custom field values, for its Properties tab. */
+const properties = reads(PERMISSIONS.projectView)
+  .input(z.object({ id: Id }))
+  .output(CustomFields)
+  .handler(async ({ input, context: { tx } }) =>
+    valuesOf((await getProject(tx, input.id)).propertiesData),
+  );
+
+/** Changes custom field values once core has checked them; answers the project's values. */
+const setProperties = writesThroughCore(PERMISSIONS.projectUpdate)
+  .input(PropertiesPatch)
+  .output(CustomFields)
+  .handler(({ input: { id, patch }, context: { member } }) =>
+    patchProperties(
+      member.orgId,
+      {
+        contentType: TIMELINES.project,
+        patch,
+        check: (input) => core.forOrg(member.orgId).fields.check(input),
+      },
+      {
+        read: async (tx) => (await getProject(tx, id)).propertiesData,
+        save: async (tx, propertiesData) =>
+          (await updateProject(tx, member, id, { propertiesData })).propertiesData,
+      },
+    ),
+  );
+
 export const projectProcedures = {
   list,
   summaries,
@@ -221,4 +251,6 @@ export const projectProcedures = {
   remove,
   progress,
   chart,
+  properties,
+  setProperties,
 };

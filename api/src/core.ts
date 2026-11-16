@@ -198,6 +198,8 @@ export const manifest = {
       label: 'Operation member',
       description: 'Works on tasks and sends triage requests',
       permissions: MEMBER,
+      // Core's Member role gets it on install, so members can work before an owner edits roles.
+      defaultRoles: ['member'],
     },
     {
       key: 'lead',

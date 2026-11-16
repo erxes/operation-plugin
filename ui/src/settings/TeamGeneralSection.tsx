@@ -79,6 +79,7 @@ const DeleteTeamSection = ({ team }: { team: Team }) => {
 
   return (
     <Form.Section
+      variant="destructive"
       title={t('delete-team', 'Delete team')}
       description={t(
         'delete-team-hint',

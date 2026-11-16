@@ -1,0 +1,94 @@
+import { call, ORPCError } from '@orpc/server';
+import { describe, expect, it } from 'vite-plus/test';
+import { EVENTS, TIMELINES } from '#/core.ts';
+import { withOrg } from '#/db/client.ts';
+import { type CheckProperties, patchProperties } from '#/modules/properties.ts';
+import { getTask } from '#/modules/tasks/queries.ts';
+import { updateTask } from '#/modules/tasks/service.ts';
+import { router } from '#/router.ts';
+import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
+
+/** Core's `fields.check` as core answers it: the current values with the patch applied. */
+const applies: CheckProperties = async ({ current, patch }) => ({
+  values: Object.fromEntries(
+    Object.entries({ ...current, ...patch }).flatMap(([field, value]) =>
+      value === null ? [] : [[field, value]],
+    ),
+  ),
+});
+
+const setup = async () => {
+  const lead = memberOf(newOrg(), 'lead');
+  const team = await call(router.teams.create, { name: 'Platform' }, as(lead));
+  const task = await call(router.tasks.create, { teamId: team.id, name: 'Ship v2' }, as(lead));
+
+  /** Patches the task's values as `setProperties` does, with `check` standing in for core. */
+  const patch = (values: Parameters<CheckProperties>[0]['patch'], check = applies) =>
+    patchProperties(
+      lead.orgId,
+      { contentType: TIMELINES.task, patch: values, check },
+      {
+        read: async (tx) => (await getTask(tx, task.id)).propertiesData,
+        save: async (tx, propertiesData) =>
+          (await updateTask(tx, lead, task.id, { propertiesData })).propertiesData,
+      },
+    );
+
+  return { lead, task, patch };
+};
+
+describe('task properties', () => {
+  it('reads the values core’s fields can show, leaving out anything else stored', async () => {
+    const { lead, task } = await setup();
+
+    await call(
+      router.tasks.update,
+      { id: task.id, propertiesData: { size: 'L', tags: ['a', 'b'], broken: { nested: 1 } } },
+      as(lead),
+    );
+
+    expect(await call(router.tasks.properties, { id: task.id }, as(lead))).toEqual({
+      size: 'L',
+      tags: ['a', 'b'],
+    });
+  });
+
+  it('saves what core answers for the patched fields and tells the timeline', async () => {
+    const { lead, patch } = await setup();
+
+    await patch({ size: 'M', due: '2026-12-01' });
+
+    expect(await patch({ size: null, points: 3 })).toEqual({ due: '2026-12-01', points: 3 });
+    expect(await eventsOf(lead.orgId, EVENTS.taskChanged)).toContainEqual(
+      expect.objectContaining({ summary: 'Changed the properties of Ship v2' }),
+    );
+  });
+
+  it('keeps a field another save wrote while core was checking', async () => {
+    const { lead, task, patch } = await setup();
+
+    const saved = await patch({ size: 'S' }, async (input) => {
+      await withOrg(lead.orgId, (tx) =>
+        updateTask(tx, lead, task.id, { propertiesData: { owner: 'ops' } }),
+      );
+
+      return applies(input);
+    });
+
+    expect(saved).toEqual({ owner: 'ops', size: 'S' });
+  });
+
+  it('answers 400 with core’s reason when core refuses the patch', async () => {
+    const { patch } = await setup();
+
+    const refusal = new ORPCError('INVALID_FIELD_VALUE', {
+      status: 400,
+      message: 'size takes S, M or L',
+    });
+
+    await expect(patch({ size: 'XXL' }, () => Promise.reject(refusal))).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'size takes S, M or L',
+    });
+  });
+});

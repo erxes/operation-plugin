@@ -89,6 +89,10 @@ const AboutRows = ({ draft, set }: { draft: Draft; set: (changes: Partial<Draft>
           onChange={(next) => set({ description: textOrNull(next) })}
           scope="operation-triage-new.description"
           label={description}
+          placeholder={t(
+            'triage-description-hint',
+            'What happened, what you expected, and how to see it again',
+          )}
         />
       </div>
     </>
