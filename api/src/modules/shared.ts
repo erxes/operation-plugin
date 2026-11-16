@@ -1,3 +1,4 @@
+import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { and, asc, desc, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -44,8 +45,7 @@ export const DateInput = z.coerce.date();
 
 export const Priority = z.number().int().min(0).max(4);
 
-export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');
-
+/** An ILIKE pattern matching `text` anywhere, its `%`, `_` and `\` taken literally. */
 export const contains = (text: string) => `%${escapeLike(text)}%`;
 
 export const PageInput = z.object({

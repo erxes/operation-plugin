@@ -1,3 +1,4 @@
+import { compileFilter, FilterParam } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, ilike, max, ne } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -24,9 +25,8 @@ import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
 import { getTeam, teamMemberIds } from '#/modules/teams/teams.ts';
-import { FilterRules } from '#/modules/filterRules.ts';
 import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
-import { triageFilterSql } from './triageFilter.ts';
+import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(triages);
 
@@ -65,7 +65,7 @@ const list = reads(PERMISSIONS.triageView)
       companyId: Id.optional(),
       includeDeclined: z.boolean().default(false),
       /** The bar's rules: erxes-ui's `useListFilterParams().filter`. */
-      filter: FilterRules.optional(),
+      filter: FilterParam.optional(),
     }),
   )
   .output(CountedPage(Triage))
@@ -77,7 +77,7 @@ const list = reads(PERMISSIONS.triageView)
       input.customerId ? eq(triages.customerId, input.customerId) : undefined,
       input.companyId ? eq(triages.companyId, input.companyId) : undefined,
       input.includeDeclined ? undefined : ne(triages.status, STATUS_TYPES.cancelled),
-      input.filter ? triageFilterSql(input.filter, member.userId) : undefined,
+      compileFilter(TRIAGE_FILTER_FIELDS, input.filter, { me: member.userId }),
     );
 
     const rows = await tx

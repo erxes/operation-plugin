@@ -1195,8 +1195,7 @@
                     }
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
@@ -2968,8 +2967,7 @@
                     "default": false
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   }
                 }
               }
@@ -4151,8 +4149,7 @@
                     "maxLength": 64
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "sort": {
                     "enum": [

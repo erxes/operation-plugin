@@ -1,49 +1,24 @@
-import type { ConditionGroup, ConditionRule } from '@erxes/core-contract';
-import type { SQL } from 'drizzle-orm';
+import type { FilterFields } from '@erxes/plugin-sdk/filter';
+import { sql } from 'drizzle-orm';
 import { projects } from '#/db/schema.ts';
-import {
-  date,
-  groupSql,
-  membersOf,
-  pick,
-  refuse,
-  tagged,
-  text,
-  wholesOf,
-} from '#/modules/filterRules.ts';
 
-/** One rule on a field the projects list's bar offers (`ui/src/projects/useProjectFields.ts`). */
-const ruleSql = (rule: ConditionRule, userId: string): SQL | undefined => {
-  const member = membersOf(userId);
-
-  switch (rule.path) {
-    case 'subject.name':
-      return text(projects.name, rule);
-    case 'subject.status':
-      return pick(projects.status, rule, () => wholesOf(rule));
-    case 'subject.priority':
-      return pick(projects.priority, rule, () => wholesOf(rule));
-    case 'subject.leadId':
-      return pick(projects.leadId, rule, member(rule));
-    case 'subject.memberIds':
-      return tagged(projects.memberIds, rule, member(rule));
-    case 'subject.teamIds':
-      return tagged(projects.teamIds, rule);
-    case 'subject.tagIds':
-      return tagged(projects.tagIds, rule);
-    case 'subject.startDate':
-      return date(projects.startDate, rule, true);
-    case 'subject.targetDate':
-      return date(projects.targetDate, rule, true);
-    case 'subject.createdAt':
-      return date(projects.createdAt, rule, false);
-    case 'subject.updatedAt':
-      return date(projects.updatedAt, rule, false);
-    default:
-      return refuse(rule);
-  }
-};
-
-/** The projects list bar's rules as SQL; `me` in a member rule is `userId`. */
-export const projectFilterSql = (group: ConditionGroup, userId: string) =>
-  groupSql(group, (rule) => ruleSql(rule, userId));
+/**
+ * What the projects list's bar can filter by (`ui/src/projects/useProjectFields.ts`), compiled by
+ * core's `compileFilter`. Status and priority are numbers the bar picks as text. Customer and
+ * company rules compare ids as member rules do.
+ */
+export const PROJECT_FILTER_FIELDS = {
+  'subject.name': { type: 'text', expr: projects.name },
+  'subject.status': { type: 'select', expr: sql`${projects.status}::text` },
+  'subject.priority': { type: 'select', expr: sql`${projects.priority}::text` },
+  'subject.leadId': { type: 'member', expr: projects.leadId },
+  'subject.memberIds': { type: 'member', expr: projects.memberIds, array: true },
+  'subject.teamIds': { type: 'select', expr: projects.teamIds, array: true },
+  'subject.tagIds': { type: 'tags', expr: projects.tagIds },
+  'subject.customerId': { type: 'member', expr: projects.customerId },
+  'subject.companyId': { type: 'member', expr: projects.companyId },
+  'subject.startDate': { type: 'date', expr: projects.startDate, dateOnly: true },
+  'subject.targetDate': { type: 'date', expr: projects.targetDate, dateOnly: true },
+  'subject.createdAt': { type: 'date', expr: projects.createdAt },
+  'subject.updatedAt': { type: 'date', expr: projects.updatedAt },
+} satisfies FilterFields;

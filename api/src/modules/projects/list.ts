@@ -1,3 +1,4 @@
+import { compileFilter, FilterParam } from '@erxes/plugin-sdk/filter';
 import { PERMISSIONS } from '#/core.ts';
 import {
   and,
@@ -14,7 +15,6 @@ import { z } from 'zod';
 import { Progress } from '#/db/columns.ts';
 import { projects, STATUS_TYPES, tasks, teamMembers } from '#/db/schema.ts';
 import { reads } from '#/orpc.ts';
-import { FilterRules } from '#/modules/filterRules.ts';
 import { totals } from '#/modules/progress.ts';
 import {
   afterCursor,
@@ -29,7 +29,7 @@ import {
   pageOf,
   type SortKey,
 } from '#/modules/shared.ts';
-import { projectFilterSql } from './projectFilter.ts';
+import { PROJECT_FILTER_FIELDS } from './projectFilter.ts';
 import { Project, projectColumns } from './schemas.ts';
 
 /** Completed share of the project's scope, in thousandths; bigint, so a large scope times 1000 can't overflow. */
@@ -81,7 +81,7 @@ const ListInput = PageInput.extend({
   active: z.boolean().optional(),
   keepId: Id.optional(),
   /** The bar's rules (`ui/src/projects/useProjectFields.ts`): erxes-ui's `useListFilterParams().filter`. */
-  filter: FilterRules.optional(),
+  filter: FilterParam.optional(),
   sort: z.enum(['status', 'name', 'priority', 'targetDate', 'progress', 'createdAt']).optional(),
   descending: z.boolean().optional(),
   groupByStatus: z.boolean().optional(),
@@ -133,7 +133,7 @@ export const list = reads(PERMISSIONS.projectView)
           ? or(active, eq(projects.id, input.keepId))
           : active
         : undefined,
-      input.filter ? projectFilterSql(input.filter, member.userId) : undefined,
+      compileFilter(PROJECT_FILTER_FIELDS, input.filter, { me: member.userId }),
     );
 
     const rows = await tx

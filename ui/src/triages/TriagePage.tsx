@@ -12,7 +12,7 @@ import {
   useOpenRecord,
   ViewBar,
 } from 'erxes-ui';
-import { memberQueries } from '@erxes/core-contract/client';
+import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import { useSetAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -154,6 +154,7 @@ const TriageBody = ({
           id={LIST}
           fields={useTriageFields()}
           members={memberQueries}
+          contacts={contactSearchQueries}
           totalCount={triages.data?.pages[0]?.totalCount}
           totalCapped={triages.data?.pages[0]?.totalCapped}
         >
