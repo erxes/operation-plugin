@@ -6,11 +6,12 @@ import { notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
+  countOf,
+  CountedPage,
   decodeCursor,
   Id,
   IdList,
   orderOf,
-  Page,
   PageInput,
   pageOf,
   Removed,
@@ -24,9 +25,6 @@ import { FilterRules } from '#/modules/filterRules.ts';
 import { filterSql } from './taskFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
-
-/** Counting stops here, as core's lists do: the UI shows "10,000+". */
-const COUNT_CAP = 10_000;
 
 /**
  * What the page fixes (its team, project or cycle, "My tasks", a contact's tasks), then the
@@ -95,7 +93,7 @@ const list = reads(PERMISSIONS.taskView)
       sort: z.enum(['status', 'updated', 'created']).default('status'),
     }),
   )
-  .output(Page(Task).extend({ totalCount: z.number(), totalCapped: z.boolean() }))
+  .output(CountedPage(Task))
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = SORTS[input.sort];
     const where = taskConditions(member.userId, input);
@@ -112,18 +110,6 @@ const list = reads(PERMISSIONS.taskView)
       .orderBy(...orderOf(keys))
       .limit(input.limit + 1);
 
-    const counted = tx
-      .select({ one: sql`1` })
-      .from(tasks)
-      .where(where)
-      .limit(COUNT_CAP + 1);
-
-    const [count] = await tx
-      .select({ total: sql<number>`count(*)::int` })
-      .from(counted.as('counted'));
-
-    const total = count?.total ?? 0;
-
     const page = pageOf(rows, input.limit, ({ task, statusOrder, statusName }) =>
       input.sort === 'status'
         ? [task.statusType, statusOrder, statusName, task.updatedAt.toISOString(), task.id]
@@ -133,8 +119,7 @@ const list = reads(PERMISSIONS.taskView)
     return {
       items: page.items.map((row) => row.task),
       nextCursor: page.nextCursor,
-      totalCount: Math.min(total, COUNT_CAP),
-      totalCapped: total > COUNT_CAP,
+      ...(await countOf(tx, tasks, where)),
     };
   });
 

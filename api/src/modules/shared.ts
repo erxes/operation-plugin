@@ -1,5 +1,7 @@
 import { and, asc, desc, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import type { Tx } from '#/db/client.ts';
 
 /** One sort key of a keyset page. Its values are never null. */
 export type SortKey = {
@@ -76,6 +78,30 @@ export const decodeCursor = (cursor: string | undefined) => {
 /** A page of `item`s as `pageOf` returns it. */
 export const Page = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+
+/** Counting stops here, as core's lists do: the UI shows "10,000+". */
+const COUNT_CAP = 10_000;
+
+/** A page with how many rows match, for the count in a list's filter bar. */
+export const CountedPage = <T extends z.ZodType>(item: T) =>
+  Page(item).extend({ totalCount: z.number(), totalCapped: z.boolean() });
+
+/** How many rows of `table` match `where`, counting no further than the cap. */
+export const countOf = async (tx: Tx, table: PgTable, where: SQL | undefined) => {
+  const counted = tx
+    .select({ one: sql`1` })
+    .from(table)
+    .where(where)
+    .limit(COUNT_CAP + 1);
+
+  const [count] = await tx
+    .select({ total: sql<number>`count(*)::int` })
+    .from(counted.as('counted'));
+
+  const total = count?.total ?? 0;
+
+  return { totalCount: Math.min(total, COUNT_CAP), totalCapped: total > COUNT_CAP };
+};
 
 /** What a delete answers. */
 export const Removed = z.object({ id: z.string() });

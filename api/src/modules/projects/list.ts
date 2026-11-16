@@ -4,7 +4,6 @@ import {
   arrayContains,
   arrayOverlaps,
   eq,
-  gte,
   ilike,
   inArray,
   notInArray,
@@ -15,21 +14,22 @@ import { z } from 'zod';
 import { Progress } from '#/db/columns.ts';
 import { projects, STATUS_TYPES, tasks, teamMembers } from '#/db/schema.ts';
 import { reads } from '#/orpc.ts';
+import { FilterRules } from '#/modules/filterRules.ts';
 import { totals } from '#/modules/progress.ts';
 import {
   afterCursor,
   contains,
-  DateInput,
+  countOf,
+  CountedPage,
   decodeCursor,
   Id,
   IdList,
   orderOf,
-  Page,
   PageInput,
   pageOf,
-  Priority,
   type SortKey,
 } from '#/modules/shared.ts';
+import { projectFilterSql } from './projectFilter.ts';
 import { Project, projectColumns } from './schemas.ts';
 
 /** Completed share of the project's scope, in thousandths; bigint, so a large scope times 1000 can't overflow. */
@@ -69,41 +69,33 @@ const keysOf = (sort: Sort, descending: boolean, byStatus: boolean) => {
   return [...(byStatus && sort !== 'status' ? [STATUS] : []), flipped, ...TIEBREAK];
 };
 
+const ListInput = PageInput.extend({
+  ids: IdList.optional(),
+  search: z.string().trim().max(200).optional(),
+  teamIds: IdList.optional(),
+  /** A customer's or company's Projects tab: projects for any of them. */
+  customerIds: IdList.optional(),
+  companyIds: IdList.optional(),
+  mine: z.boolean().optional(),
+  /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
+  active: z.boolean().optional(),
+  keepId: Id.optional(),
+  /** The bar's rules (`ui/src/projects/useProjectFields.ts`): erxes-ui's `useListFilterParams().filter`. */
+  filter: FilterRules.optional(),
+  sort: z.enum(['status', 'name', 'priority', 'targetDate', 'progress', 'createdAt']).optional(),
+  descending: z.boolean().optional(),
+  groupByStatus: z.boolean().optional(),
+});
+
 /**
  * Projects in `sort` order (status by default: in progress first), newest
- * first among equals; `groupByStatus` keeps each status together. Without
- * `teamIds`, `mine` gives the projects of the member's teams and those they
- * lead or are in.
+ * first among equals; `groupByStatus` keeps each status together. `filter`
+ * holds the list bar's rules. Without `teamIds`, `mine` gives the projects of
+ * the member's teams and those they lead or are in.
  */
 export const list = reads(PERMISSIONS.projectView)
-  .input(
-    PageInput.extend({
-      ids: IdList.optional(),
-      search: z.string().trim().max(200).optional(),
-      status: z.number().int().min(1).max(5).optional(),
-      priority: Priority.optional(),
-      teamIds: IdList.optional(),
-      tagIds: IdList.optional(),
-      leadId: Id.optional(),
-      /** Led by this member or with them in it. */
-      memberId: Id.optional(),
-      /** A customer's or company's Projects tab: projects for any of them. */
-      customerIds: IdList.optional(),
-      companyIds: IdList.optional(),
-      startsFrom: DateInput.optional(),
-      targetFrom: DateInput.optional(),
-      mine: z.boolean().optional(),
-      /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
-      active: z.boolean().optional(),
-      keepId: Id.optional(),
-      sort: z
-        .enum(['status', 'name', 'priority', 'targetDate', 'progress', 'createdAt'])
-        .optional(),
-      descending: z.boolean().optional(),
-      groupByStatus: z.boolean().optional(),
-    }),
-  )
-  .output(Page(Project))
+  .input(ListInput)
+  .output(CountedPage(Project))
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = keysOf(
       input.sort ?? 'status',
@@ -118,6 +110,32 @@ export const list = reads(PERMISSIONS.projectView)
 
     const active = notInArray(projects.status, [STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
 
+    const where = and(
+      input.ids ? inArray(projects.id, input.ids) : undefined,
+      input.search ? ilike(projects.name, contains(input.search)) : undefined,
+      input.teamIds?.length ? arrayOverlaps(projects.teamIds, input.teamIds) : undefined,
+      input.customerIds || input.companyIds
+        ? or(
+            input.customerIds?.length ? inArray(projects.customerId, input.customerIds) : undefined,
+            input.companyIds?.length ? inArray(projects.companyId, input.companyIds) : undefined,
+            sql`false`,
+          )
+        : undefined,
+      input.mine && !input.teamIds?.length
+        ? or(
+            sql`${projects.teamIds} && array(${myTeams})`,
+            eq(projects.leadId, member.userId),
+            arrayContains(projects.memberIds, [member.userId]),
+          )
+        : undefined,
+      input.active
+        ? input.keepId
+          ? or(active, eq(projects.id, input.keepId))
+          : active
+        : undefined,
+      input.filter ? projectFilterSql(input.filter, member.userId) : undefined,
+    );
+
     const rows = await tx
       .select({
         ...projectColumns,
@@ -128,55 +146,17 @@ export const list = reads(PERMISSIONS.projectView)
         )}]`,
       })
       .from(projects)
-      .where(
-        and(
-          input.ids ? inArray(projects.id, input.ids) : undefined,
-          input.search ? ilike(projects.name, contains(input.search)) : undefined,
-          input.status ? eq(projects.status, input.status) : undefined,
-          input.priority === undefined ? undefined : eq(projects.priority, input.priority),
-          input.teamIds?.length ? arrayOverlaps(projects.teamIds, input.teamIds) : undefined,
-          input.tagIds?.length ? arrayOverlaps(projects.tagIds, input.tagIds) : undefined,
-          input.leadId ? eq(projects.leadId, input.leadId) : undefined,
-          input.memberId
-            ? or(
-                eq(projects.leadId, input.memberId),
-                arrayContains(projects.memberIds, [input.memberId]),
-              )
-            : undefined,
-          input.customerIds || input.companyIds
-            ? or(
-                input.customerIds?.length
-                  ? inArray(projects.customerId, input.customerIds)
-                  : undefined,
-                input.companyIds?.length
-                  ? inArray(projects.companyId, input.companyIds)
-                  : undefined,
-                sql`false`,
-              )
-            : undefined,
-          input.startsFrom ? gte(projects.startDate, input.startsFrom) : undefined,
-          input.targetFrom ? gte(projects.targetDate, input.targetFrom) : undefined,
-          input.mine && !input.teamIds?.length
-            ? or(
-                sql`${projects.teamIds} && array(${myTeams})`,
-                eq(projects.leadId, member.userId),
-                arrayContains(projects.memberIds, [member.userId]),
-              )
-            : undefined,
-          input.active
-            ? input.keepId
-              ? or(active, eq(projects.id, input.keepId))
-              : active
-            : undefined,
-          afterCursor(keys, decodeCursor(input.cursor)),
-        ),
-      )
+      .where(and(where, afterCursor(keys, decodeCursor(input.cursor))))
       .orderBy(...orderOf(keys))
       .limit(input.limit + 1);
 
     const page = pageOf(rows, input.limit, (row) => row.cursor);
 
-    return { ...page, items: page.items.map(({ cursor: _cursor, ...project }) => project) };
+    return {
+      ...page,
+      items: page.items.map(({ cursor: _cursor, ...project }) => project),
+      ...(await countOf(tx, projects, where)),
+    };
   });
 
 /** How far each project got, for a list's progress column. */

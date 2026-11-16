@@ -1,0 +1,136 @@
+import { call } from '@orpc/server';
+import { describe, expect, it } from 'vite-plus/test';
+import { STATUS_TYPES } from '#/db/schema.ts';
+import { router } from '#/router.ts';
+import { as, memberOf, newOrg } from '#/test/helpers.ts';
+
+type Rule = { path: string; op: string; value?: unknown };
+
+/** Two teams' projects: Launch (Web, led by the lead, tagged), Docs (Ops, the dev in it). */
+const setup = async () => {
+  const lead = memberOf(newOrg(), 'lead');
+  const dev = memberOf(lead.orgId, 'dev');
+  const web = await call(router.teams.create, { name: 'Web' }, as(lead));
+  const ops = await call(router.teams.create, { name: 'Ops' }, as(lead));
+
+  const launch = await call(
+    router.projects.create,
+    {
+      name: 'Launch site',
+      teamIds: [web.id],
+      status: STATUS_TYPES.started,
+      priority: 1,
+      leadId: lead.userId,
+      tagIds: ['release'],
+      startDate: new Date(Date.now() - 2 * 86_400_000),
+      targetDate: new Date('2020-01-10'),
+    },
+    as(lead),
+  );
+
+  const docs = await call(
+    router.projects.create,
+    { name: 'Write docs', teamIds: [ops.id], memberIds: [dev.userId], priority: 4 },
+    as(lead),
+  );
+
+  const ids = async (rules: Rule[], member = lead, match: 'all' | 'any' = 'all') => {
+    const page = await call(
+      router.projects.list,
+      { filter: JSON.stringify({ match, rules }) },
+      as(member),
+    );
+
+    return page.items.map((project) => project.id).toSorted();
+  };
+
+  return { lead, dev, web, ops, launch, docs, ids };
+};
+
+describe('project list filter', () => {
+  it('narrows by each field the bar offers', async () => {
+    const { lead, web, ops, launch, docs, ids } = await setup();
+
+    expect(await ids([{ path: 'subject.name', op: 'contains', value: 'docs' }])).toEqual([docs.id]);
+    expect(
+      await ids([{ path: 'subject.status', op: 'in', value: [String(STATUS_TYPES.started)] }]),
+    ).toEqual([launch.id]);
+    expect(await ids([{ path: 'subject.priority', op: 'in', value: ['4'] }])).toEqual([docs.id]);
+    expect(await ids([{ path: 'subject.leadId', op: 'in', value: [lead.userId] }])).toEqual([
+      launch.id,
+    ]);
+    expect(await ids([{ path: 'subject.leadId', op: 'not_exists' }])).toEqual([docs.id]);
+    expect(await ids([{ path: 'subject.teamIds', op: 'in', value: [ops.id] }])).toEqual([docs.id]);
+    expect(await ids([{ path: 'subject.teamIds', op: 'not_in', value: [ops.id] }])).toEqual([
+      launch.id,
+    ]);
+    expect(await ids([{ path: 'subject.tagIds', op: 'in', value: ['release'] }])).toEqual([
+      launch.id,
+    ]);
+    expect(await ids([{ path: 'subject.tagIds', op: 'not_exists' }])).toEqual([docs.id]);
+    expect(
+      await ids([{ path: 'subject.startDate', op: 'within_last', value: { amount: 7 } }]),
+    ).toEqual([launch.id]);
+    expect(await ids([{ path: 'subject.targetDate', op: 'lt', value: '2020-02-01' }])).toEqual([
+      launch.id,
+    ]);
+    expect(
+      await ids([{ path: 'subject.createdAt', op: 'within_last', value: { amount: 1 } }]),
+    ).toEqual([launch.id, docs.id].toSorted());
+    expect(
+      await ids([{ path: 'subject.updatedAt', op: 'more_than_ago', value: { amount: 1 } }]),
+    ).toEqual([]);
+    // Any of two rules; the team's own id narrows too.
+    expect(
+      await ids(
+        [
+          { path: 'subject.teamIds', op: 'in', value: [web.id] },
+          { path: 'subject.priority', op: 'in', value: ['4'] },
+        ],
+        lead,
+        'any',
+      ),
+    ).toEqual([launch.id, docs.id].toSorted());
+  });
+
+  it('reads "me" as the member asking', async () => {
+    const { lead, dev, launch, docs, ids } = await setup();
+
+    expect(await ids([{ path: 'subject.memberIds', op: 'in', value: ['me'] }], dev)).toEqual([
+      docs.id,
+    ]);
+    expect(await ids([{ path: 'subject.leadId', op: 'in', value: ['me'] }], lead)).toEqual([
+      launch.id,
+    ]);
+  });
+
+  it('counts what matches, beside the page', async () => {
+    const { lead } = await setup();
+
+    const page = await call(
+      router.projects.list,
+      {
+        limit: 1,
+        filter: JSON.stringify({
+          match: 'all',
+          rules: [{ path: 'subject.createdAt', op: 'within_last', value: { amount: 1 } }],
+        }),
+      },
+      as(lead),
+    );
+
+    expect(page.items).toHaveLength(1);
+    expect(page).toMatchObject({ totalCount: 2, totalCapped: false });
+  });
+
+  it("refuses a field the bar hasn't and an operator a field can't apply", async () => {
+    const { ids } = await setup();
+
+    await expect(ids([{ path: 'subject.statusId', op: 'exists' }])).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await expect(ids([{ path: 'subject.name', op: 'gt', value: 'a' }])).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+});

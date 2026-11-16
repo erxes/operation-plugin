@@ -4104,16 +4104,6 @@
                     "type": "string",
                     "maxLength": 200
                   },
-                  "status": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5
-                  },
-                  "priority": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 4
-                  },
                   "teamIds": {
                     "type": "array",
                     "maxItems": 500,
@@ -4122,25 +4112,6 @@
                       "minLength": 1,
                       "maxLength": 64
                     }
-                  },
-                  "tagIds": {
-                    "type": "array",
-                    "maxItems": 500,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
-                    }
-                  },
-                  "leadId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "memberId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
                   },
                   "customerIds": {
                     "type": "array",
@@ -4160,16 +4131,6 @@
                       "maxLength": 64
                     }
                   },
-                  "startsFrom": {
-                    "type": "string",
-                    "format": "date-time",
-                    "x-native-type": "date"
-                  },
-                  "targetFrom": {
-                    "type": "string",
-                    "format": "date-time",
-                    "x-native-type": "date"
-                  },
                   "mine": {
                     "type": "boolean"
                   },
@@ -4180,6 +4141,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
                   },
                   "sort": {
                     "enum": [
@@ -4394,11 +4359,19 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "totalCount": {
+                      "type": "number"
+                    },
+                    "totalCapped": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "items",
-                    "nextCursor"
+                    "nextCursor",
+                    "totalCount",
+                    "totalCapped"
                   ]
                 }
               }

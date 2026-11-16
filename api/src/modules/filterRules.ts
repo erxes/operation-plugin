@@ -142,15 +142,18 @@ export const text = (column: Column, rule: ConditionRule) => {
   return refuse(rule);
 };
 
-/** Tags: has any of, has none of, has some, has none. */
-export const tagged = (column: Column, rule: ConditionRule) => {
+/**
+ * An array of ids (tags, teams, members): has any of, has none of, has some, has none.
+ * `values` are the rule's ids, or a member rule's (`membersOf`).
+ */
+export const tagged = (column: Column, rule: ConditionRule, values = () => textsOf(rule)) => {
   if (rule.op === 'exists') return sql`cardinality(${column}) > 0`;
 
   if (rule.op === 'not_exists') return sql`cardinality(${column}) = 0`;
 
-  if (rule.op === 'in' || rule.op === 'eq') return arrayOverlaps(column, textsOf(rule));
+  if (rule.op === 'in' || rule.op === 'eq') return arrayOverlaps(column, values());
 
-  if (rule.op === 'not_in' || rule.op === 'neq') return not(arrayOverlaps(column, textsOf(rule)));
+  if (rule.op === 'not_in' || rule.op === 'neq') return not(arrayOverlaps(column, values()));
 
   return refuse(rule);
 };
