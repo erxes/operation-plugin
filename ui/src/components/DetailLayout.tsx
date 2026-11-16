@@ -34,7 +34,7 @@ export const DetailLayout = ({
       aria-label={asideLabel ?? t('properties', 'Properties')}
       className={cn(
         'shrink-0 w-(--panel-width)',
-        wide ? 'overflow-y-auto border-l' : 'border-t border-b',
+        wide ? 'overflow-y-auto hide-scroll border-l' : 'border-t border-b',
       )}
       style={cssVariables}
     >
@@ -44,7 +44,7 @@ export const DetailLayout = ({
 
   if (!wide) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto hide-scroll">
         {head}
         {properties}
         {/* A task list inside keeps a usable height under the properties. */}
@@ -58,7 +58,7 @@ export const DetailLayout = ({
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto hide-scroll">
         {head}
         {main}
       </main>

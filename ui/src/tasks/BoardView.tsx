@@ -91,7 +91,7 @@ const Column = ({
         )}
       </h2>
       {!folded && (
-        <ul className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto p-2 pt-0">
+        <ul className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto hide-scroll p-2 pt-0">
           {cards.map((card) => (
             <BoardCard key={card.task.id} {...card} disabled={!canUpdate} />
           ))}
@@ -186,7 +186,7 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
       onDragCancel={() => setDragging(null)}
       onDragEnd={drop}
     >
-      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3">
+      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto hide-scroll p-3">
         {groups.map((group) => (
           <Column
             key={group.key}

@@ -91,7 +91,7 @@ export const CyclesPage = () => {
           action={newCycle}
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
           <CycleSections cycles={list} scopeOf={scopeOf} />
           {cycles.hasNextPage && (
             <div className="p-3">

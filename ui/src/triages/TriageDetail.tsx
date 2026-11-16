@@ -128,7 +128,7 @@ export const TriageDetail = ({
   const item = triage.data;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto hide-scroll">
       <TriageToolbar item={item} team={team} onDialog={onDialog} />
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6">
         <TitleInput
