@@ -125,6 +125,38 @@ describe('triage', () => {
     expect(task).toMatchObject({ statusId: started?.id, statusType: STATUS_TYPES.started });
   });
 
+  it("narrows the list by the filter bar's rules, and refuses a field it hasn't", async () => {
+    const { lead, team } = await setup();
+    const asker = memberOf(lead.orgId, 'asker');
+
+    const urgent = await call(
+      router.triages.create,
+      { teamId: team.id, name: 'Site down', priority: 1, tagIds: ['web'] },
+      as(asker),
+    );
+
+    await call(router.triages.create, { teamId: team.id, name: 'Typo', priority: 4 }, as(lead));
+
+    const names = async (rule: { path: string; op: string; value?: unknown }, member = lead) =>
+      (
+        await call(
+          router.triages.list,
+          { teamId: team.id, filter: JSON.stringify({ match: 'all', rules: [rule] }) },
+          as(member),
+        )
+      ).items.map((triage) => triage.id);
+
+    expect(await names({ path: 'subject.priority', op: 'in', value: ['1'] })).toEqual([urgent.id]);
+    expect(await names({ path: 'subject.tagIds', op: 'in', value: ['web'] })).toEqual([urgent.id]);
+    // "me" is the member asking.
+    expect(await names({ path: 'subject.createdBy', op: 'in', value: ['me'] }, asker)).toEqual([
+      urgent.id,
+    ]);
+    await expect(names({ path: 'subject.statusId', op: 'exists' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+
   it('refuses declining without the permission, and keeps other organisations out', async () => {
     const { lead, team } = await setup();
     const triage = await call(router.triages.create, { teamId: team.id, name: 'Spam' }, as(lead));

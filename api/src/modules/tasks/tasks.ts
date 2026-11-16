@@ -20,7 +20,8 @@ import { BulkChanges, updateTasks } from './bulk.ts';
 import { getTask } from './queries.ts';
 import { Task } from './schemas.ts';
 import { createTask, NewTask, removeTasks, TaskChanges, updateTask } from './service.ts';
-import { filterSql, TaskRules } from './taskFilter.ts';
+import { FilterRules } from '#/modules/filterRules.ts';
+import { filterSql } from './taskFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
 
@@ -40,8 +41,8 @@ export const TaskFilter = z.object({
   /** A customer's or company's Tasks tab: tasks for any of these customers or companies. */
   customerIds: IdList.optional(),
   companyIds: IdList.optional(),
-  /** The bar's rules: erxes-ui's `useListFilterParams().filter`. */
-  filter: TaskRules.optional(),
+  /** The bar's rules (`ui/src/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
+  filter: FilterRules.optional(),
   search: z.string().trim().max(200).optional(),
 });
 
