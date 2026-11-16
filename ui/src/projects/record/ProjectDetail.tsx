@@ -21,7 +21,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '../../components/ContactPicker.tsx';
 import { DateField } from '../../components/DateField.tsx';
-import { MemberPicker, MembersPicker } from '../../components/MemberPicker.tsx';
+import { MemberField, MembersPicker } from '../../components/MemberPicker.tsx';
 import { MultiPicker } from '../../components/Picker.tsx';
 import { PriorityPicker, ProjectStatusPicker, TagsPicker } from '../../components/pickers.tsx';
 import { RecordMeta } from '../../components/RecordMeta.tsx';
@@ -63,8 +63,7 @@ const StateRows = ({ project, save, disabled }: RowsProps) => {
         />
       </PanelField>
       <PanelField label={t('lead', 'Lead')} icon={IconUser}>
-        <MemberPicker
-          variant="cell"
+        <MemberField
           disabled={disabled}
           label={t('lead', 'Lead')}
           none={t('no-lead', 'No lead')}
