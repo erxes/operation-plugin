@@ -13,6 +13,11 @@ export const paths = {
   settings: '/operation/settings',
   settingsTeams: '/operation/settings/teams',
   settingsTeam: (id: string) => `/operation/settings/teams/${id}`,
+  settingsNewTeam: '/operation/settings/teams/new',
+  settingsTemplates: (teamId: string) => `/operation/settings/teams/${teamId}/templates`,
+  /** A template's own page; `new` starts one. */
+  settingsTemplate: (teamId: string, id: string) =>
+    `/operation/settings/teams/${teamId}/templates/${id}`,
   settingsTags: '/operation/settings/tags',
   settingsGeneral: '/operation/settings/general',
 };

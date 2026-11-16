@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { paths } from '../layout/paths.ts';
 import { GeneralSettingsPage } from './GeneralSettingsPage.tsx';
+import { NewTeamPage } from './NewTeamPage.tsx';
 import { TagsSettingsPage } from './TagsSettingsPage.tsx';
 import { TeamSettingsPage } from './TeamSettingsPage.tsx';
 import { TeamsSettingsPage } from './TeamsSettingsPage.tsx';
+import { TemplatePage } from './TemplatePage.tsx';
 
 /** As core's own apps keep settings: their own sidebar, with the way back on top. */
 const SettingsSidebar = () => {
@@ -61,7 +63,9 @@ export const SettingsRoutes = () => {
     >
       <Routes>
         <Route path="teams" element={<TeamsSettingsPage />} />
+        <Route path="teams/new" element={<NewTeamPage />} />
         <Route path="teams/:teamId/:tab?" element={<TeamSettingsPage />} />
+        <Route path="teams/:teamId/templates/:templateId" element={<TemplatePage />} />
         <Route path="tags" element={<TagsSettingsPage />} />
         <Route path="general" element={<GeneralSettingsPage />} />
         <Route path="*" element={<Navigate to={paths.settingsTeams} replace />} />
