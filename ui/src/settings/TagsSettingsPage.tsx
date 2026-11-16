@@ -104,7 +104,7 @@ export const TagsSettingsPage = () => {
           />
         </PageHeader.Start>
       </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
           {canManage && (
             <form

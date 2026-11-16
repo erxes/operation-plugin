@@ -60,7 +60,7 @@ export const TeamSettingsPage = () => {
           <Skeleton className="h-40 w-full" />
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4">
             <nav
               aria-label={t('team-sections', 'Team sections')}

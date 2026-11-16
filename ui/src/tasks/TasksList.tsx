@@ -87,7 +87,7 @@ export const TasksList = ({
 
   return (
     <RecordList.Provider listId="operation_tasks">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
         <RecordList<Task>
           groups={grouped ? groups : [{ id: 'all', label: '', rows: tasks }]}
           grouped={grouped}

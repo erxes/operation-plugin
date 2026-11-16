@@ -67,7 +67,7 @@ const TaskCreateForm = ({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : form.close())}>
       <Dialog.Content
-        className="max-h-(--available-height) max-w-2xl overflow-y-auto"
+        className="max-h-(--available-height) max-w-2xl overflow-y-auto hide-scroll"
         style={cssVariables}
       >
         <Dialog.Header>

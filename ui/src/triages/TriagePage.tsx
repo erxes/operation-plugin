@@ -139,7 +139,7 @@ const ListColumn = ({
 }) => (
   <div
     className={cn(
-      'min-h-0 flex-col overflow-y-auto border-r',
+      'min-h-0 flex-col overflow-y-auto hide-scroll border-r',
       wide ? 'flex w-80 shrink-0' : hidden ? 'hidden' : 'flex w-full',
     )}
   >

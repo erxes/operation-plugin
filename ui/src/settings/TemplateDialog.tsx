@@ -141,7 +141,7 @@ export const TemplateDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <Dialog.Content
-        className="max-h-(--available-height) max-w-2xl overflow-y-auto"
+        className="max-h-(--available-height) max-w-2xl overflow-y-auto hide-scroll"
         style={cssVariables}
       >
         <Dialog.Header>

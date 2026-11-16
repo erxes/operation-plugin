@@ -80,7 +80,7 @@ export const ProjectList = ({
   );
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
       {wide && <ProjectListHeader view={view} showTeams={showTeams} />}
       {view.grouped
         ? groupsOf(projects).map((group) => (
