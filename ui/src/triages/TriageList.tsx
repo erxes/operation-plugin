@@ -9,32 +9,41 @@ import { EmptyState, ErrorState } from '../components/States.tsx';
 import { taskRef } from '../lib/format.ts';
 import { type Member, useMembers } from '../lib/members.ts';
 import type { Triage } from '../lib/types.ts';
+import { useWide } from '../lib/useWide.ts';
 import { orpc } from '../orpc.ts';
-import { DECLINED } from './TriageDetail.tsx';
+import { DECLINED } from './record/triageRecord.ts';
+
+/** What the triage page lists: its team, the bar's filter and search, and the declined toggle. */
+export type TriageFilter = {
+  teamId: string;
+  includeDeclined: boolean;
+  filter?: string;
+  search?: string;
+};
 
 /** A team's requests, newest first; declined ones only when asked for. */
-export const useTriages = (teamId: string, includeDeclined: boolean) =>
+export const useTriages = (filter: TriageFilter) =>
   useInfiniteQuery(
     orpc.triages.list.infiniteOptions({
-      input: (cursor: string | undefined) => ({ teamId, cursor, limit: 50, includeDeclined }),
+      input: (cursor: string | undefined) => ({ ...filter, cursor, limit: 50 }),
       initialPageParam: undefined,
       getNextPageParam: (page) => page.nextCursor ?? undefined,
     }),
   );
 
-/** One request; the picked one scrolls into view as the keys move through the list. */
+/** One request; the open one scrolls into view as the keys move through the list. */
 const TriageItem = ({
   item,
   teamName,
   author,
   picked,
-  onSelect,
+  onOpen,
 }: {
   item: Triage;
   teamName: string;
   author: Member | undefined;
   picked: boolean;
-  onSelect: (id: string) => void;
+  onOpen: (id: string) => void;
 }) => {
   const { t } = useTranslation('operation');
   const format = useFormat();
@@ -50,7 +59,7 @@ const TriageItem = ({
       <button
         ref={ref}
         type="button"
-        onClick={() => onSelect(item.id)}
+        onClick={() => onOpen(item.id)}
         aria-current={picked ? 'true' : undefined}
         className={cn(
           'flex w-full flex-col gap-1 border-b px-3 py-2.5 text-left hover:bg-accent/50',
@@ -104,27 +113,28 @@ const KeyHints = () => {
   );
 };
 
-/** The requests as buttons; the picked one is highlighted. */
-export const TriageList = ({
-  triages,
-  teamName,
-  selected,
-  showDeclined,
-  wide,
-  action,
-  onSelect,
-}: {
+export type TriageViewProps = {
   triages: ReturnType<typeof useTriages>;
   teamName: string;
-  selected: string | null;
+  /** The request last opened in the panel, from the list or its keys. */
+  current: string | null;
+  /** The bar narrows the list: an empty one says nothing matches. */
+  filtered: boolean;
   showDeclined: boolean;
-  wide: boolean;
   action: ReactNode;
-  onSelect: (id: string) => void;
-}) => {
+  onOpen: (id: string) => void;
+};
+
+/** While the requests load, their error, or why there are none. */
+export const TriageStates = ({
+  triages,
+  filtered,
+  showDeclined,
+  action,
+  children,
+}: TriageViewProps & { children: ReactNode }) => {
   const { t } = useTranslation('operation');
-  const list = triages.data?.pages.flatMap((page) => page.items) ?? [];
-  const authors = useMembers(list.map((item) => item.createdBy));
+  const count = triages.data?.pages.reduce((sum, page) => sum + page.items.length, 0) ?? 0;
 
   if (triages.error) {
     return <ErrorState error={triages.error} retry={() => void triages.refetch()} />;
@@ -140,46 +150,65 @@ export const TriageList = ({
     );
   }
 
-  if (list.length === 0) {
+  if (count === 0) {
     return (
       <EmptyState
         icon={<IconInbox />}
-        title={t('triage-empty', 'Nothing to triage')}
-        description={
-          showDeclined
-            ? t('triage-empty-declined', 'No requests, declined or waiting.')
-            : t('triage-empty-hint', 'New requests to this team land here.')
+        title={
+          filtered
+            ? t('triage-no-match', 'No requests match')
+            : t('triage-empty', 'Nothing to triage')
         }
-        action={action}
+        description={
+          filtered
+            ? t('no-matching-tasks-hint', 'Clear a filter to see more.')
+            : showDeclined
+              ? t('triage-empty-declined', 'No requests, declined or waiting.')
+              : t('triage-empty-hint', 'New requests to this team land here.')
+        }
+        action={filtered ? undefined : action}
       />
     );
   }
 
+  return <>{children}</>;
+};
+
+/** The requests as buttons; the open one is highlighted. */
+export const TriageList = (props: TriageViewProps) => {
+  const { triages, teamName, current, onOpen } = props;
+  const { t } = useTranslation('operation');
+  const wide = useWide();
+  const list = triages.data?.pages.flatMap((page) => page.items) ?? [];
+  const authors = useMembers(list.map((item) => item.createdBy));
+
   return (
-    <>
-      <ul>
-        {list.map((item) => (
-          <TriageItem
-            key={item.id}
-            item={item}
-            teamName={teamName}
-            author={authors.get(item.createdBy ?? '')}
-            picked={selected === item.id}
-            onSelect={onSelect}
-          />
-        ))}
-      </ul>
-      {triages.hasNextPage && (
-        <Button
-          variant="ghost"
-          className="m-3"
-          disabled={triages.isFetchingNextPage}
-          onClick={() => void triages.fetchNextPage()}
-        >
-          {t('load-more', 'Load more')}
-        </Button>
-      )}
-      {wide && <KeyHints />}
-    </>
+    <TriageStates {...props}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto hide-scroll">
+        <ul>
+          {list.map((item) => (
+            <TriageItem
+              key={item.id}
+              item={item}
+              teamName={teamName}
+              author={authors.get(item.createdBy ?? '')}
+              picked={current === item.id}
+              onOpen={onOpen}
+            />
+          ))}
+        </ul>
+        {triages.hasNextPage && (
+          <Button
+            variant="ghost"
+            className="m-3"
+            disabled={triages.isFetchingNextPage}
+            onClick={() => void triages.fetchNextPage()}
+          >
+            {t('load-more', 'Load more')}
+          </Button>
+        )}
+        {wide && <KeyHints />}
+      </div>
+    </TriageStates>
   );
 };

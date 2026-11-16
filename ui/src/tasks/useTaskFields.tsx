@@ -35,7 +35,8 @@ export type TaskScope = {
 const choices = (options: { value: string; label: string }[]) =>
   options.map(({ value, label }) => ({ value, label }));
 
-const useTagChoices = () => {
+/** The tags, as a filter field's choices. */
+export const useTagChoices = () => {
   const { data = [] } = useQuery(orpc.tags.list.queryOptions({ input: {} }));
 
   return data.map((tag) => ({ value: tag.id, label: tag.name }));

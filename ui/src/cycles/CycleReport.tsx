@@ -1,6 +1,7 @@
 import { IconX } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Skeleton, Tabs } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MemberLabel } from '../components/MemberAvatar.tsx';
 import { ProgressBreakdown, ProgressChart, ProgressSummary } from '../components/Progress.tsx';
@@ -8,7 +9,9 @@ import { ErrorState } from '../components/States.tsx';
 import { memberName, useMembers } from '../lib/members.ts';
 import type { Cycle } from '../lib/types.ts';
 import { orpc } from '../orpc.ts';
-import { UNASSIGNED as NONE, useAssigneeFocus } from '../tasks/useTaskSearch.ts';
+
+/** The focus on the unassigned work. */
+const NONE = 'none';
 
 const useProjectNames = (projectIds: string[]) => {
   const projects = useQuery({
@@ -19,7 +22,7 @@ const useProjectNames = (projectIds: string[]) => {
   return new Map((projects.data?.items ?? []).map((project) => [project.id, project.name]));
 };
 
-/** Whose work the report and the task list show, with a way back to everyone's. */
+/** Whose work the report shows, with a way back to everyone's. */
 const FocusBar = ({ name, onClear }: { name: string; onClear: () => void }) => {
   const { t } = useTranslation('operation');
 
@@ -42,12 +45,12 @@ const FocusBar = ({ name, onClear }: { name: string; onClear: () => void }) => {
 };
 
 /**
- * The cycle's progress, chart and breakdowns. Picking an assignee filters the
- * cycle's task list to them and narrows the summary and chart to their work.
+ * The cycle's progress, chart and breakdowns. Picking an assignee narrows the summary and chart
+ * to their work.
  */
 export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
   const { t } = useTranslation('operation');
-  const [focus, setFocus] = useAssigneeFocus();
+  const [focus, setFocus] = useState<string | null>(null);
   const all = useQuery(orpc.cycles.progress.queryOptions({ input: { id: cycle.id } }));
   const mine = focus && focus !== NONE ? focus : undefined;
 
@@ -95,7 +98,7 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
         </Tabs.List>
         <Tabs.Content value="assignees" className="mt-3">
           <ProgressBreakdown
-            selected={focus}
+            selected={focus ?? undefined}
             onSelect={(key) => setFocus(key === focus ? null : key)}
             rows={all.data.progressByMember.map((row) => ({
               key: row.assigneeId ?? NONE,

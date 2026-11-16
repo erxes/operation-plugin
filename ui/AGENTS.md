@@ -17,7 +17,11 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   `cssVariables` object typed ``Record<`--${string}`, string>``, passed as
   `style={cssVariables}` and read by exact variable classes already used in web
   or erxes-ui; use `lib/useWide.ts` instead of breakpoint classes.
-  `components/DetailLayout.tsx` is the record page: main plus side panel when wide, one column when narrow.
+- Tasks, projects, cycles and triage requests are core record types
+  (`config.tsx` `recordTypes`, slots in each `<kind>/record/`). Open one with
+  `useOpenRecord().open`, start one with `openNew`; its own page is erxes-ui's
+  `RecordPage`. Customers and companies get Tasks and Projects tabs
+  (`contacts/RelationTabs.tsx`).
 - Data goes through `src/orpc.ts`: `useQuery(orpc.tasks.list.queryOptions(...))`,
   `useMutation(orpc.tasks.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.

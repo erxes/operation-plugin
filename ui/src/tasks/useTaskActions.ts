@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast, useConfirm, useOpenRecord, usePanelExpanded } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useClipboard } from '../lib/clipboard.ts';
 import { taskRef } from '../lib/format.ts';
 import { paths } from '../layout/paths.ts';
 import { useMe } from '../lib/me.ts';
@@ -47,27 +48,6 @@ const useOpenCycleId = (task: Task) => {
       return cycle.isCompleted ? null : cycle.id;
     } catch {
       return null;
-    }
-  };
-};
-
-/** Copies text, with a toast either way. */
-export const useClipboard = () => {
-  const { t } = useTranslation('operation');
-
-  return async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      done(t('copied-to-clipboard', 'Copied to clipboard'));
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: t('copy-failed', 'Could not copy'),
-        description:
-          error instanceof Error
-            ? error.message
-            : t('clipboard-unavailable', 'Clipboard unavailable'),
-      });
     }
   };
 };

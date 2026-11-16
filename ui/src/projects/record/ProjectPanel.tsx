@@ -19,7 +19,7 @@ import { useMe } from '../../lib/me.ts';
 import { useMutationHandlers } from '../../lib/mutations.ts';
 import type { Project } from '../../lib/types.ts';
 import { orpc } from '../../orpc.ts';
-import { useClipboard } from '../../tasks/useTaskActions.ts';
+import { useClipboard } from '../../lib/clipboard.ts';
 import { projectPath, useProject, useProjectSave } from './projectRecord.ts';
 
 /** The panel header's title: the project's name, renamed in place (click, Enter saves, Escape cancels). */

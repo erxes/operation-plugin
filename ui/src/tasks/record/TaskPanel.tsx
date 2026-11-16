@@ -1,16 +1,9 @@
-import { IconBriefcase, IconCopy, IconDots, IconLink, IconTrash } from '@tabler/icons-react';
+import { IconBriefcase, IconCopy, IconLink, IconTrash } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Button,
-  Command,
-  Popover,
-  Skeleton,
-  TextField,
-  type TRecordSlotProps,
-  useOpenRecord,
-} from 'erxes-ui';
-import { useState } from 'react';
+import { Command, Skeleton, TextField, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { RecordMenu } from '../../components/RecordMenu.tsx';
+import { linkTo } from '../../lib/clipboard.ts';
 import { taskRef } from '../../lib/format.ts';
 import { useMe } from '../../lib/me.ts';
 import type { Task, Team } from '../../lib/types.ts';
@@ -44,7 +37,15 @@ export const TaskTitle = ({ contentId }: TRecordSlotProps) => {
 };
 
 /** The menu's items: copy the link or the ID, make a copy, convert to a project, delete. */
-const TaskMenuItems = ({ task, team, close }: { task: Task; team: Team; close: () => void }) => {
+const TaskMenuItems = ({
+  task,
+  team,
+  run,
+}: {
+  task: Task;
+  team: Team;
+  run: (action: () => void) => () => void;
+}) => {
   const { t, me, remove, convert, copy, clipboard, duplicate, convertTask, deleteTask } =
     useTaskActions(task, team);
 
@@ -54,18 +55,9 @@ const TaskMenuItems = ({ task, team, close }: { task: Task; team: Team; close: (
     orpc.projects.convertedFrom.queryOptions({ input: { taskId: task.id } }),
   );
 
-  const run = (action: () => void) => () => {
-    close();
-    action();
-  };
-
   return (
-    <Command.Group>
-      <Command.Item
-        onSelect={run(
-          () => void clipboard(new URL(taskPath(task.id), window.location.origin).href),
-        )}
-      >
+    <>
+      <Command.Item onSelect={run(() => void clipboard(linkTo(taskPath(task.id))))}>
         <IconLink />
         {t('copy-link', 'Copy link')}
       </Command.Item>
@@ -102,46 +94,20 @@ const TaskMenuItems = ({ task, team, close }: { task: Task; team: Team; close: (
           {t('delete-task', 'Delete task')}
         </Command.Item>
       )}
-    </Command.Group>
+    </>
   );
 };
 
 /** The header's menu, drawn as core's contact menu (a command list under the dots). */
 export const TaskActions = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
-  const [open, setOpen] = useState(false);
   const { task, team } = useTask(contentId);
 
   if (!task || !team) return null;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label={t('task-actions', 'Task actions')}
-            title={t('task-actions', 'Task actions')}
-          />
-        }
-      >
-        <IconDots className="size-4" />
-      </Popover.Trigger>
-      <Popover.Content
-        variant="flush"
-        className="min-w-70"
-        align="end"
-        side="bottom"
-        sideOffset={8}
-      >
-        <Command>
-          <Command.List>
-            <TaskMenuItems task={task} team={team} close={() => setOpen(false)} />
-          </Command.List>
-        </Command>
-      </Popover.Content>
-    </Popover>
+    <RecordMenu label={t('task-actions', 'Task actions')}>
+      {(run) => <TaskMenuItems task={task} team={team} run={run} />}
+    </RecordMenu>
   );
 };

@@ -31,7 +31,11 @@ export type Cycle = Outputs['cycles']['get'];
 
 export type CycleSummary = Outputs['cycles']['summaries'][number];
 
+export type CycleChanges = Omit<Inputs['cycles']['update'], 'id'>;
+
 export type Triage = Outputs['triages']['get'];
+
+export type TriageChanges = Omit<Inputs['triages']['update'], 'id'>;
 
 export type Tag = Outputs['tags']['list'][number];
 

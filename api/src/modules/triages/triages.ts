@@ -23,7 +23,9 @@ import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
 import { getTeam, teamMemberIds } from '#/modules/teams/teams.ts';
+import { FilterRules } from '#/modules/filterRules.ts';
 import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
+import { triageFilterSql } from './triageFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(triages);
 
@@ -61,10 +63,12 @@ const list = reads(PERMISSIONS.triageView)
       customerId: Id.optional(),
       companyId: Id.optional(),
       includeDeclined: z.boolean().default(false),
+      /** The bar's rules: erxes-ui's `useListFilterParams().filter`. */
+      filter: FilterRules.optional(),
     }),
   )
   .output(Page(Triage))
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const rows = await tx
       .select(columns)
       .from(triages)
@@ -76,6 +80,7 @@ const list = reads(PERMISSIONS.triageView)
           input.customerId ? eq(triages.customerId, input.customerId) : undefined,
           input.companyId ? eq(triages.companyId, input.companyId) : undefined,
           input.includeDeclined ? undefined : ne(triages.status, STATUS_TYPES.cancelled),
+          input.filter ? triageFilterSql(input.filter, member.userId) : undefined,
           afterCursor(KEYS, decodeCursor(input.cursor)),
         ),
       )

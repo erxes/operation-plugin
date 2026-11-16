@@ -2966,6 +2966,10 @@
                   "includeDeclined": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
                   }
                 }
               }
