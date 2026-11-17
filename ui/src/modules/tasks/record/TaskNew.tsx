@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { Picker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
-import { fromTemplate } from '@/tasks/taskDraft.ts';
+import { applyTemplate, type Opener } from '@/tasks/taskDraft.ts';
 import { useDraftState } from '@/tasks/useDraftState.ts';
 import { AboutRows, PlanRows, picker, StateRows } from './TaskDraftRows.tsx';
 
@@ -46,11 +46,11 @@ const useTeamError = (state: DraftState) => {
 const TeamRows = ({
   state,
   fixedTeam,
-  projectId,
+  opener,
 }: {
   state: DraftState;
   fixedTeam: boolean;
-  projectId?: string;
+  opener: Opener;
 }) => {
   const { t } = useTranslation('operation');
   const { draft, set, current } = state;
@@ -78,7 +78,7 @@ const TeamRows = ({
               teamId,
               statusId: null,
               assigneeId: null,
-              projectId: projectId ?? null,
+              projectId: opener.projectId ?? null,
               milestoneId: null,
               cycleId: null,
               estimatePoint: null,
@@ -102,7 +102,7 @@ const TeamRows = ({
 
               if (!template) return;
 
-              set(fromTemplate(template.defaults, draft));
+              set(applyTemplate(template.defaults, draft, opener));
               state.setEditorKey((key) => key + 1);
             }}
           />
@@ -185,7 +185,7 @@ export const TaskNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
             onChange={(event) => set({ name: event.target.value })}
           />
         </PanelFormRow>
-        <TeamRows state={state} fixedTeam={Boolean(start.teamId)} projectId={start.projectId} />
+        <TeamRows state={state} fixedTeam={Boolean(start.teamId)} opener={start} />
         {current && (
           <>
             <StateRows teamId={current} draft={draft} set={set} />

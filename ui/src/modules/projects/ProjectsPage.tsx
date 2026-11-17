@@ -160,7 +160,8 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
   const list = useProjectList(teamId, !table);
   const fields = useProjectFields(teamId);
 
-  useLive(['projects'], [orpc.projects.key()]);
+  // Task changes move the projects' progress.
+  useLive(['projects', 'tasks'], [orpc.projects.key()]);
 
   const newProject = me.can('project.create') && (
     <Button onClick={() => openNew(PROJECT_TYPE, { teamId })}>

@@ -62,7 +62,7 @@ const dateDefault = (value: unknown, fallback: Date | null) => {
 };
 
 /** The fields a template sets; the draft keeps the rest. */
-export const fromTemplate = (defaults: Template['defaults'], draft: Draft): Partial<Draft> => ({
+const fromTemplate = (defaults: Template['defaults'], draft: Draft): Partial<Draft> => ({
   name: pick(defaults.name, isString, draft.name),
   description: pick(defaults.description, nullableString, draft.description),
   priority: pick(defaults.priority, isNumber, draft.priority),
@@ -77,3 +77,34 @@ export const fromTemplate = (defaults: Template['defaults'], draft: Draft): Part
   customerId: pick(defaults.customerId, nullableString, draft.customerId),
   companyId: pick(defaults.companyId, nullableString, draft.companyId),
 });
+
+/** What an opener fixed: a project's or a contact's Tasks tab, a board column. */
+export type Opener = {
+  projectId?: string;
+  statusId?: string;
+  customerId?: string | null;
+  companyId?: string | null;
+};
+
+/**
+ * A template's fields, with what the opener fixed kept, so a task started in a project or for a
+ * contact stays there. The template's milestone goes with its own project only.
+ */
+export const applyTemplate = (
+  defaults: Template['defaults'],
+  draft: Draft,
+  opener: Opener,
+): Partial<Draft> => {
+  const next = fromTemplate(defaults, draft);
+
+  return {
+    ...next,
+    ...(opener.projectId && {
+      projectId: opener.projectId,
+      milestoneId: next.projectId === opener.projectId ? next.milestoneId : draft.milestoneId,
+    }),
+    ...(opener.statusId && { statusId: opener.statusId }),
+    ...(opener.customerId && { customerId: opener.customerId }),
+    ...(opener.companyId && { companyId: opener.companyId }),
+  };
+};

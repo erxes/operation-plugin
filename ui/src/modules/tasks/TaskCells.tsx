@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { IconComponent, Input, Popover, RecordTableInlineCell } from 'erxes-ui';
+import { IconComponent, Input, Popover, RecordTableInlineCell, toIsoDay } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DateField } from '~/components/DateField.tsx';
@@ -249,12 +249,12 @@ export const TagsCell = ({ task }: CellProps) => {
   );
 };
 
-/** Due passed and the task still open: the date shows in red. */
+/** Open, and its due day has ended: a task due today isn't late yet; the date shows in red. */
 export const overdue = (task: Task) =>
   task.targetDate !== null &&
   task.statusType !== STATUS_TYPES.completed &&
   task.statusType !== STATUS_TYPES.cancelled &&
-  new Date(task.targetDate) < new Date();
+  toIsoDay(new Date(task.targetDate)) < toIsoDay(new Date());
 
 export const DateCell = ({ task, field }: CellProps & { field: 'startDate' | 'targetDate' }) => {
   const { t } = useTranslation('operation');

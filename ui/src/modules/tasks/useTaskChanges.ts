@@ -19,7 +19,8 @@ type Lists = InfiniteData<TaskPage>;
 const useOptimistic = () => {
   const queryClient = useQueryClient();
   const { t } = useTranslation('operation');
-  const queryKey = orpc.tasks.list.key();
+  // Only the paged lists: a contact's Tasks tab is a plain query, refetched when the change settles.
+  const queryKey = orpc.tasks.list.key({ type: 'infinite' });
 
   const apply = async (jobs: { ids: string[]; patch: Partial<Task> }[]) => {
     await queryClient.cancelQueries({ queryKey });
@@ -71,11 +72,12 @@ export const useTaskUpdate = () => {
   return {
     pending: mutation.isPending,
     change: async (task: Task, changes: RowChanges, shown: Partial<Task> = {}) => {
-      const before = await apply([{ ids: [task.id], patch: { ...changes, ...shown } }]);
+      let before: Awaited<ReturnType<typeof apply>> | undefined;
 
       // Each change awaits its own promise: `mutate`'s per-call `onError` fires only for
       // the latest call, so a change that fails after a newer one started kept its look.
       try {
+        before = await apply([{ ids: [task.id], patch: { ...changes, ...shown } }]);
         await mutation.mutateAsync({ id: task.id, ...changes });
       } catch (error) {
         undo(error, before);
@@ -103,11 +105,13 @@ export const useBulkUpdate = () => {
   const mutation = useMutation(orpc.tasks.updateMany.mutationOptions({ onSettled: settle }));
 
   const change = async (jobs: BulkJob[]) => {
-    const before = await apply(
-      jobs.map((job) => ({ ids: job.ids, patch: { ...job.changes, ...job.shown } })),
-    );
+    let before: Awaited<ReturnType<typeof apply>> | undefined;
 
     try {
+      before = await apply(
+        jobs.map((job) => ({ ids: job.ids, patch: { ...job.changes, ...job.shown } })),
+      );
+
       const saved = await Promise.all(
         jobs.flatMap((job) =>
           chunks(job.ids).map((ids) => mutation.mutateAsync({ ids, changes: job.changes })),

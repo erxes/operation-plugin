@@ -6,6 +6,7 @@ import { StatusIcon } from '~/components/icons.tsx';
 import { RecordRow, RecordRows } from '~/components/RecordRows.tsx';
 import { useMe } from '~/lib/me.ts';
 import { STATUS_TYPE_COLORS, STATUS_TYPE_LABELS } from '~/lib/types.ts';
+import { useLive } from '~/lib/live.ts';
 import { orpc } from '~/orpc.ts';
 import { addOperationStyles } from '~/pluginStyles.ts';
 import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
@@ -60,6 +61,8 @@ export const TasksTab = (props: TRelationTabProps) => {
   const me = useMe();
   const { customerIds, companyIds } = props;
 
+  useLive(['tasks'], [orpc.tasks.list.key()]);
+
   const tasks = useQuery({
     ...orpc.tasks.list.queryOptions({
       input: { customerIds, companyIds, limit: LIMIT, sort: 'created' },
@@ -102,6 +105,8 @@ export const ProjectsTab = (props: TRelationTabProps) => {
   const format = useFormat();
   const { open } = useOpenRecord();
   const { customerIds, companyIds } = props;
+
+  useLive(['projects'], [orpc.projects.list.key()]);
 
   const projects = useQuery({
     ...orpc.projects.list.queryOptions({
