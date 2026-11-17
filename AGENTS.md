@@ -40,10 +40,9 @@ without line-by-line review.
   and `api/openapi.json` with the router's request and response schemas. After a
   deliberate contract change, run `pnpm openapi` and commit the document.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
-  `pnpm test:migration` (the Mongo import kit, `node:test`), `pnpm check:rls`,
-  `pnpm build`. `vp run fix` formats and fixes lint.
+  `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
   CI adds the image, its smoke test and `pnpm e2e` (Playwright) in core's stack:
-  `deploy/README.md` lists every job. `pnpm test:migration` runs locally only.
+  `deploy/README.md` lists every job.
 - Core finds the plugin by these names, so they stay fixed: plugin `operation`,
   remote `operation_ui` exposing `./config` and `./operation`, pages under `/operation/*`.
 - Every table, index and constraint starts with `operation_`, and every table has
@@ -65,11 +64,9 @@ without line-by-line review.
   "Sign in with erxes") is kept on the `standalone` branch.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
-- This repo ports the old erxes `operation` plugin. Work through
-  `MIGRATION.md` with the `plugin-migrate` skill. Teams, statuses, tasks,
-  projects, milestones, cycles, triage, templates, tags and
-  settings are ported; the open items are under "Not ported" there.
-  `pnpm migrate:import` copies one organisation's old Mongo data in.
+- This repo ports the old erxes `operation` plugin's features (teams, statuses,
+  tasks, projects, milestones, cycles, triage, templates, tags and settings) to
+  the new core. Old data is not imported.
 - Development: `pnpm dev:api` restarts on any file change in this repo, so
   write screenshots and scratch output outside it.
 - What core promises plugins, and what counts as a breaking change, is core's

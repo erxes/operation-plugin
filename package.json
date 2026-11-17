@@ -16,15 +16,9 @@
     "dev:app": "pnpm --filter @operation/ui dev:app",
     "dev:ui": "pnpm --filter @operation/ui dev",
     "e2e": "playwright test -c e2e/playwright.config.ts",
-    "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @operation/api deploy --prod .runtime",
-    "migrate:inventory": "node migration/inventory.ts",
-    "migrate:checklist": "node migration/checklist.ts && vp fmt MIGRATION.md migration",
-    "migrate:import": "node --env-file-if-exists=.env scripts/import-mongo.ts",
-    "migrate:notes": "node --env-file-if-exists=.env scripts/import-notes.ts",
-    "test:migration": "node --test migration/"
+    "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @operation/api deploy --prod .runtime"
   },
   "devDependencies": {
-    "@ast-grep/napi": "^0.51.2",
     "@axe-core/playwright": "^4.14.0",
     "@erxes/core-contract": "v2-next",
     "@erxes/lint": "0.1.1",
@@ -34,15 +28,10 @@
     "@orpc/openapi-client": "1.16.2",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "@types/pg": "^8.23.1",
-    "drizzle-orm": "0.45.4",
     "knip": "^6.45.1",
-    "mongodb": "^7.8.0",
-    "pg": "^8.23.1",
     "tsrs": "0.25.0-ts7.1.0-beta",
     "typescript": "7.0.2",
-    "vite-plus": "catalog:",
-    "zod": "^4.6.7"
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=26"
