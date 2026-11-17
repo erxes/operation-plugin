@@ -14,14 +14,16 @@ describe('tags', () => {
 
     const team = await call(router.teams.create, { name: 'Ops' }, as(lead));
 
+    const other = await call(router.tags.create, { name: 'other' }, as(lead));
+
     const task = await call(
       router.tasks.create,
-      { teamId: team.id, name: 'x', tagIds: [bug.id, 'other'] },
+      { teamId: team.id, name: 'x', tagIds: [bug.id, other.id] },
       as(lead),
     );
 
     await call(router.tags.remove, { id: bug.id }, as(lead));
 
-    expect((await call(router.tasks.get, { id: task.id }, as(lead))).tagIds).toEqual(['other']);
+    expect((await call(router.tasks.get, { id: task.id }, as(lead))).tagIds).toEqual([other.id]);
   });
 });

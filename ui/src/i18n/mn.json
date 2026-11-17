@@ -229,6 +229,7 @@
   "project-name-placeholder": "Төслийн нэр",
   "project-updated": "Төсөл шинэчлэгдлээ",
   "projects": "Төслүүд",
+  "properties-not-copied": "Хуулбарын нэмэлт талбаруудыг хадгалж чадсангүй",
   "reason": "Шалтгаан",
   "reason-needed": "Шалтгаан оруулна уу",
   "remove-member": "{{name}}-ийг хасах",

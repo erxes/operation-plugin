@@ -5,8 +5,9 @@ import type { Tx } from '#/db/client.ts';
 import { liveSignal, publishEvents, recordAudit } from '#/db/core-functions.ts';
 import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
-import { changesOf, DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
+import { changesOf, checkDates, DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
+import { checkTags } from '#/modules/tags/tags.ts';
 import { lockTeam } from '#/modules/teams/service.ts';
 import {
   publishFirstAssignee,
@@ -44,7 +45,6 @@ export const TaskFields = z.object({
   projectId: Id.nullable(),
   milestoneId: Id.nullable(),
   estimatePoint: z.number().int().min(0).max(1000).nullable(),
-  propertiesData: z.record(z.string(), z.unknown()),
 });
 
 export const NewTask = TaskFields.partial().extend({ teamId: Id, name: TaskFields.shape.name });
@@ -54,6 +54,9 @@ export type NewTask = z.infer<typeof NewTask>;
 export const TaskChanges = TaskFields.partial().extend({ teamId: Id.optional() });
 
 export type TaskChanges = z.infer<typeof TaskChanges>;
+
+/** Custom field values are set only once core has checked them: `setProperties`. */
+type CheckedChanges = TaskChanges & { propertiesData?: Record<string, unknown> };
 
 /**
  * Without a status a task starts in the team's first to-do status (a task
@@ -65,7 +68,9 @@ export const createTask = async (
   input: NewTask,
   from?: { id: string; createdBy: string | null; fromTriage: true },
 ) => {
+  checkDates(input.startDate, input.targetDate);
   await lockTeam(tx, input.teamId);
+  await checkTags(tx, input.tagIds);
   await checkProject(tx, input.projectId, input.teamId);
   await checkCycle(tx, input.cycleId, input.teamId);
   await checkMilestone(tx, input.milestoneId, input.projectId);
@@ -106,8 +111,14 @@ export const createTask = async (
  * status of the same type, and takes it out of its cycle. A due date inside
  * one of the team's open cycles puts the task in that cycle.
  */
-export const updateTask = async (tx: Tx, actor: Actor, id: string, input: TaskChanges) => {
+export const updateTask = async (tx: Tx, actor: Actor, id: string, input: CheckedChanges) => {
   const before = await getTask(tx, id);
+
+  checkDates(
+    input.startDate === undefined ? before.startDate : input.startDate,
+    input.targetDate === undefined ? before.targetDate : input.targetDate,
+  );
+  await checkTags(tx, input.tagIds);
   const changes: Partial<typeof tasks.$inferInsert> = { ...changesOf(input) };
   const teamId = input.teamId ?? before.teamId;
   const movesTeam = teamId !== before.teamId;

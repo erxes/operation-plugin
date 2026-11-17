@@ -20,9 +20,6 @@ type Defaults = Template['defaults'];
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : null);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const count = (value: unknown) => (typeof value === 'number' ? value : null);
 
 const day = (value: unknown) => {
@@ -76,12 +73,11 @@ const set = <T>(value: T | null | undefined) =>
 
 /**
  * The draft as defaults: blank fields are left out, so a new task keeps its
- * own. Keys the form doesn't show (customer, company, properties) are kept.
+ * own. Keys the form doesn't show (customer, company) are kept.
  */
 export const defaultsOf = (draft: TemplateDraft, before: Defaults = {}) => ({
   customerId: text(before.customerId) ?? undefined,
   companyId: text(before.companyId) ?? undefined,
-  propertiesData: isRecord(before.propertiesData) ? before.propertiesData : undefined,
   name: set(draft.taskName.trim()),
   description: set(draft.description),
   statusId: set(draft.statusId),

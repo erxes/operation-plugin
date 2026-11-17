@@ -6,12 +6,17 @@ import { as, memberOf, newOrg } from '#/test/helpers.ts';
 
 type Rule = { path: string; op: string; value?: unknown };
 
+/** The day `days` from now, as the bar sends a date. */
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
 /** Two teams' projects: Launch (Web, led by the lead, tagged), Docs (Ops, the dev in it). */
 const setup = async () => {
   const lead = memberOf(newOrg(), 'lead');
   const dev = memberOf(lead.orgId, 'dev');
   const web = await call(router.teams.create, { name: 'Web' }, as(lead));
   const ops = await call(router.teams.create, { name: 'Ops' }, as(lead));
+  const release = await call(router.tags.create, { name: 'release' }, as(lead));
 
   const launch = await call(
     router.projects.create,
@@ -21,10 +26,10 @@ const setup = async () => {
       status: STATUS_TYPES.started,
       priority: 1,
       leadId: lead.userId,
-      tagIds: ['release'],
+      tagIds: [release.id],
       customerId: 'cust-1',
       startDate: new Date(Date.now() - 2 * 86_400_000),
-      targetDate: new Date('2020-01-10'),
+      targetDate: new Date(Date.now() + 30 * 86_400_000),
     },
     as(lead),
   );
@@ -45,12 +50,12 @@ const setup = async () => {
     return page.items.map((project) => project.id).toSorted();
   };
 
-  return { lead, dev, web, ops, launch, docs, ids };
+  return { lead, dev, web, ops, release, launch, docs, ids };
 };
 
 describe('project list filter', () => {
   it('narrows by each field the bar offers', async () => {
-    const { lead, web, ops, launch, docs, ids } = await setup();
+    const { lead, web, ops, release, launch, docs, ids } = await setup();
 
     expect(await ids([{ path: 'subject.name', op: 'contains', value: 'docs' }])).toEqual([docs.id]);
     expect(
@@ -65,7 +70,7 @@ describe('project list filter', () => {
     expect(await ids([{ path: 'subject.teamIds', op: 'not_in', value: [ops.id] }])).toEqual([
       launch.id,
     ]);
-    expect(await ids([{ path: 'subject.tagIds', op: 'in', value: ['release'] }])).toEqual([
+    expect(await ids([{ path: 'subject.tagIds', op: 'in', value: [release.id] }])).toEqual([
       launch.id,
     ]);
     expect(await ids([{ path: 'subject.tagIds', op: 'not_exists' }])).toEqual([docs.id]);
@@ -76,7 +81,7 @@ describe('project list filter', () => {
     expect(
       await ids([{ path: 'subject.startDate', op: 'within_last', value: { amount: 7 } }]),
     ).toEqual([launch.id]);
-    expect(await ids([{ path: 'subject.targetDate', op: 'lt', value: '2020-02-01' }])).toEqual([
+    expect(await ids([{ path: 'subject.targetDate', op: 'lt', value: inDays(60) }])).toEqual([
       launch.id,
     ]);
     expect(

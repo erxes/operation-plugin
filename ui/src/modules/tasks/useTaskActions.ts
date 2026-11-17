@@ -26,7 +26,6 @@ const copyFields = (task: Task, name: string) => ({
   tagIds: task.tagIds,
   customerId: task.customerId,
   companyId: task.companyId,
-  propertiesData: task.propertiesData,
 });
 
 const done = (title: string) => toast({ title });
@@ -48,6 +47,49 @@ const useOpenCycleId = (task: Task) => {
       return null;
     }
   };
+};
+
+/** Duplicate: the copy opens on top in core's panel, with the task's custom field values. */
+const useDuplicate = (task: Task) => {
+  const { t } = useTranslation('operation');
+  const { open } = useOpenRecord();
+  const openCycleId = useOpenCycleId(task);
+
+  const copy = useMutation(
+    orpc.tasks.create.mutationOptions(
+      useMutationHandlers([orpc.tasks.key()], () => done(t('task-copied', 'Task copied'))),
+    ),
+  );
+
+  // Custom field values go through core's check, as on the Properties tab.
+  const copyProperties = async (id: string) => {
+    try {
+      const values = await orpc.tasks.properties.call({ id: task.id });
+
+      if (Object.keys(values).length) await orpc.tasks.setProperties.call({ id, patch: values });
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: t('properties-not-copied', 'The copy’s custom fields could not be saved'),
+      });
+    }
+  };
+
+  const duplicate = async () => {
+    const name = t('task-copy-name', '{{name}} (Copy)', { name: task.name }).slice(0, 500);
+
+    // A refused copy is told by the mutation's handlers.
+    const created = await copy
+      .mutateAsync({ ...copyFields(task, name), cycleId: await openCycleId() })
+      .catch(() => undefined);
+
+    if (!created) return;
+
+    await copyProperties(created.id);
+    open({ contentType: TASK_TYPE, contentId: created.id });
+  };
+
+  return { copy, duplicate };
 };
 
 /**
@@ -78,25 +120,8 @@ export const useTaskActions = (task: Task, team: Team) => {
     ),
   );
 
-  const copy = useMutation(
-    orpc.tasks.create.mutationOptions(
-      useMutationHandlers([orpc.tasks.key()], () => done(t('task-copied', 'Task copied'))),
-    ),
-  );
-
   const clipboard = useClipboard();
-  const openCycleId = useOpenCycleId(task);
-
-  const duplicate = async () => {
-    const name = t('task-copy-name', '{{name}} (Copy)', { name: task.name }).slice(0, 500);
-
-    copy.mutate(
-      { ...copyFields(task, name), cycleId: await openCycleId() },
-      {
-        onSuccess: (created) => open({ contentType: TASK_TYPE, contentId: created.id }),
-      },
-    );
-  };
+  const { copy, duplicate } = useDuplicate(task);
 
   const convertTask = () =>
     convert.mutate(

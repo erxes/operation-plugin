@@ -16,7 +16,6 @@ export type Draft = {
   tagIds: string[];
   customerId: string | null;
   companyId: string | null;
-  propertiesData: Record<string, unknown>;
 };
 
 export const blank = (teamId: string, projectId?: string): Draft => ({
@@ -35,7 +34,6 @@ export const blank = (teamId: string, projectId?: string): Draft => ({
   tagIds: [],
   customerId: null,
   companyId: null,
-  propertiesData: {},
 });
 
 const pick = <T>(value: unknown, is: (value: unknown) => value is T, fallback: T) =>
@@ -53,9 +51,6 @@ const nullableNumber = (value: unknown): value is number | null =>
 
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(isString);
-
-const object = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const dateDefault = (value: unknown, fallback: Date | null) => {
   if (value === null) return null;
@@ -81,5 +76,4 @@ export const fromTemplate = (defaults: Template['defaults'], draft: Draft): Part
   tagIds: pick(defaults.tagIds, strings, draft.tagIds),
   customerId: pick(defaults.customerId, nullableString, draft.customerId),
   companyId: pick(defaults.companyId, nullableString, draft.companyId),
-  propertiesData: pick(defaults.propertiesData, object, draft.propertiesData),
 });

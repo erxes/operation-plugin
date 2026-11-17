@@ -26,6 +26,7 @@ import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
 import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/service.ts';
+import { checkTags } from '#/modules/tags/tags.ts';
 import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
 import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 
@@ -108,6 +109,7 @@ const create = writes(PERMISSIONS.triageCreate)
 
     if (!team.triageEnabled) throw refused("The team doesn't take triage requests");
 
+    await checkTags(tx, input.tagIds);
     await lockTeam(tx, team.id);
 
     const [last] = await tx
@@ -140,6 +142,8 @@ const update = writes(PERMISSIONS.triageUpdate)
   .output(Triage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const before = await getTriage(tx, id);
+
+    await checkTags(tx, fields.tagIds);
 
     const [triage] = await tx
       .update(triages)

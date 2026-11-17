@@ -47,9 +47,11 @@ describe('triage', () => {
     const { orgId, lead, team } = await setup();
     const asker = memberOf(lead.orgId, 'asker');
 
+    const tag = await call(router.tags.create, { name: 'Links' }, as(lead));
+
     const triage = await call(
       router.triages.create,
-      { teamId: team.id, name: 'Broken link', tagIds: ['t'] },
+      { teamId: team.id, name: 'Broken link', tagIds: [tag.id] },
       as(asker),
     );
 
@@ -67,7 +69,7 @@ describe('triage', () => {
       id: triage.id,
       createdBy: 'asker',
       statusId: backlog?.id,
-      tagIds: ['t'],
+      tagIds: [tag.id],
     });
     expect((await eventsOf(orgId, EVENTS.triageAccepted))[0]).toMatchObject({
       entity_type: TIMELINES.task,
@@ -129,9 +131,11 @@ describe('triage', () => {
     const { lead, team } = await setup();
     const asker = memberOf(lead.orgId, 'asker');
 
+    const web = await call(router.tags.create, { name: 'web' }, as(lead));
+
     const urgent = await call(
       router.triages.create,
-      { teamId: team.id, name: 'Site down', priority: 1, tagIds: ['web'], customerId: 'cust-1' },
+      { teamId: team.id, name: 'Site down', priority: 1, tagIds: [web.id], customerId: 'cust-1' },
       as(asker),
     );
 
@@ -147,7 +151,7 @@ describe('triage', () => {
       ).items.map((triage) => triage.id);
 
     expect(await names({ path: 'subject.priority', op: 'in', value: ['1'] })).toEqual([urgent.id]);
-    expect(await names({ path: 'subject.tagIds', op: 'in', value: ['web'] })).toEqual([urgent.id]);
+    expect(await names({ path: 'subject.tagIds', op: 'in', value: [web.id] })).toEqual([urgent.id]);
     expect(await names({ path: 'subject.customerId', op: 'in', value: ['cust-1'] })).toEqual([
       urgent.id,
     ]);

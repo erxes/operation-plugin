@@ -1893,13 +1893,6 @@
                       }
                     ]
                   },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  },
                   "teamId": {
                     "type": "string",
                     "minLength": 1,
@@ -2285,13 +2278,6 @@
                         "type": "null"
                       }
                     ]
-                  },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
                   },
                   "teamId": {
                     "type": "string",
@@ -5555,13 +5541,6 @@
                       }
                     ]
                   },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  },
                   "convertedFromId": {
                     "type": "string",
                     "minLength": 1,
@@ -5892,13 +5871,6 @@
                         "type": "null"
                       }
                     ]
-                  },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
                   },
                   "id": {
                     "type": "string",
@@ -9995,13 +9967,6 @@
                             "type": "null"
                           }
                         ]
-                      },
-                      "propertiesData": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {}
                       }
                     }
                   }
@@ -10229,13 +10194,6 @@
                             "type": "null"
                           }
                         ]
-                      },
-                      "propertiesData": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {}
                       }
                     }
                   }
