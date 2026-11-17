@@ -3,6 +3,7 @@ import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
 import { actionDefinitions } from '#/modules/automations/manifest.ts';
 import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
+import { RELATIONS } from '#/relations.ts';
 
 /**
  * Core, called as this plugin: `core.forOrg(orgId).customers.get({ id })`.
@@ -167,6 +168,8 @@ export const manifest = {
     { name: JOBS.cyclesCheck, cron: '0 * * * *', retry: { attempts: 3, delay: 60, maxDelay: 600 } },
   ],
   subscriptions: [...CONTACT_EVENTS],
+  // Tasks, projects and requests in core's customer filter (`relations.ts`).
+  relations: RELATIONS,
   permissions: [
     { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },
     { action: PERMISSIONS.statusView, label: 'View team statuses', group },
