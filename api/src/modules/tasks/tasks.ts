@@ -95,7 +95,14 @@ const list = reads(PERMISSIONS.taskView)
       sort: z.enum(['status', 'updated', 'created']).default('status'),
     }),
   )
-  .output(CountedPage(Task))
+  .output(
+    CountedPage(Task).extend({
+      /** How many match in each status, for the board's columns. */
+      statusCounts: z.array(
+        z.object({ statusId: z.string(), statusType: z.number(), count: z.number() }),
+      ),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = SORTS[input.sort];
     const where = taskConditions(member.userId, input);
@@ -122,6 +129,15 @@ const list = reads(PERMISSIONS.taskView)
       items: page.items.map((row) => row.task),
       nextCursor: page.nextCursor,
       ...(await countOf(tx, tasks, where)),
+      statusCounts: await tx
+        .select({
+          statusId: tasks.statusId,
+          statusType: tasks.statusType,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(tasks)
+        .where(where)
+        .groupBy(tasks.statusId, tasks.statusType),
     };
   });
 

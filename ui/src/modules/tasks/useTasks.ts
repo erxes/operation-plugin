@@ -26,6 +26,17 @@ export const totalOf = (query: ReturnType<typeof useTasks>): Total | undefined =
   return first && { count: first.totalCount, capped: first.totalCapped };
 };
 
+/** How many tasks match in a group: its status's, or those of every status of its type. */
+export const countIn = (
+  query: ReturnType<typeof useTasks>,
+  group: { type: number; status?: Status },
+) =>
+  (query.data?.pages[0]?.statusCounts ?? [])
+    .filter((row) =>
+      group.status ? row.statusId === group.status.id : row.statusType === group.type,
+    )
+    .reduce((sum, row) => sum + row.count, 0);
+
 /** Every team, by id: tasks show their team's key. */
 export const useTeamsById = () => {
   const { data = [] } = useQuery(orpc.teams.list.queryOptions({ input: {} }));

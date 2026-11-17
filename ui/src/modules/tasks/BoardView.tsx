@@ -39,8 +39,11 @@ const byColumn: KeyboardCoordinateGetter = (event, { context }) => {
     : undefined;
 };
 
+/** A column: its tasks loaded so far, and how many match in all. */
+type BoardColumn = TaskGroup & { total: number };
+
 type Props = {
-  groups: TaskGroup[];
+  groups: BoardColumn[];
   lookups: RowLookups;
   canUpdate: boolean;
   onCreate?: (status: Status) => void;
@@ -53,7 +56,7 @@ const Column = ({
   canUpdate,
   onCreate,
 }: {
-  group: TaskGroup;
+  group: BoardColumn;
   cards: CardProps[];
   canUpdate: boolean;
   onCreate?: (status: Status) => void;
@@ -61,7 +64,7 @@ const Column = ({
   const { t } = useTranslation('operation');
   const { setNodeRef, isOver } = useDroppable({ id: group.key });
   // An empty cancelled column folds to its header; it still takes drops.
-  const folded = group.type === STATUS_TYPES.cancelled && cards.length === 0;
+  const folded = group.type === STATUS_TYPES.cancelled && group.total === 0 && cards.length === 0;
   const { status } = group;
 
   return (
@@ -77,7 +80,7 @@ const Column = ({
       <h2 className="flex h-10 items-center gap-2 px-3 text-xs font-medium">
         <StatusIcon type={group.type} color={group.color} />
         <span className="truncate">{group.name}</span>
-        <span className="text-muted-foreground tabular-nums">{cards.length}</span>
+        <span className="text-muted-foreground tabular-nums">{group.total}</span>
         {onCreate && status && !folded && (
           <Button
             variant="ghost"

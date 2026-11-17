@@ -8,7 +8,7 @@ import type { Status, Task } from '~/lib/types.ts';
 import { BoardView } from './BoardView.tsx';
 import { type TaskGroup, useGroups, useRowLookups } from './useRowLookups.ts';
 import { useTaskUpdate } from './useTaskChanges.ts';
-import { totalOf, type useTasks } from './useTasks.ts';
+import { countIn, totalOf, type useTasks } from './useTasks.ts';
 
 /**
  * A card dropped in a column gets the column's status, or its team's first of
@@ -91,7 +91,7 @@ export const TasksBoard = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <BoardView
-        groups={groups}
+        groups={groups.map((group) => ({ ...group, total: countIn(query, group) }))}
         lookups={lookups}
         canUpdate={me.can('task.update')}
         onCreate={onCreate}

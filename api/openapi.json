@@ -1483,13 +1483,36 @@
                     },
                     "totalCapped": {
                       "type": "boolean"
+                    },
+                    "statusCounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "statusId": {
+                            "type": "string"
+                          },
+                          "statusType": {
+                            "type": "number"
+                          },
+                          "count": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "statusId",
+                          "statusType",
+                          "count"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "items",
                     "nextCursor",
                     "totalCount",
-                    "totalCapped"
+                    "totalCapped",
+                    "statusCounts"
                   ]
                 }
               }
