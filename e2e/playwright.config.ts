@@ -18,7 +18,9 @@ export default defineConfig<object, PluginOptions>({
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: Boolean(CI),
-  workers: CI ? 4 : 2,
+  // CI's runner also hosts the whole stack: with four browsers the API answered after the
+  // 5 s an expect waits, and pages failed while still loading.
+  workers: 2,
   reporter: CI ? [['github'], ['list']] : 'list',
   use: {
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',

@@ -153,11 +153,16 @@ export const test = base.extend<
     },
     { auto: true },
   ],
-  // A team of the owner's own for one test, with triage and cycles on.
-  team: async ({ operation }, use, info) => {
+  // A team of the owner's own for one test, with triage and cycles on. It goes when the test
+  // ends, so the owner's sidebar doesn't grow with every spec. The page leaves first: it would
+  // refetch the removed team on the live signal and get a 404.
+  team: async ({ page, operation }, use, info) => {
     const name = unique(`Team ${info.project.name}`);
+    const team = await operation.teams.create({ name, triageEnabled: true, cycleEnabled: true });
 
-    await use(await operation.teams.create({ name, triageEnabled: true, cycleEnabled: true }));
+    await use(team);
+    await page.goto('about:blank');
+    await operation.teams.remove({ id: team.id });
   },
 });
 

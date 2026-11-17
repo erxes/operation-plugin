@@ -36,10 +36,12 @@ export const confirm = async (page: Page) => {
   await expect(dialog).toBeHidden();
 };
 
-/** Shows the UI in Mongolian from the first page load. */
+/** Shows the UI in Mongolian from the first page load; a blank page has no storage to set. */
 export const inMongolian = (page: Page) =>
   page.addInitScript(() => {
-    localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
+    if (location.protocol.startsWith('http')) {
+      localStorage.setItem('erxes:ui:language', JSON.stringify('mn'));
+    }
   });
 
 /** A unique name, so specs running in parallel find their own records. */
