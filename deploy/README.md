@@ -9,7 +9,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `ma
 | images      | builds the image, fails on HIGH or CRITICAL vulnerabilities that have a fix (Trivy), starts this folder's stack (core's published images and the plugin), runs `smoke.sh` and core's tenancy check |
 | e2e         | `e2e/*.spec.ts` in Chromium, light and dark, with axe, on the same stack and image                                                                                                                 |
 | Check       | passes only when every job above passed; the one to require in branch protection                                                                                                                   |
-| push        | on `main` only, after Check: pushes the tested image to Docker Hub as `sha-<12 chars>` and `main`                                                                                                  |
+| push        | on `main` only, after Check: pushes the tested image to Docker Hub as `sha-<12 chars>` and `main`; skipped with a notice until the repository has `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`       |
 
 `deploy.yml` restarts the plugin on a server after a green CI run on `main` (or by
 hand with an image tag), once the `production` environment is configured. It is

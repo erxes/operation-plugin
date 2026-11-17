@@ -209,14 +209,30 @@ jobs:
     permissions:
       contents: read
     steps:
+      # Off until the repository has DOCKERHUB_USERNAME and DOCKERHUB_TOKEN: the run stays green
+      # and says the image was not pushed.
+      - name: Docker Hub credentials
+        id: credentials
+        env:
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$USERNAME" ] && [ -n "$TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Image not pushed::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN to push the tested image."
+          fi
       - uses: actions/download-artifact@v8
+        if: steps.credentials.outputs.configured == 'true'
         with:
           name: operation-image
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: steps.credentials.outputs.configured == 'true'
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Tag and push sha-<12 chars> and main
+        if: steps.credentials.outputs.configured == 'true'
         run: |
           gunzip -c operation-plugin.tar.gz | docker load
           image="docker.io/erxes/operation-plugin"
