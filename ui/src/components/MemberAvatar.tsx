@@ -16,10 +16,13 @@ const SIZES = { sm: 'size-5', md: 'size-7 text-xs' } as const;
 
 export const MemberAvatar = ({
   member,
+  pending = false,
   size = 'sm',
   className,
 }: {
   member: Member | undefined;
+  /** A member whose name is still loading: a blank avatar, not "Unassigned". */
+  pending?: boolean;
   size?: keyof typeof SIZES;
   className?: string;
 }) => {
@@ -29,7 +32,8 @@ export const MemberAvatar = ({
     return (
       <IconUserCircle
         className={cn(SIZES[size], 'shrink-0 text-muted-foreground', className)}
-        aria-label={t('unassigned', 'Unassigned')}
+        aria-hidden={pending}
+        aria-label={pending ? undefined : t('unassigned', 'Unassigned')}
       />
     );
   }
@@ -58,15 +62,25 @@ export const MemberAvatar = ({
   );
 };
 
-/** Avatar and name, inline. */
-export const MemberLabel = ({ member }: { member: Member | undefined }) => {
+/**
+ * Avatar and name, inline. Without an `id` it is "Unassigned"; with one whose `member` hasn't
+ * loaded yet it is "…".
+ */
+export const MemberLabel = ({
+  id,
+  member,
+}: {
+  id: string | null | undefined;
+  member: Member | undefined;
+}) => {
   const { t } = useTranslation('operation');
+  const pending = Boolean(id) && !member;
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <MemberAvatar member={member} />
+      <MemberAvatar member={member} pending={pending} />
       <span className="truncate">
-        {member ? memberName(member) : t('unassigned', 'Unassigned')}
+        {member ? memberName(member) : pending ? '…' : t('unassigned', 'Unassigned')}
       </span>
     </span>
   );

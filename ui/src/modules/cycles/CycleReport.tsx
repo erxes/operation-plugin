@@ -133,7 +133,10 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
             rows={all.data.progressByMember.map((row) => ({
               key: row.assigneeId ?? NONE,
               label: (
-                <MemberLabel member={row.assigneeId ? members.get(row.assigneeId) : undefined} />
+                <MemberLabel
+                  id={row.assigneeId}
+                  member={row.assigneeId ? members.get(row.assigneeId) : undefined}
+                />
               ),
               progress: row,
             }))}

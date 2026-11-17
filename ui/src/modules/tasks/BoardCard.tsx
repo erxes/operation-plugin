@@ -29,7 +29,7 @@ export const CardBody = ({ task, team, tags, assignee }: CardProps) => {
       <span className="flex items-center gap-2 text-xs text-muted-foreground">
         <PriorityIcon priority={task.priority} />
         <span className="tabular-nums">{taskRef(team?.name, task.number)}</span>
-        <MemberAvatar member={assignee} className="ml-auto" />
+        <MemberAvatar member={assignee} pending={Boolean(task.assigneeId)} className="ml-auto" />
       </span>
       <Link
         to={paths.task(task.id)}

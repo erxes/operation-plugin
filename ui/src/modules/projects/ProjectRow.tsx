@@ -135,7 +135,7 @@ export const ProjectRow = ({
           />
         </span>
       ) : (
-        <MemberAvatar member={lead} />
+        <MemberAvatar member={lead} pending={Boolean(project.leadId)} />
       )}
       {wide && (
         <span className={COLUMNS.targetDate}>

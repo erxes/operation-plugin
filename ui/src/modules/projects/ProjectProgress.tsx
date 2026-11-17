@@ -56,7 +56,10 @@ export const ProjectProgress = ({ project }: { project: Project }) => {
             rows={progress.data.byAssignee.map((row) => ({
               key: row.assigneeId ?? 'none',
               label: (
-                <MemberLabel member={row.assigneeId ? members.get(row.assigneeId) : undefined} />
+                <MemberLabel
+                  id={row.assigneeId}
+                  member={row.assigneeId ? members.get(row.assigneeId) : undefined}
+                />
               ),
               progress: row,
             }))}

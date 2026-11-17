@@ -77,7 +77,7 @@ const TagsCell = ({ triage }: CellProps) => {
 
 const AuthorCell = ({ triage }: CellProps) => (
   <RecordTableInlineCell>
-    <MemberLabel member={useMember(triage.createdBy)} />
+    <MemberLabel id={triage.createdBy} member={useMember(triage.createdBy)} />
   </RecordTableInlineCell>
 );
 

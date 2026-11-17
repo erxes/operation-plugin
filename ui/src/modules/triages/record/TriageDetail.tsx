@@ -51,7 +51,7 @@ const GeneralRows = ({ triage, team, save, disabled }: RowsProps) => {
       </PanelField>
       <PanelField label={t('requested-by-label', 'Requested by')} icon={IconUser}>
         <Value>
-          <MemberLabel member={author} />
+          <MemberLabel id={triage.createdBy} member={author} />
         </Value>
       </PanelField>
       <PanelField label={t('team', 'Team')} icon={IconUsersGroup}>

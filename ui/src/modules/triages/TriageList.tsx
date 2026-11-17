@@ -73,7 +73,7 @@ const TriageItem = ({
           <span className="truncate">{item.name}</span>
         </span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <MemberAvatar member={author} />
+          <MemberAvatar member={author} pending={Boolean(item.createdBy)} />
           <span className="tabular-nums">{taskRef(teamName, item.number)}</span>
           <span aria-hidden>·</span>
           {format.dateTime(item.createdAt)}
