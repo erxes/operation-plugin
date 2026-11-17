@@ -50,6 +50,13 @@
       "when": 1794906767067,
       "tag": "0006_org_scoped_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794913601281,
+      "tag": "0007_optional_cycle_name",
+      "breakpoints": true
     }
   ]
 }

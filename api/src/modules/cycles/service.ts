@@ -167,7 +167,6 @@ export const endCycle = async (tx: Tx, cycle: Cycle, userId?: string) => {
         orgId: cycle.orgId,
         teamId: cycle.teamId,
         number: await nextCycleNumber(tx, cycle.teamId),
-        name: `Cycle ${dayIn(startDate, 'UTC')}`,
         startDate,
         endDate,
         isActive: true,

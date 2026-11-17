@@ -7311,7 +7311,14 @@
                             "maximum": 2147483647
                           },
                           "name": {
-                            "type": "string"
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "description": {
                             "anyOf": [
@@ -7582,7 +7589,14 @@
                         "maximum": 2147483647
                       },
                       "name": {
-                        "type": "string"
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "description": {
                         "anyOf": [
@@ -7830,7 +7844,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8045,9 +8066,16 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "anyOf": [
@@ -8105,7 +8133,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8320,9 +8355,16 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "anyOf": [
@@ -8378,7 +8420,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8670,7 +8719,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8920,7 +8976,14 @@
                           "maximum": 2147483647
                         },
                         "name": {
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "description": {
                           "anyOf": [
@@ -9133,7 +9196,14 @@
                           "maximum": 2147483647
                         },
                         "name": {
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "description": {
                           "anyOf": [

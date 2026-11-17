@@ -11,6 +11,7 @@ import {
   type Team,
 } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { useCycleName } from '@/cycles/record/cycleRecord.ts';
 import { PriorityIcon, StatusIcon } from './icons.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
 
@@ -214,6 +215,7 @@ export const CyclePicker = ({
   onChange: (id: string | null) => void;
 }) => {
   const { t } = useTranslation('operation');
+  const nameOf = useCycleName();
   const open = useQuery(orpc.cycles.open.queryOptions({ input: { teamId } }));
   const ended = open.isSuccess && Boolean(value) && !open.data.some((cycle) => cycle.id === value);
 
@@ -233,7 +235,7 @@ export const CyclePicker = ({
       none={t('no-cycle', 'No cycle')}
       options={cycles.map((cycle) => ({
         value: cycle.id,
-        label: cycle.name || t('cycle-number', 'Cycle {{number}}', { number: cycle.number }),
+        label: nameOf(cycle),
       }))}
     />
   );

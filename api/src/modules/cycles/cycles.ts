@@ -23,7 +23,7 @@ import {
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { getTeam, lockTeam } from '#/modules/teams/service.ts';
-import { publishCycleChanges, publishCycleCreated } from './events.ts';
+import { cycleLabel, publishCycleChanges, publishCycleCreated } from './events.ts';
 import {
   activeCycleOf,
   checkOverlap,
@@ -42,7 +42,7 @@ const Cycle = createSelectSchema(cycles, { statistics: CycleStatistics.nullable(
 });
 
 const Fields = z.object({
-  name: z.string().trim().min(1).max(200),
+  name: z.string().trim().min(1).max(200).nullable(),
   description: z.string().max(200_000).nullable(),
   startDate: DateInput,
   endDate: DateInput,
@@ -128,7 +128,7 @@ const create = writes(PERMISSIONS.cycleManage)
 
     const [cycle] = await tx
       .insert(cycles)
-      .values({ ...input, orgId: member.orgId, number, name: input.name ?? `Cycle ${number}` })
+      .values({ ...input, orgId: member.orgId, number })
       .returning();
 
     if (!cycle) throw notFound('cycle');
@@ -193,7 +193,7 @@ const remove = writes(PERMISSIONS.cycleManage)
     await recordAudit(tx, member, AUDIT.cycleRemoved, {
       type: 'cycle',
       id: cycle.id,
-      label: cycle.name,
+      label: cycleLabel(cycle),
     });
     await liveSignal(tx, member.orgId, 'cycles', 'tasks');
 
@@ -215,7 +215,7 @@ const end = writes(PERMISSIONS.cycleEnd)
     await recordAudit(tx, member, AUDIT.cycleEnded, {
       type: 'cycle',
       id: result.ended.id,
-      label: result.ended.name,
+      label: cycleLabel(result.ended),
       changes: { unfinishedTaskIds: result.unfinishedTaskIds, nextCycleId: result.next.id },
     });
 

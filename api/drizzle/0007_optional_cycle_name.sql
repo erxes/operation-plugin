@@ -1,0 +1,1 @@
+ALTER TABLE "operation_cycles" ALTER COLUMN "name" DROP NOT NULL;

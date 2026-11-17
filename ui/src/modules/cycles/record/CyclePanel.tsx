@@ -34,12 +34,12 @@ export const CycleTitle = ({ contentId }: TRecordSlotProps) => {
   return (
     <TextField
       scope={`operation-cycle.${cycle.id}.name`}
-      value={cycle.name}
-      placeholder={nameOf({ name: '', number: cycle.number })}
+      value={cycle.name ?? ''}
+      placeholder={nameOf({ name: null, number: cycle.number })}
       variant="title"
       onSave={(next) => {
-        // A blank name goes back to the one the API gives a new cycle.
-        const name = next.trim() || `Cycle ${cycle.number}`;
+        // A blank name goes back to the cycle's number.
+        const name = next.trim() || null;
 
         if (name !== cycle.name) save({ name });
       }}

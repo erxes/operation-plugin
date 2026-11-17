@@ -5,7 +5,6 @@ import { useLive } from '~/lib/live.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { Cycle, CycleChanges } from '~/lib/types.ts';
 import { orpc, PLUGIN } from '~/orpc.ts';
-import { cycleName } from '@/cycles/CycleState.tsx';
 
 /** A cycle in core's side panel: `useOpenRecord().open({ contentType: CYCLE_TYPE, contentId })`. */
 export const CYCLE_TYPE = `${PLUGIN}:cycle`;
@@ -25,12 +24,12 @@ export const useCycle = (id: string) => {
   return cycle;
 };
 
-/** "Cycle 4" when the cycle has no name of its own. */
+/** The cycle's name, or "Cycle 4" in the member's language when it has none. */
 export const useCycleName = () => {
   const { t } = useTranslation('operation');
 
   return (cycle: Pick<Cycle, 'name' | 'number'>) =>
-    cycleName(cycle, t('cycle-number', 'Cycle {{number}}', { number: cycle.number }));
+    cycle.name || t('cycle-number', 'Cycle {{number}}', { number: cycle.number });
 };
 
 /** Saves a change to a cycle, refreshing the lists it shows in. */

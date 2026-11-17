@@ -2,9 +2,6 @@ import { Badge, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import type { Cycle } from '~/lib/types.ts';
 
-export const cycleName = (cycle: Pick<Cycle, 'name' | 'number'>, fallback: string) =>
-  cycle.name || fallback;
-
 export const CycleState = ({ cycle }: { cycle: Pick<Cycle, 'isActive' | 'isCompleted'> }) => {
   const { t } = useTranslation('operation');
 

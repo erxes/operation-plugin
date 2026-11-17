@@ -7,8 +7,8 @@ import { percent } from '~/lib/format.ts';
 import type { Cycle, CycleSummary } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { plainClick } from '@/tasks/useOpenTask.ts';
-import { cycleName, CycleTiming } from './CycleState.tsx';
-import { CYCLE_TYPE } from './record/cycleRecord.ts';
+import { CycleTiming } from './CycleState.tsx';
+import { useCycleName, CYCLE_TYPE } from './record/cycleRecord.ts';
 
 /** A cycle with its dates, how long is left and its completed share; a click opens it in the panel. */
 const CycleRow = ({
@@ -21,6 +21,7 @@ const CycleRow = ({
   wide: boolean;
 }) => {
   const { t } = useTranslation('operation');
+  const nameOf = useCycleName();
   const format = useFormat();
   const { open } = useOpenRecord();
   const total = scope?.totalScope ?? 0;
@@ -39,9 +40,7 @@ const CycleRow = ({
         className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 text-sm"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">
-            {cycleName(cycle, t('cycle-number', 'Cycle {{number}}', { number: cycle.number }))}
-          </span>
+          <span className="block truncate font-medium">{nameOf(cycle)}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
             {format.date(cycle.startDate)} – {format.date(cycle.endDate)}
           </span>

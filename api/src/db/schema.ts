@@ -164,7 +164,8 @@ export const cycles = table(
     orgId: text().notNull(),
     teamId: text().notNull(),
     number: integer().notNull(),
-    name: text().notNull(),
+    /** Without one, a cycle shows as "Cycle <number>" in the member's language. */
+    name: text(),
     description: text(),
     startDate: date().notNull(),
     endDate: date().notNull(),

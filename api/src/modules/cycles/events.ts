@@ -27,6 +27,10 @@ const fieldsOf = ({
   ...cycle
 }: Cycle) => ({ cycleId: id, ...cycle });
 
+/** What events and audit entries call the cycle: its name, else its number. */
+export const cycleLabel = (cycle: Pick<Cycle, 'name' | 'number'>) =>
+  cycle.name ?? `Cycle ${cycle.number}`;
+
 const aboutCycle = (actor: TimelineActor, cycle: Cycle, event: RecordEvent) =>
   about(
     actor,
@@ -39,7 +43,7 @@ export const publishCycleCreated = (tx: Tx, actor: TimelineActor, cycle: Cycle) 
     tx,
     aboutCycle(actor, cycle, {
       type: EVENTS.cycleCreated,
-      summary: `Cycle ${cycle.name} created`,
+      summary: `${cycleLabel(cycle)} created`,
       dedupeKey: `cycle:${cycle.id}:created`,
     }),
   );
@@ -53,9 +57,12 @@ const FIELDS = [
 export const publishCycleChanges = (tx: Tx, actor: TimelineActor, cycle: Cycle, before: Cycle) =>
   publishEvents(
     tx,
-    fieldChanges(EVENTS.cycleChanged, before, cycle, FIELDS).map((event) =>
-      aboutCycle(actor, cycle, event),
-    ),
+    fieldChanges(
+      EVENTS.cycleChanged,
+      { ...before, name: cycleLabel(before) },
+      { ...cycle, name: cycleLabel(cycle) },
+      FIELDS,
+    ).map((event) => aboutCycle(actor, cycle, event)),
   );
 
 /** Ended, by a member early or by the cycle job on its day; its open tasks moved on. */
@@ -63,7 +70,7 @@ export const publishCycleEnded = (
   tx: Tx,
   actor: TimelineActor,
   cycle: Cycle,
-  next: Pick<Cycle, 'id' | 'name'>,
+  next: Pick<Cycle, 'id' | 'name' | 'number'>,
   unfinishedTaskIds: string[],
 ) =>
   publishEvent(
@@ -72,8 +79,8 @@ export const publishCycleEnded = (
       type: EVENTS.cycleEnded,
       payload: { nextCycleId: next.id, unfinishedTaskIds },
       summary: unfinishedTaskIds.length
-        ? `${cycle.name} ended; ${unfinishedTaskIds.length} open tasks moved to ${next.name}`
-        : `${cycle.name} ended`,
+        ? `${cycleLabel(cycle)} ended; ${unfinishedTaskIds.length} open tasks moved to ${cycleLabel(next)}`
+        : `${cycleLabel(cycle)} ended`,
       dedupeKey: `cycle:${cycle.id}:ended`,
     }),
   );
