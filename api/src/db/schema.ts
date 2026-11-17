@@ -10,19 +10,11 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import {
-  type ActivityValues,
-  type CycleStatistics,
-  date,
-  id,
-  priority,
-  timestamps,
-} from './columns.ts';
+import { type CycleStatistics, date, id, priority, timestamps } from './columns.ts';
 import { table } from './table.ts';
 
 // Every table has `org_id` (the core organisation) under row-level security
-// (`core_enable_tenant_rls` in the migrations). Ids are text, so imported
-// Mongo `_id`s keep their value and references survive the import.
+// (`core_enable_tenant_rls` in the migrations).
 
 /** Status types, in the order lists show them: started, unstarted, backlog, completed, cancelled. */
 export const STATUS_TYPES = {
@@ -248,45 +240,6 @@ export const triages = table(
   ],
 );
 
-/** Comments on a task, project or triage. */
-export const notes = table(
-  'notes',
-  {
-    id: id(),
-    orgId: text().notNull(),
-    contentType: text({ enum: ['task', 'project', 'triage'] }).notNull(),
-    contentId: text().notNull(),
-    /** BlockNote document as JSON text. */
-    content: text().notNull(),
-    mentions: text().array().notNull().default([]),
-    createdBy: text().notNull(),
-    ...timestamps,
-  },
-  (t) => [index('operation_notes_content_idx').on(t.contentId, t.createdAt)],
-);
-
-/** The history of a task or project: field changes, notes, conversions. */
-export const activities = table(
-  'activities',
-  {
-    id: id(),
-    orgId: text().notNull(),
-    contentId: text().notNull(),
-    /** What changed: STATUS, ASSIGNEE, NOTE, CYCLE, MILESTONE, TRIAGE_ACCEPTANCE … */
-    module: text().notNull(),
-    /** CREATED, CHANGED, REMOVED, CONVERTED, ACCEPTED */
-    action: text().notNull(),
-    metadata: jsonb().$type<ActivityValues>().notNull().default({}),
-    createdBy: text(),
-    // The moment of the change, not of the transaction: one change can log several lines.
-    createdAt: timestamp({ withTimezone: true, precision: 3 })
-      .notNull()
-      .default(sql`clock_timestamp()`),
-    updatedAt: timestamps.updatedAt,
-  },
-  (t) => [index('operation_activities_content_idx').on(t.contentId, t.createdAt, t.id)],
-);
-
 /** Saved defaults for new tasks in a team. */
 export const templates = table(
   'templates',
@@ -337,5 +290,3 @@ export const settings = table('settings', {
   timezone: text().notNull().default('UTC'),
   ...timestamps,
 });
-
-export { orgs, REGISTRY_SCOPE, webSessions } from './standalone.ts';

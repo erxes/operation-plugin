@@ -46,13 +46,5 @@ export const CycleStatistics = z.object({
 
 export type CycleStatistics = z.infer<typeof CycleStatistics>;
 
-/** What an activity entry records, as text. */
-export const ActivityValues = z.object({
-  newValue: z.string().nullable().optional(),
-  previousValue: z.string().nullable().optional(),
-});
-
-export type ActivityValues = z.infer<typeof ActivityValues>;
-
 /** Free-form JSON: task and project properties, template defaults. */
 export const JsonObject = z.record(z.string(), z.unknown());
