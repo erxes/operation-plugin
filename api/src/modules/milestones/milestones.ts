@@ -114,7 +114,8 @@ const remove = writes(PERMISSIONS.milestoneManage)
   .handler(async ({ input, context: { tx, member } }) => {
     const milestone = await getMilestone(tx, input.id);
 
-    await tx.delete(milestones).where(eq(milestones.id, input.id));
+    await tx.update(tasks).set({ milestoneId: null }).where(eq(tasks.milestoneId, milestone.id));
+    await tx.delete(milestones).where(eq(milestones.id, milestone.id));
     await recordAudit(tx, member, AUDIT.milestoneRemoved, {
       type: 'milestone',
       id: milestone.id,

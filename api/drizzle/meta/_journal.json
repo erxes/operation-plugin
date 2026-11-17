@@ -43,6 +43,13 @@
       "when": 1794906674375,
       "tag": "0005_drop_unused_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794906767067,
+      "tag": "0006_org_scoped_keys",
+      "breakpoints": true
     }
   ]
 }

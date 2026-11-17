@@ -179,7 +179,8 @@ const remove = writes(PERMISSIONS.cycleManage)
   .handler(async ({ input, context: { tx, member } }) => {
     const cycle = await getCycle(tx, input.id);
 
-    await tx.delete(cycles).where(eq(cycles.id, input.id));
+    await tx.update(tasks).set({ cycleId: null }).where(eq(tasks.cycleId, cycle.id));
+    await tx.delete(cycles).where(eq(cycles.id, cycle.id));
     await recordAudit(tx, member, AUDIT.cycleRemoved, {
       type: 'cycle',
       id: cycle.id,

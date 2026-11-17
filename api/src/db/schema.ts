@@ -1,20 +1,24 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { type CycleStatistics, date, id, priority, timestamps } from './columns.ts';
+import { contactIndexes, type CycleStatistics, date, id, priority, timestamps } from './columns.ts';
 import { table } from './table.ts';
 
 // Every table has `org_id` (the core organisation) under row-level security
-// (`core_enable_tenant_rls` in the migrations).
+// (`core_enable_tenant_rls` in the migrations). Every foreign key includes `org_id`, so a row can
+// only point at a row of its own organisation: foreign key checks don't see row-level security.
 
 /** Status types, in the order lists show them: started, unstarted, backlog, completed, cancelled. */
 export const STATUS_TYPES = {
@@ -43,18 +47,25 @@ export const teams = table(
     ...timestamps,
   },
   (t) => [
+    unique('operation_teams_org_id_key').on(t.orgId, t.id),
     index('operation_teams_org_created_idx').on(t.orgId, t.createdAt),
     check('operation_teams_estimate_type_check', sql`${t.estimateType} between 1 and 4`),
   ],
 );
 
+/** `<table>.(org_id, team_id)` → the team, removed with it. */
+const teamKey = (name: string, t: { orgId: AnyPgColumn; teamId: AnyPgColumn }) =>
+  foreignKey({
+    name: `operation_${name}_team_fkey`,
+    columns: [t.orgId, t.teamId],
+    foreignColumns: [teams.orgId, teams.id],
+  }).onDelete('cascade');
+
 /** A team member is a core team member (user id) in one of the plugin's teams. */
 export const teamMembers = table(
   'team_members',
   {
-    teamId: text()
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
+    teamId: text().notNull(),
     memberId: text().notNull(),
     orgId: text().notNull(),
     createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
@@ -62,6 +73,7 @@ export const teamMembers = table(
   (t) => [
     primaryKey({ name: 'operation_team_members_pkey', columns: [t.teamId, t.memberId] }),
     index('operation_team_members_member_idx').on(t.orgId, t.memberId),
+    teamKey('team_members', t),
   ],
 );
 
@@ -70,9 +82,7 @@ export const statuses = table(
   {
     id: id(),
     orgId: text().notNull(),
-    teamId: text()
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
+    teamId: text().notNull(),
     name: text().notNull(),
     description: text().notNull().default(''),
     color: text().notNull(),
@@ -81,6 +91,8 @@ export const statuses = table(
     ...timestamps,
   },
   (t) => [
+    unique('operation_statuses_org_id_key').on(t.orgId, t.id),
+    teamKey('statuses', t),
     index('operation_statuses_team_idx').on(t.teamId, t.type, t.order),
     check('operation_statuses_type_check', sql`${t.type} between 1 and 5`),
   ],
@@ -112,7 +124,9 @@ export const projects = table(
     ...timestamps,
   },
   (t) => [
+    unique('operation_projects_org_id_key').on(t.orgId, t.id),
     index('operation_projects_org_status_idx').on(t.orgId, t.status, t.createdAt.desc(), t.id),
+    ...contactIndexes('projects', t),
     index('operation_projects_team_ids_idx').using('gin', t.teamIds),
     uniqueIndex('operation_projects_converted_from_key')
       .on(t.convertedFromId)
@@ -126,16 +140,22 @@ export const milestones = table(
   {
     id: id(),
     orgId: text().notNull(),
-    projectId: text()
-      .notNull()
-      .references(() => projects.id, { onDelete: 'cascade' }),
+    projectId: text().notNull(),
     name: text().notNull(),
     description: text(),
     targetDate: date(),
     createdBy: text(),
     ...timestamps,
   },
-  (t) => [index('operation_milestones_project_idx').on(t.projectId, t.createdAt.desc())],
+  (t) => [
+    unique('operation_milestones_org_id_key').on(t.orgId, t.id),
+    foreignKey({
+      name: 'operation_milestones_project_fkey',
+      columns: [t.orgId, t.projectId],
+      foreignColumns: [projects.orgId, projects.id],
+    }).onDelete('cascade'),
+    index('operation_milestones_project_idx').on(t.projectId, t.createdAt.desc()),
+  ],
 );
 
 export const cycles = table(
@@ -143,9 +163,7 @@ export const cycles = table(
   {
     id: id(),
     orgId: text().notNull(),
-    teamId: text()
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
+    teamId: text().notNull(),
     number: integer().notNull(),
     name: text().notNull(),
     description: text(),
@@ -160,7 +178,13 @@ export const cycles = table(
     ...timestamps,
   },
   (t) => [
+    unique('operation_cycles_org_id_key').on(t.orgId, t.id),
+    teamKey('cycles', t),
     uniqueIndex('operation_cycles_team_number_key').on(t.teamId, t.number),
+    // One active cycle per team, however many members or jobs start one at once.
+    uniqueIndex('operation_cycles_team_active_key')
+      .on(t.teamId)
+      .where(sql`${t.isActive}`),
     index('operation_cycles_team_start_idx').on(t.teamId, t.startDate),
     check('operation_cycles_dates_check', sql`${t.startDate} <= ${t.endDate}`),
   ],
@@ -171,17 +195,13 @@ export const tasks = table(
   {
     id: id(),
     orgId: text().notNull(),
-    teamId: text()
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
+    teamId: text().notNull(),
     /** Per team: `<team>-<number>` in the UI. */
     number: integer().notNull(),
     name: text().notNull(),
     /** BlockNote document as JSON text. */
     description: text(),
-    statusId: text()
-      .notNull()
-      .references(() => statuses.id),
+    statusId: text().notNull(),
     /** The status's type, kept here for filters and progress. */
     statusType: integer().notNull(),
     statusChangedAt: date(),
@@ -193,14 +213,37 @@ export const tasks = table(
     companyId: text(),
     startDate: date(),
     targetDate: date(),
-    cycleId: text().references(() => cycles.id, { onDelete: 'set null' }),
-    projectId: text().references(() => projects.id),
-    milestoneId: text().references(() => milestones.id, { onDelete: 'set null' }),
+    /** Removing the cycle clears it (`cycles.remove`). */
+    cycleId: text(),
+    projectId: text(),
+    /** Removing the milestone clears it (`milestones.remove`). */
+    milestoneId: text(),
     estimatePoint: integer(),
     propertiesData: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     ...timestamps,
   },
   (t) => [
+    teamKey('tasks', t),
+    foreignKey({
+      name: 'operation_tasks_status_fkey',
+      columns: [t.orgId, t.statusId],
+      foreignColumns: [statuses.orgId, statuses.id],
+    }),
+    foreignKey({
+      name: 'operation_tasks_cycle_fkey',
+      columns: [t.orgId, t.cycleId],
+      foreignColumns: [cycles.orgId, cycles.id],
+    }),
+    foreignKey({
+      name: 'operation_tasks_project_fkey',
+      columns: [t.orgId, t.projectId],
+      foreignColumns: [projects.orgId, projects.id],
+    }),
+    foreignKey({
+      name: 'operation_tasks_milestone_fkey',
+      columns: [t.orgId, t.milestoneId],
+      foreignColumns: [milestones.orgId, milestones.id],
+    }),
     uniqueIndex('operation_tasks_team_number_key').on(t.teamId, t.number),
     index('operation_tasks_org_updated_idx').on(t.orgId, t.updatedAt.desc(), t.id),
     index('operation_tasks_status_idx').on(t.statusId),
@@ -208,6 +251,7 @@ export const tasks = table(
     index('operation_tasks_project_idx').on(t.projectId),
     index('operation_tasks_cycle_idx').on(t.cycleId),
     index('operation_tasks_milestone_idx').on(t.milestoneId),
+    ...contactIndexes('tasks', t),
   ],
 );
 
@@ -217,9 +261,7 @@ export const triages = table(
   {
     id: id(),
     orgId: text().notNull(),
-    teamId: text()
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
+    teamId: text().notNull(),
     number: integer().notNull(),
     name: text().notNull(),
     description: text(),
@@ -235,8 +277,10 @@ export const triages = table(
     ...timestamps,
   },
   (t) => [
+    teamKey('triages', t),
     uniqueIndex('operation_triages_team_number_key').on(t.teamId, t.number),
     index('operation_triages_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id),
+    ...contactIndexes('triages', t),
   ],
 );
 
@@ -246,15 +290,16 @@ export const templates = table(
   {
     id: id(),
     orgId: text().notNull(),
-    teamId: text()
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
+    teamId: text().notNull(),
     name: text().notNull(),
     defaults: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdBy: text(),
     ...timestamps,
   },
-  (t) => [index('operation_templates_team_idx').on(t.teamId, t.createdAt.desc())],
+  (t) => [
+    teamKey('templates', t),
+    index('operation_templates_team_idx').on(t.teamId, t.createdAt.desc()),
+  ],
 );
 
 /** Tags for tasks and projects: core's tags are for customers and companies. */

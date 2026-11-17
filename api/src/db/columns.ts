@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { integer, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { type AnyPgColumn, index, integer, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-// The column builders and JSON shapes the tables in schema.ts share.
+// The column and index builders and JSON shapes the tables in schema.ts share.
 
 export const id = () =>
   text()
@@ -21,6 +22,22 @@ export const date = () => timestamp({ withTimezone: true, precision: 3 });
 
 /** Priority 0 is none; 1 urgent, 2 high, 3 medium, 4 low. */
 export const priority = () => integer().notNull().default(0);
+
+/**
+ * A customer's or company's records, for their Tasks and Projects tabs and core's customer
+ * filter (`relations.ts`). Most records have neither, so only those with one are indexed.
+ */
+export const contactIndexes = (
+  name: string,
+  t: { orgId: AnyPgColumn; customerId: AnyPgColumn; companyId: AnyPgColumn },
+) => [
+  index(`operation_${name}_customer_idx`)
+    .on(t.orgId, t.customerId)
+    .where(sql`${t.customerId} is not null`),
+  index(`operation_${name}_company_idx`)
+    .on(t.orgId, t.companyId)
+    .where(sql`${t.companyId} is not null`),
+];
 
 export const Progress = z.object({
   totalScope: z.number(),
