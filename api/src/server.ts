@@ -183,7 +183,15 @@ const coreJob = async (req: express.Request, res: express.Response) => {
     return;
   }
 
-  // A throw answers 500 and core retries it.
-  await runJob(job);
-  res.sendStatus(204);
+  // A failure answers 500 and core retries it.
+  try {
+    await runJob(job);
+    res.sendStatus(204);
+  } catch (error) {
+    logger.error(
+      { err: error, jobId: job.jobId, name: job.name, attempt: job.attempt },
+      'job failed',
+    );
+    res.sendStatus(500);
+  }
 };
