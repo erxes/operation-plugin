@@ -75,7 +75,10 @@ export const MemberPicker = ({
         rest.display ??
         (current ? (
           <>
-            <MemberAvatar member={current} />
+            {/* The trigger's name says who; the initials only repeat it. */}
+            <span aria-hidden="true" className="inline-flex">
+              <MemberAvatar member={current} />
+            </span>
             <span className={rest.iconOnly ? 'sr-only' : 'truncate'}>{memberName(current)}</span>
           </>
         ) : rest.iconOnly ? (

@@ -1,4 +1,4 @@
-import { Breadcrumb, buttonVariants, IconComponent } from 'erxes-ui';
+import { Breadcrumb, buttonVariants, IconComponent, Skeleton } from 'erxes-ui';
 import { type ComponentType, Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -18,7 +18,10 @@ export const PageTitle = ({ items, children }: { items: Crumb[]; children?: Reac
   <Breadcrumb>
     <Breadcrumb.List>
       {items.map(({ label, to, icon: Icon, iconName }, index) => {
-        const link = (
+        // A name still loading (a team's) shows as a placeholder, not an empty link.
+        const link = !label ? (
+          <Skeleton className="h-4 w-24" />
+        ) : (
           <Link to={to} className={buttonVariants({ variant: 'ghost' })}>
             {Icon && <Icon />}
             {iconName && <IconComponent name={iconName} />}

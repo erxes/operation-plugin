@@ -78,7 +78,10 @@ export const MemberLabel = ({
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <MemberAvatar member={member} pending={pending} />
+      {/* The name beside it says who: the avatar's initials would be read twice. */}
+      <span aria-hidden="true" className="inline-flex">
+        <MemberAvatar member={member} pending={pending} />
+      </span>
       <span className="truncate">
         {member ? memberName(member) : pending ? '…' : t('unassigned', 'Unassigned')}
       </span>
