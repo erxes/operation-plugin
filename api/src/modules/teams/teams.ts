@@ -38,6 +38,20 @@ export const getTeam = async (tx: Tx, id: string) => {
   return team;
 };
 
+/**
+ * Locks the team's row until the transaction ends, so numbering its tasks, requests and cycles,
+ * and starting, ending or moving its cycles, happen one at a time per team.
+ */
+export const lockTeam = async (tx: Tx, teamId: string) => {
+  const [team] = await tx
+    .select({ id: teams.id })
+    .from(teams)
+    .where(eq(teams.id, teamId))
+    .for('update');
+
+  if (!team) throw notFound('team');
+};
+
 export const teamMemberIds = async (tx: Tx, teamId: string) =>
   (
     await tx

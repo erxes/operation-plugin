@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
-import { STATUS_TYPES, teams, triages } from '#/db/schema.ts';
+import { STATUS_TYPES, triages } from '#/db/schema.ts';
 import { notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   afterCursor,
@@ -24,7 +24,7 @@ import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
-import { getTeam, teamMemberIds } from '#/modules/teams/teams.ts';
+import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/teams.ts';
 import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
 import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 
@@ -107,7 +107,7 @@ const create = writes(PERMISSIONS.triageCreate)
 
     if (!team.triageEnabled) throw refused("The team doesn't take triage requests");
 
-    await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, team.id)).for('update');
+    await lockTeam(tx, team.id);
 
     const [last] = await tx
       .select({ number: max(triages.number) })

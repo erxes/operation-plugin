@@ -21,13 +21,15 @@ import {
   type SortKey,
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
-import { getTeam } from '#/modules/teams/teams.ts';
+import { getTeam, lockTeam } from '#/modules/teams/teams.ts';
 import { publishCycleChanges, publishCycleCreated } from './events.ts';
 import {
+  activeCycleOf,
   checkOverlap,
   cycleStatistics,
   endCycle,
   getCycle,
+  lockedCycle,
   nextCycleNumber,
   startCycle,
 } from './service.ts';
@@ -119,6 +121,7 @@ const create = writes(PERMISSIONS.cycleManage)
 
     if (first < today) throw refused("A new cycle can't start in the past");
 
+    await lockTeam(tx, team.id);
     await checkOverlap(tx, team.id, input);
     const number = await nextCycleNumber(tx, team.id);
 
@@ -132,16 +135,16 @@ const create = writes(PERMISSIONS.cycleManage)
     await publishCycleCreated(tx, member, cycle);
     await liveSignal(tx, member.orgId, 'cycles');
 
-    if (first !== today) return cycle;
+    if (first !== today || (await activeCycleOf(tx, team.id))) return cycle;
 
-    return (await startCycle(tx, cycle).catch(() => cycle)) ?? cycle;
+    return startCycle(tx, cycle);
   });
 
 const update = writes(PERMISSIONS.cycleManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Cycle)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    const before = await getCycle(tx, id);
+    const before = await lockedCycle(tx, id);
 
     if (before.isCompleted) throw refused("An ended cycle can't change");
 
@@ -194,13 +197,13 @@ const remove = writes(PERMISSIONS.cycleManage)
 const start = writes(PERMISSIONS.cycleManage)
   .input(z.object({ id: Id }))
   .output(Cycle)
-  .handler(async ({ input, context: { tx } }) => startCycle(tx, await getCycle(tx, input.id)));
+  .handler(async ({ input, context: { tx } }) => startCycle(tx, await lockedCycle(tx, input.id)));
 
 const end = writes(PERMISSIONS.cycleEnd)
   .input(z.object({ id: Id }))
   .output(z.object({ ended: Cycle, next: Cycle, unfinishedTaskIds: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const result = await endCycle(tx, await getCycle(tx, input.id), member.userId);
+    const result = await endCycle(tx, await lockedCycle(tx, input.id), member.userId);
 
     // Ended early by a member; the cycle job ends the others on their day.
     await recordAudit(tx, member, AUDIT.cycleEnded, {

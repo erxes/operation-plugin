@@ -1,8 +1,9 @@
 import { and, eq, gte, lte, max } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
-import { cycles, milestones, projects, tasks, teams } from '#/db/schema.ts';
+import { cycles, milestones, projects, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
+import { lockTeam } from '#/modules/teams/teams.ts';
 
 export const getTask = async (tx: Tx, id: string) => {
   const [task] = await tx.select().from(tasks).where(eq(tasks.id, id));
@@ -14,7 +15,7 @@ export const getTask = async (tx: Tx, id: string) => {
 
 /** The next number in a team. Locks the team row, so two tasks never share one. */
 export const nextNumber = async (tx: Tx, teamId: string) => {
-  await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).for('update');
+  await lockTeam(tx, teamId);
 
   const [row] = await tx
     .select({ number: max(tasks.number) })
