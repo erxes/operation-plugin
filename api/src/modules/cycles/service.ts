@@ -15,7 +15,7 @@ import {
 } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
 import { moveOpenTasks } from '#/modules/tasks/service.ts';
-import { lockTeam } from '#/modules/teams/teams.ts';
+import { lockTeam } from '#/modules/teams/service.ts';
 import { publishCycleEnded } from './events.ts';
 
 export type Cycle = typeof cycles.$inferSelect;

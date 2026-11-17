@@ -1,9 +1,8 @@
-import { and, arrayContains, asc, eq, exists, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, exists, inArray, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { AUDIT, EVENTS, PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
-import { liveSignal, publishEvent, recordAudit } from '#/db/core-functions.ts';
+import { AUDIT, PERMISSIONS } from '#/core.ts';
+import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import {
   ESTIMATE_TYPES,
   projects,
@@ -15,6 +14,14 @@ import {
 } from '#/db/schema.ts';
 import { notFound, reads, writes } from '#/orpc.ts';
 import { Id, IdList, Removed, changesOf } from '#/modules/shared.ts';
+import { memberProcedures } from './members.ts';
+import {
+  getTeam,
+  MemberIds,
+  notifyAdded,
+  teamColumns as columns,
+  teamMemberIds,
+} from './service.ts';
 
 export const DEFAULT_STATUSES = [
   { name: 'Backlog', type: STATUS_TYPES.backlog, color: '#6B7280' },
@@ -24,41 +31,7 @@ export const DEFAULT_STATUSES = [
   { name: 'Cancelled', type: STATUS_TYPES.cancelled, color: '#EF4444' },
 ];
 
-const { orgId, ...columns } = getTableColumns(teams);
-
 const Team = createSelectSchema(teams).omit({ orgId: true });
-
-const MemberIds = z.object({ memberIds: z.array(z.string()) });
-
-export const getTeam = async (tx: Tx, id: string) => {
-  const [team] = await tx.select(columns).from(teams).where(eq(teams.id, id));
-
-  if (!team) throw notFound('team');
-
-  return team;
-};
-
-/**
- * Locks the team's row until the transaction ends, so numbering its tasks, requests and cycles,
- * and starting, ending or moving its cycles, happen one at a time per team.
- */
-export const lockTeam = async (tx: Tx, teamId: string) => {
-  const [team] = await tx
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .for('update');
-
-  if (!team) throw notFound('team');
-};
-
-export const teamMemberIds = async (tx: Tx, teamId: string) =>
-  (
-    await tx
-      .select({ memberId: teamMembers.memberId })
-      .from(teamMembers)
-      .where(eq(teamMembers.teamId, teamId))
-  ).map((row) => row.memberId);
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(200),
@@ -125,15 +98,29 @@ const get = reads(PERMISSIONS.teamView)
     return { ...team, memberIds: await teamMemberIds(tx, team.id) };
   });
 
-/** The creator joins the team, with the members given; it starts with the default statuses. */
+/**
+ * The creator joins the team, with the members given; it starts with the default statuses, named
+ * as `statusNames` gives them by type (the member's language), else in English.
+ */
 const create = writes(PERMISSIONS.teamCreate)
   .input(
     Fields.partial()
       .required({ name: true })
-      .extend({ memberIds: IdList.default([]) }),
+      .extend({
+        memberIds: IdList.default([]),
+        statusNames: z
+          .array(
+            z.object({
+              type: z.number().int().min(1).max(5),
+              name: z.string().trim().min(1).max(100),
+            }),
+          )
+          .max(5)
+          .default([]),
+      }),
   )
   .output(Team)
-  .handler(async ({ input: { memberIds, ...fields }, context: { tx, member } }) => {
+  .handler(async ({ input: { memberIds, statusNames, ...fields }, context: { tx, member } }) => {
     const [team] = await tx
       .insert(teams)
       .values({ ...fields, orgId: member.orgId })
@@ -146,11 +133,14 @@ const create = writes(PERMISSIONS.teamCreate)
     await tx
       .insert(teamMembers)
       .values(members.map((memberId) => ({ teamId: team.id, memberId, orgId: member.orgId })));
-    await tx
-      .insert(statuses)
-      .values(
-        DEFAULT_STATUSES.map((status) => ({ ...status, orgId: member.orgId, teamId: team.id })),
-      );
+    await tx.insert(statuses).values(
+      DEFAULT_STATUSES.map((status) => ({
+        ...status,
+        name: statusNames.find((named) => named.type === status.type)?.name ?? status.name,
+        orgId: member.orgId,
+        teamId: team.id,
+      })),
+    );
     await notifyAdded(
       tx,
       member,
@@ -212,155 +202,11 @@ const remove = writes(PERMISSIONS.teamRemove)
     return { id: input.id };
   });
 
-const notifyAdded = async (
-  tx: Tx,
-  member: { orgId: string; userId: string },
-  team: { id: string; name: string },
-  userIds: string[],
-) => {
-  if (userIds.length === 0) return;
-
-  await publishEvent(tx, {
-    orgId: member.orgId,
-    type: EVENTS.teamMemberAdded,
-    payload: { teamId: team.id, memberIds: userIds },
-    actorUserId: member.userId,
-    link: `/operation/team/${team.id}`,
-    notify: {
-      userIds,
-      title: `You were added to ${team.name}`,
-      link: `/operation/team/${team.id}`,
-    },
-  });
-};
-
-/** Who joined and who left the team, in the audit log. */
-const membersChanged = async (
-  tx: Tx,
-  member: { orgId: string; userId: string },
-  team: { id: string; name: string },
-  added: string[],
-  removed: string[],
-) => {
-  if (added.length === 0 && removed.length === 0) return;
-
-  await recordAudit(tx, member, AUDIT.teamMembersChanged, {
-    type: 'team',
-    id: team.id,
-    label: team.name,
-    changes: { added, removed },
-  });
-};
-
-/** Members of one team, or of several (each member once). */
-const members = reads(PERMISSIONS.teamView)
-  .input(z.object({ teamIds: z.array(Id).min(1).max(100) }))
-  .output(z.array(z.object({ memberId: z.string(), teamId: z.string() })))
-  .handler(async ({ input, context: { tx } }) =>
-    tx
-      .selectDistinctOn([teamMembers.memberId], {
-        memberId: teamMembers.memberId,
-        teamId: teamMembers.teamId,
-      })
-      .from(teamMembers)
-      .where(inArray(teamMembers.teamId, input.teamIds))
-      .orderBy(asc(teamMembers.memberId)),
-  );
-
-/** Makes the team's members exactly `memberIds`; those new to it are notified. */
-const setMembers = writes(PERMISSIONS.teamMembers)
-  .input(z.object({ id: Id, memberIds: IdList }))
-  .output(MemberIds)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, input.id);
-    const current = await teamMemberIds(tx, team.id);
-    const wanted = [...new Set(input.memberIds)];
-    const added = wanted.filter((id) => !current.includes(id));
-    const removed = current.filter((id) => !wanted.includes(id));
-
-    if (added.length) {
-      await tx
-        .insert(teamMembers)
-        .values(added.map((memberId) => ({ teamId: team.id, memberId, orgId: member.orgId })));
-    }
-
-    if (removed.length) {
-      await tx
-        .delete(teamMembers)
-        .where(and(eq(teamMembers.teamId, team.id), inArray(teamMembers.memberId, removed)));
-    }
-
-    await membersChanged(tx, member, team, added, removed);
-    await notifyAdded(
-      tx,
-      member,
-      team,
-      added.filter((id) => id !== member.userId),
-    );
-    await liveSignal(tx, member.orgId, 'teams');
-
-    return { memberIds: wanted };
-  });
-
-const addMembers = writes(PERMISSIONS.teamMembers)
-  .input(z.object({ id: Id, memberIds: IdList.min(1) }))
-  .output(MemberIds)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, input.id);
-
-    const added = await tx
-      .insert(teamMembers)
-      .values(
-        [...new Set(input.memberIds)].map((memberId) => ({
-          teamId: team.id,
-          memberId,
-          orgId: member.orgId,
-        })),
-      )
-      .onConflictDoNothing()
-      .returning({ memberId: teamMembers.memberId });
-
-    const addedIds = added.map((row) => row.memberId);
-
-    await membersChanged(tx, member, team, addedIds, []);
-    await notifyAdded(
-      tx,
-      member,
-      team,
-      addedIds.filter((id) => id !== member.userId),
-    );
-    await liveSignal(tx, member.orgId, 'teams');
-
-    return { memberIds: await teamMemberIds(tx, team.id) };
-  });
-
-const removeMember = writes(PERMISSIONS.teamMembers)
-  .input(z.object({ id: Id, memberId: Id }))
-  .output(MemberIds)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, input.id);
-
-    const [removed] = await tx
-      .delete(teamMembers)
-      .where(and(eq(teamMembers.teamId, input.id), eq(teamMembers.memberId, input.memberId)))
-      .returning({ memberId: teamMembers.memberId });
-
-    if (!removed) throw notFound('team member');
-
-    await membersChanged(tx, member, team, [], [removed.memberId]);
-    await liveSignal(tx, member.orgId, 'teams');
-
-    return { memberIds: await teamMemberIds(tx, input.id) };
-  });
-
 export const teamProcedures = {
   list,
   get,
   create,
   update,
   remove,
-  members,
-  setMembers,
-  addMembers,
-  removeMember,
+  ...memberProcedures,
 };

@@ -22,7 +22,7 @@ import {
   changesOf,
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
-import { getTeam, lockTeam } from '#/modules/teams/teams.ts';
+import { getTeam, lockTeam } from '#/modules/teams/service.ts';
 import { publishCycleChanges, publishCycleCreated } from './events.ts';
 import {
   activeCycleOf,

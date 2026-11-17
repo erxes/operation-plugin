@@ -3,7 +3,7 @@ import type { Tx } from '#/db/client.ts';
 import { cycles, milestones, projects, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
-import { lockTeam } from '#/modules/teams/teams.ts';
+import { lockTeam } from '#/modules/teams/service.ts';
 
 export const getTask = async (tx: Tx, id: string) => {
   const [task] = await tx.select().from(tasks).where(eq(tasks.id, id));

@@ -8,7 +8,7 @@ import { templates } from '#/db/schema.ts';
 import { found, notFound, reads, writes } from '#/orpc.ts';
 import { Id, Removed, changesOf } from '#/modules/shared.ts';
 import { TaskFields } from '#/modules/tasks/service.ts';
-import { getTeam } from '#/modules/teams/teams.ts';
+import { getTeam } from '#/modules/teams/service.ts';
 
 /** What a template fills in on a new task. */
 const Defaults = TaskFields.omit({ cycleId: true }).partial();

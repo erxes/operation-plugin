@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
-import { getTeam } from '#/modules/teams/teams.ts';
+import { getTeam } from '#/modules/teams/service.ts';
 import { Id, Removed, changesOf } from '#/modules/shared.ts';
 
 const StatusType = z.number().int().min(1).max(5);

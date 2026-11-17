@@ -25,7 +25,7 @@ import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
-import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/teams.ts';
+import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/service.ts';
 import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
 import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 

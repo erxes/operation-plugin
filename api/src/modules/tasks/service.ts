@@ -7,7 +7,7 @@ import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { changesOf, DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
-import { lockTeam } from '#/modules/teams/teams.ts';
+import { lockTeam } from '#/modules/teams/service.ts';
 import {
   publishFirstAssignee,
   publishTaskChanges,
