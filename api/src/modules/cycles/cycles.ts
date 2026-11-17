@@ -19,6 +19,7 @@ import {
   pageOf,
   Removed,
   type SortKey,
+  changesOf,
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { getTeam, lockTeam } from '#/modules/teams/teams.ts';
@@ -165,7 +166,12 @@ const update = writes(PERMISSIONS.cycleManage)
     }
 
     await checkOverlap(tx, before.teamId, range, id);
-    const [cycle] = await tx.update(cycles).set(fields).where(eq(cycles.id, id)).returning();
+
+    const [cycle] = await tx
+      .update(cycles)
+      .set(changesOf(fields))
+      .where(eq(cycles.id, id))
+      .returning();
 
     if (!cycle) throw notFound('cycle');
 

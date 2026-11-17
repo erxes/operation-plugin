@@ -19,6 +19,7 @@ import {
   PageInput,
   pageOf,
   Priority,
+  changesOf,
 } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
@@ -140,7 +141,11 @@ const update = writes(PERMISSIONS.triageUpdate)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const before = await getTriage(tx, id);
 
-    const [triage] = await tx.update(triages).set(fields).where(eq(triages.id, id)).returning();
+    const [triage] = await tx
+      .update(triages)
+      .set(changesOf(fields))
+      .where(eq(triages.id, id))
+      .returning();
 
     if (!triage) throw notFound('triage request');
 

@@ -15,7 +15,7 @@ import {
   progressOf,
 } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
-import { DateInput, Id, IdList, Priority, Removed } from '#/modules/shared.ts';
+import { changesOf, DateInput, Id, IdList, Priority, Removed } from '#/modules/shared.ts';
 import { publishConverted } from '#/modules/tasks/events.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { publishProjectChanges, publishProjectCreated } from './events.ts';
@@ -140,7 +140,11 @@ export const updateProject = async (
     if (stays) throw refused("A team with tasks in the project can't leave it");
   }
 
-  const [project] = await tx.update(projects).set(changes).where(eq(projects.id, id)).returning();
+  const [project] = await tx
+    .update(projects)
+    .set(changesOf(changes))
+    .where(eq(projects.id, id))
+    .returning();
 
   if (!project) throw notFound('project');
 

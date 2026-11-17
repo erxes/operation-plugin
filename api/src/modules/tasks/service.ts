@@ -5,8 +5,9 @@ import type { Tx } from '#/db/client.ts';
 import { liveSignal, publishEvents, recordAudit } from '#/db/core-functions.ts';
 import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
-import { DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
+import { changesOf, DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
+import { lockTeam } from '#/modules/teams/teams.ts';
 import {
   publishFirstAssignee,
   publishTaskChanges,
@@ -64,6 +65,7 @@ export const createTask = async (
   input: NewTask,
   from?: { id: string; createdBy: string | null; fromTriage: true },
 ) => {
+  await lockTeam(tx, input.teamId);
   await checkProject(tx, input.projectId, input.teamId);
   await checkCycle(tx, input.cycleId, input.teamId);
   await checkMilestone(tx, input.milestoneId, input.projectId);
@@ -106,7 +108,7 @@ export const createTask = async (
  */
 export const updateTask = async (tx: Tx, actor: Actor, id: string, input: TaskChanges) => {
   const before = await getTask(tx, id);
-  const changes: Partial<typeof tasks.$inferInsert> = { ...input };
+  const changes: Partial<typeof tasks.$inferInsert> = { ...changesOf(input) };
   const teamId = input.teamId ?? before.teamId;
   const movesTeam = teamId !== before.teamId;
   const projectId = input.projectId === undefined ? before.projectId : input.projectId;

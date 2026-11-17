@@ -6,7 +6,7 @@ import { uniqueViolation } from '#/db/client.ts';
 import { projects, tags, tasks, triages } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
-import { contains, Id, Removed } from '#/modules/shared.ts';
+import { contains, Id, Removed, changesOf } from '#/modules/shared.ts';
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(100),
@@ -51,7 +51,7 @@ const update = writes(PERMISSIONS.tagManage)
   .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
     const [tag] = await tx
       .update(tags)
-      .set(fields)
+      .set(changesOf(fields))
       .where(eq(tags.id, id))
       .returning(columns)
       .catch((error: unknown) => {

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
-import { notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
+import { notFound, reads, writes, writesThroughCore } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
@@ -138,11 +138,9 @@ const create = writes(PERMISSIONS.taskCreate)
 const update = writes(PERMISSIONS.taskUpdate)
   .input(TaskChanges.extend({ id: Id }))
   .output(Task)
-  .handler(({ input: { id, ...changes }, context: { tx, member } }) => {
-    if (Object.keys(changes).length === 0) throw refused('Nothing to change');
-
-    return updateTask(tx, member, id, changes);
-  });
+  .handler(({ input: { id, ...changes }, context: { tx, member } }) =>
+    updateTask(tx, member, id, changes),
+  );
 
 const remove = writes(PERMISSIONS.taskRemove)
   .input(z.object({ id: Id }))
@@ -167,11 +165,9 @@ const removeMany = writes(PERMISSIONS.taskRemove)
 const updateMany = writes(PERMISSIONS.taskUpdate)
   .input(z.object({ ids: z.array(Id).min(1).max(200), changes: BulkChanges }))
   .output(z.array(Task))
-  .handler(({ input: { ids, changes }, context: { tx, member } }) => {
-    if (Object.keys(changes).length === 0) throw refused('Nothing to change');
-
-    return updateTasks(tx, member, ids, changes);
-  });
+  .handler(({ input: { ids, changes }, context: { tx, member } }) =>
+    updateTasks(tx, member, ids, changes),
+  );
 
 /** The task's custom field values, for its Properties tab. */
 const properties = reads(PERMISSIONS.taskView)

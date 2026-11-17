@@ -3,6 +3,7 @@ import { and, asc, desc, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
+import { refused } from '#/orpc.ts';
 
 /** One sort key of a keyset page. Its values are never null. */
 export type SortKey = {
@@ -37,6 +38,15 @@ export const afterCursor = (keys: SortKey[], values: unknown[] | null) => {
 };
 
 export const Id = z.string().trim().min(1).max(64);
+
+/** The fields an update sets. One that sets none is refused: SQL has no empty `set`. */
+export const changesOf = <T extends Record<string, unknown>>(fields: T) => {
+  if (Object.values(fields).every((value) => value === undefined)) {
+    throw refused('Nothing to change');
+  }
+
+  return fields;
+};
 
 export const IdList = z.array(Id).max(500);
 

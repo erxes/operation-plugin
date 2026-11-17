@@ -20,6 +20,7 @@ import {
   PageInput,
   pageOf,
   Removed,
+  changesOf,
 } from '#/modules/shared.ts';
 
 const { orgId, ...columns } = getTableColumns(milestones);
@@ -98,7 +99,7 @@ const update = writes(PERMISSIONS.milestoneManage)
 
     const [milestone] = await tx
       .update(milestones)
-      .set(fields)
+      .set(changesOf(fields))
       .where(eq(milestones.id, id))
       .returning(columns);
 

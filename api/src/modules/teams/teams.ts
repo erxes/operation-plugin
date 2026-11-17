@@ -14,7 +14,7 @@ import {
   teams,
 } from '#/db/schema.ts';
 import { notFound, reads, writes } from '#/orpc.ts';
-import { Id, IdList, Removed } from '#/modules/shared.ts';
+import { Id, IdList, Removed, changesOf } from '#/modules/shared.ts';
 
 export const DEFAULT_STATUSES = [
   { name: 'Backlog', type: STATUS_TYPES.backlog, color: '#6B7280' },
@@ -167,7 +167,12 @@ const update = writes(PERMISSIONS.teamUpdate)
   .output(Team)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const before = await getTeam(tx, id);
-    const [team] = await tx.update(teams).set(fields).where(eq(teams.id, id)).returning(columns);
+
+    const [team] = await tx
+      .update(teams)
+      .set(changesOf(fields))
+      .where(eq(teams.id, id))
+      .returning(columns);
 
     // Estimates switched off: the team's tasks lose theirs.
     if (
