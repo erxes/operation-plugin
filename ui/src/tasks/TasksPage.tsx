@@ -7,7 +7,6 @@ import {
   ListFilter,
   PageContainer,
   PageHeader,
-  Select,
   TabButton,
   type TListDisplay,
   useListDisplay,
@@ -18,6 +17,7 @@ import {
 } from 'erxes-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OrderMenu } from '../components/OrderMenu.tsx';
 import { ErrorState } from '../components/States.tsx';
 import { PageTitle } from '../components/PageTitle.tsx';
 import { paths } from '../layout/paths.ts';
@@ -40,29 +40,21 @@ const LIST = 'operation-tasks';
 
 const DISPLAYS = ['list', 'board', 'table'] as const;
 
-const SORTS = ['status', 'updated', 'created'] as const;
-
 /** The order, before the Display menu: by status (grouped), last updated or newest. */
 const SortMenu = () => {
   const { t } = useTranslation('operation');
   const [search, set] = useTaskSearch();
 
   return (
-    <Select
+    <OrderMenu
       value={search.sort ?? 'status'}
-      onValueChange={(sort) =>
-        void set({ sort: SORTS.find((each) => each === sort && each !== 'status') ?? null })
-      }
-    >
-      <Select.Trigger className="h-8 w-auto min-w-32" aria-label={t('ordering', 'Ordering')}>
-        <Select.Value />
-      </Select.Trigger>
-      <Select.Content>
-        <Select.Item value="status">{t('sort-status', 'Status')}</Select.Item>
-        <Select.Item value="updated">{t('sort-updated', 'Last updated')}</Select.Item>
-        <Select.Item value="created">{t('sort-created', 'Newest')}</Select.Item>
-      </Select.Content>
-    </Select>
+      options={[
+        { value: 'status', label: t('sort-status', 'Status') },
+        { value: 'updated', label: t('sort-updated', 'Last updated') },
+        { value: 'created', label: t('sort-created', 'Newest') },
+      ]}
+      onChange={(sort) => void set({ sort: sort === 'status' ? null : sort })}
+    />
   );
 };
 

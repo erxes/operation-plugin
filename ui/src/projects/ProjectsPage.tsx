@@ -1,9 +1,4 @@
-import {
-  IconBriefcase,
-  IconPlus,
-  IconSortAscending,
-  IconSortDescending,
-} from '@tabler/icons-react';
+import { IconBriefcase, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -11,7 +6,6 @@ import {
   ListFilter,
   PageContainer,
   PageHeader,
-  Select,
   Skeleton,
   useListDisplay,
   useOpenRecord,
@@ -20,6 +14,7 @@ import {
 import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OrderMenu } from '../components/OrderMenu.tsx';
 import { PageTitle } from '../components/PageTitle.tsx';
 import { EmptyState, ErrorState } from '../components/States.tsx';
 import { paths } from '../layout/paths.ts';
@@ -52,43 +47,21 @@ const SORT_LABELS: Record<(typeof SORTS)[number], [key: string, english: string]
 const SortMenu = () => {
   const { t } = useTranslation('operation');
   const { sort, descending, setSort, flip } = useProjectSort();
-  const Direction = descending ? IconSortDescending : IconSortAscending;
 
   return (
-    <div className="flex items-center gap-1">
-      <Select
-        value={sort}
-        onValueChange={(next) => {
-          const picked = SORTS.find((each) => each === next);
+    <OrderMenu
+      value={sort}
+      options={SORTS.map((each) => {
+        const [key, english] = SORT_LABELS[each];
 
-          if (picked) setSort(picked);
-        }}
-      >
-        <Select.Trigger className="h-8 w-auto min-w-32" aria-label={t('ordering', 'Ordering')}>
-          <Select.Value />
-        </Select.Trigger>
-        <Select.Content>
-          {SORTS.map((each) => {
-            const [key, english] = SORT_LABELS[each];
-
-            return (
-              <Select.Item key={each} value={each}>
-                {t(key, english)}
-              </Select.Item>
-            );
-          })}
-        </Select.Content>
-      </Select>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-pressed={descending}
-        aria-label={t('reverse-order', 'Reverse order')}
-        onClick={flip}
-      >
-        <Direction />
-      </Button>
-    </div>
+        return { value: each, label: t(key, english) };
+      })}
+      onChange={setSort}
+      descending={descending}
+      onDirection={(next) => {
+        if (next !== descending) flip();
+      }}
+    />
   );
 };
 
