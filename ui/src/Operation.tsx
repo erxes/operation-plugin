@@ -10,6 +10,7 @@ import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { useMe } from './lib/me.ts';
 import { orpc } from './orpc.ts';
+import { registerTranslations } from './i18n/i18n.ts';
 import { addOperationStyles } from './pluginStyles.ts';
 import { CYCLE_TYPE } from './cycles/record/cycleRecord.ts';
 import { PROJECT_TYPE } from './projects/record/projectRecord.ts';
@@ -17,6 +18,8 @@ import { TASK_TYPE } from './tasks/record/taskRecord.ts';
 import { TRIAGE_TYPE } from './triages/record/triageRecord.ts';
 
 addOperationStyles();
+
+registerTranslations();
 
 // Each page is its own chunk, fetched when it first opens.
 const TasksPage = lazyNamed(() => import('./tasks/TasksPage.tsx'), 'TasksPage');
