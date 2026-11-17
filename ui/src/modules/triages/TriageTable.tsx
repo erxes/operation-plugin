@@ -24,6 +24,7 @@ import { useMember } from '~/lib/members.ts';
 import type { Triage } from '~/lib/types.ts';
 import { DECLINED, useTriageSave } from './record/triageRecord.ts';
 import { TriageStates, type TriageViewProps } from './TriageList.tsx';
+import { PagedTable } from '~/components/PagedTable.tsx';
 
 type CellProps = { triage: Triage; teamName: string; onOpen: (id: string) => void };
 
@@ -145,22 +146,7 @@ export const TriageTable = (props: TriageViewProps) => {
         className="m-3"
         tableId="operation_triages"
       >
-        <RecordTable.CursorProvider
-          hasPreviousPage={false}
-          hasNextPage={triages.hasNextPage}
-          loading={triages.isFetchingNextPage}
-          dataLength={rows.length}
-        >
-          <RecordTable>
-            <RecordTable.Header />
-            <RecordTable.Body>
-              <RecordTable.RowList />
-              <RecordTable.CursorForwardSkeleton
-                handleFetchMore={() => void triages.fetchNextPage()}
-              />
-            </RecordTable.Body>
-          </RecordTable>
-        </RecordTable.CursorProvider>
+        <PagedTable pages={triages} count={rows.length} />
       </RecordTable.Provider>
     </TriageStates>
   );

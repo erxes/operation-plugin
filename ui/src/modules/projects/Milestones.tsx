@@ -28,7 +28,7 @@ const MilestoneForm = ({
   const { t } = useTranslation('operation');
   const [name, setName] = useState(milestone?.name ?? '');
 
-  const [targetDate, setTargetDate] = useState<Date | null>(
+  const [targetDate, setTargetDate] = useState<Date | null>(() =>
     milestone?.targetDate ? new Date(milestone.targetDate) : null,
   );
 

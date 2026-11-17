@@ -11,7 +11,7 @@ import {
 import { Button, Command, CommandBar, Popover, Separator } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMemberOptions } from '~/components/MemberPicker.tsx';
+import { useTeamMemberOptions } from '~/components/MemberPicker.tsx';
 import { type PickerOption, PickerList } from '~/components/Picker.tsx';
 import {
   usePriorityOptions,
@@ -104,7 +104,7 @@ const ActionPages = ({
   const teamIds = [...new Set(tasks.map((task) => task.teamId))];
   const [onlyTeam] = teamIds.length === 1 ? teamIds : [];
   const statusJobs = useStatusJobs(tasks, teamIds);
-  const members = useMemberOptions(teamIds);
+  const members = useTeamMemberOptions(teamIds);
   const statuses = useStatusOptions(onlyTeam);
   const statusTypes = useStatusTypeOptions();
   const priorities = usePriorityOptions();

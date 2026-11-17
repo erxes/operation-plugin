@@ -25,6 +25,7 @@ import { useTeamsById } from '@/tasks/useTasks.ts';
 import { PROJECT_TYPE } from './record/projectRecord.ts';
 import { ProgressCell, useProjectUpdate } from './ProjectRow.tsx';
 import { type ProjectListData, SORTS, useProjectSort } from './useProjectList.ts';
+import { PagedTable } from '~/components/PagedTable.tsx';
 
 type CellProps = { project: ProjectSummary; list: ProjectListData };
 
@@ -202,20 +203,7 @@ export const ProjectsTable = ({
       className="m-3"
       tableId="operation_projects"
     >
-      <RecordTable.CursorProvider
-        hasPreviousPage={false}
-        hasNextPage={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        dataLength={projects.length}
-      >
-        <RecordTable>
-          <RecordTable.Header />
-          <RecordTable.Body>
-            <RecordTable.RowList />
-            <RecordTable.CursorForwardSkeleton handleFetchMore={() => void query.fetchNextPage()} />
-          </RecordTable.Body>
-        </RecordTable>
-      </RecordTable.CursorProvider>
+      <PagedTable pages={query} count={projects.length} />
     </RecordTable.Provider>
   );
 };

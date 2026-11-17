@@ -68,8 +68,8 @@ export const CycleNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =
   const start = Defaults.safeParse(defaults).data ?? {};
   const { teamId, row: teamRow } = useDraftTeam(start.teamId);
   const [name, setName] = useState('');
-  const [startDate, setStartDate] = useState<Date | null>(today());
-  const [endDate, setEndDate] = useState<Date | null>(addDays(today(), 13));
+  const [startDate, setStartDate] = useState<Date | null>(today);
+  const [endDate, setEndDate] = useState<Date | null>(() => addDays(today(), 13));
   const [submitted, setSubmitted] = useState(false);
   const problem = useDateProblem()({ startDate, endDate }, false, null);
 

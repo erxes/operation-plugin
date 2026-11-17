@@ -5,6 +5,7 @@ import { useTaskColumns } from './taskColumns.tsx';
 import { TasksCommandBar } from './TasksCommandBar.tsx';
 import { useRowKeys } from './useTaskKeys.ts';
 import type { useTasks } from './useTasks.ts';
+import { PagedTable } from '~/components/PagedTable.tsx';
 
 /** The table's selection: its keys and the command bar. */
 const TableSelection = ({ rows }: { rows: Task[] }) => {
@@ -34,20 +35,7 @@ export const TasksTable = ({
     className="m-3"
     tableId="operation_tasks"
   >
-    <RecordTable.CursorProvider
-      hasPreviousPage={false}
-      hasNextPage={query.hasNextPage}
-      loading={query.isFetchingNextPage}
-      dataLength={tasks.length}
-    >
-      <RecordTable>
-        <RecordTable.Header />
-        <RecordTable.Body>
-          {query.isPending ? <RecordTable.RowSkeleton rows={32} /> : <RecordTable.RowList />}
-          <RecordTable.CursorForwardSkeleton handleFetchMore={() => void query.fetchNextPage()} />
-        </RecordTable.Body>
-      </RecordTable>
-    </RecordTable.CursorProvider>
+    <PagedTable pages={query} count={tasks.length} pending={query.isPending} />
     {!query.isPending && !tasks.length && empty}
     <TableSelection rows={tasks} />
   </RecordTable.Provider>

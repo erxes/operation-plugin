@@ -14,7 +14,7 @@ import type { Variant } from './pickers.tsx';
  * Members of the given teams, or anyone in the organisation found by
  * `search` when no team is given. `keepId` is looked up too, for its name.
  */
-export const useMemberOptions = (teamIds: string[] | undefined, keepId?: string | null) => {
+export const useTeamMemberOptions = (teamIds: string[] | undefined, keepId?: string | null) => {
   const [search, setSearch] = useState('');
   const inTeams = Boolean(teamIds?.length);
 
@@ -61,7 +61,7 @@ export const MemberPicker = ({
   none?: string;
 }) => {
   const { t } = useTranslation('operation');
-  const { current, ...members } = useMemberOptions(teamIds, value);
+  const { current, ...members } = useTeamMemberOptions(teamIds, value);
 
   return (
     <Picker
