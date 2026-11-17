@@ -123,6 +123,32 @@ export const startCycle = async (tx: Tx, cycle: Cycle) => {
 };
 
 /**
+ * The days right after a cycle, as many as it had, in the organisation's time zone: from the day
+ * after its last day, at the same time of day.
+ */
+const followingDays = async (tx: Tx, cycle: Cycle) => {
+  const { timezone } = await settingsOf(tx);
+  const local = (date: Date) => sql`(${date.toISOString()}::timestamptz at time zone ${timezone})`;
+  const days = sql`(${local(cycle.endDate)}::date - ${local(cycle.startDate)}::date)`;
+
+  const [dates] = await tx
+    .select({
+      startDate: sql`(${local(cycle.endDate)} + interval '1 day') at time zone ${timezone}`.mapWith(
+        cycles.startDate,
+      ),
+      endDate:
+        sql`(${local(cycle.endDate)} + (${days} + 1) * interval '1 day') at time zone ${timezone}`.mapWith(
+          cycles.endDate,
+        ),
+    })
+    .from(sql`(select 1) as one`);
+
+  if (!dates) throw notFound('cycle');
+
+  return dates;
+};
+
+/**
  * Ends a cycle with its statistics frozen. The team's next cycle becomes
  * active, or, if there is none, a new one as long as this one; open tasks
  * move to it. Lock the team first (`lockedCycle`).
@@ -152,20 +178,13 @@ export const endCycle = async (tx: Tx, cycle: Cycle, userId?: string) => {
       .where(eq(cycles.id, next.id))
       .returning();
   } else {
-    const startDate = new Date(cycle.endDate.getTime() + 1);
-
-    const endDate = new Date(
-      startDate.getTime() + (cycle.endDate.getTime() - cycle.startDate.getTime()),
-    );
-
     [next] = await tx
       .insert(cycles)
       .values({
         orgId: cycle.orgId,
         teamId: cycle.teamId,
         number: await nextCycleNumber(tx, cycle.teamId),
-        startDate,
-        endDate,
+        ...(await followingDays(tx, cycle)),
         isActive: true,
       })
       .returning();

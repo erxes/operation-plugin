@@ -1,14 +1,15 @@
 import { IconCalendar, IconCalendarDue, IconLetterCase, IconUsersGroup } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, PanelFormLayout, PanelFormRow, type TRecordDraftProps } from 'erxes-ui';
+import { Input, PanelFormLayout, PanelFormRow, Spinner, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { DateField } from '~/components/DateField.tsx';
 import { Picker } from '~/components/Picker.tsx';
+import { ErrorState } from '~/components/States.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
-import { addDays, today, useDateProblem } from '@/cycles/cycleDates.ts';
+import { addDays, type CycleDays, useCycleDays, useDateProblem } from '@/cycles/cycleDates.ts';
 
 /** What an opener may start a cycle with: the team whose cycles page it was added on. */
 const Defaults = z.object({ teamId: z.string() }).partial();
@@ -59,19 +60,59 @@ const useDraftTeam = (fixed: string | undefined) => {
   return { teamId, row };
 };
 
-/**
- * A new cycle in core's side panel, under its "New cycle" header: two weeks from today unless
- * changed. Open tasks move to the next cycle when one ends.
- */
-export const CycleNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
+/** The start and end rows; `error` is what is wrong with the dates, shown under the start. */
+const DateRows = ({
+  dates,
+  error,
+  onStart,
+  onEnd,
+}: {
+  dates: { startDate: Date | null; endDate: Date | null };
+  error: string | undefined;
+  onStart: (date: Date | null) => void;
+  onEnd: (date: Date | null) => void;
+}) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <>
+      <PanelFormRow label={t('starts', 'Starts')} icon={IconCalendar} required error={error}>
+        <DateField
+          label={t('start-date', 'Start date')}
+          {...picker}
+          value={dates.startDate}
+          onChange={onStart}
+          placeholder={t('start-date', 'Start date')}
+        />
+      </PanelFormRow>
+      <PanelFormRow label={t('ends', 'Ends')} icon={IconCalendarDue} required>
+        <DateField
+          label={t('end-date', 'End date')}
+          {...picker}
+          value={dates.endDate}
+          onChange={onEnd}
+          placeholder={t('end-date', 'End date')}
+        />
+      </PanelFormRow>
+    </>
+  );
+};
+
+/** The form, once the organisation's today is known: two weeks from it unless changed. */
+const CycleForm = ({
+  days,
+  defaults,
+  onCreated,
+  onCancel,
+}: TRecordDraftProps & { days: CycleDays }) => {
   const { t } = useTranslation('operation');
   const start = Defaults.safeParse(defaults).data ?? {};
   const { teamId, row: teamRow } = useDraftTeam(start.teamId);
   const [name, setName] = useState('');
-  const [startDate, setStartDate] = useState<Date | null>(today);
-  const [endDate, setEndDate] = useState<Date | null>(() => addDays(today(), 13));
+  const [startDate, setStartDate] = useState<Date | null>(days.today);
+  const [endDate, setEndDate] = useState<Date | null>(() => addDays(days.today, 13));
   const [submitted, setSubmitted] = useState(false);
-  const problem = useDateProblem()({ startDate, endDate }, false, null);
+  const problem = useDateProblem(days)({ startDate, endDate }, false, null);
 
   const create = useMutation(
     orpc.cycles.create.mutationOptions(useMutationHandlers([orpc.cycles.key()])),
@@ -88,7 +129,12 @@ export const CycleNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =
         if (!teamId || !startDate || !endDate || problem) return;
 
         create.mutate(
-          { teamId, name: name.trim() || undefined, startDate, endDate },
+          {
+            teamId,
+            name: name.trim() || undefined,
+            startDate: days.toInstant(startDate),
+            endDate: days.toInstant(endDate),
+          },
           { onSuccess: (cycle) => onCreated(cycle.id) },
         );
       }}
@@ -115,30 +161,30 @@ export const CycleNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =
           />
         </PanelFormRow>
         {teamRow}
-        <PanelFormRow
-          label={t('starts', 'Starts')}
-          icon={IconCalendar}
-          required
+        <DateRows
+          dates={{ startDate, endDate }}
           error={submitted && problem ? problem : undefined}
-        >
-          <DateField
-            label={t('start-date', 'Start date')}
-            {...picker}
-            value={startDate}
-            onChange={setStartDate}
-            placeholder={t('start-date', 'Start date')}
-          />
-        </PanelFormRow>
-        <PanelFormRow label={t('ends', 'Ends')} icon={IconCalendarDue} required>
-          <DateField
-            label={t('end-date', 'End date')}
-            {...picker}
-            value={endDate}
-            onChange={setEndDate}
-            placeholder={t('end-date', 'End date')}
-          />
-        </PanelFormRow>
+          onStart={setStartDate}
+          onEnd={setEndDate}
+        />
       </PanelFormLayout>
     </form>
   );
+};
+
+/**
+ * A new cycle in core's side panel, under its "New cycle" header. Its days are the
+ * organisation's, so the form waits for its time zone. Open tasks move to the next cycle when
+ * one ends.
+ */
+export const CycleNew = (props: TRecordDraftProps) => {
+  const settings = useCycleDays();
+
+  if (settings.error) {
+    return <ErrorState error={settings.error} retry={() => void settings.refetch()} />;
+  }
+
+  if (!settings.days) return <Spinner />;
+
+  return <CycleForm {...props} days={settings.days} />;
 };

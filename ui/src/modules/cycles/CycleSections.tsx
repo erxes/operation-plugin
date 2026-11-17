@@ -7,6 +7,7 @@ import { percent } from '~/lib/format.ts';
 import type { Cycle, CycleSummary } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { plainClick } from '@/tasks/useOpenTask.ts';
+import { useCycleDays } from './cycleDates.ts';
 import { CycleTiming } from './CycleState.tsx';
 import { useCycleName, CYCLE_TYPE } from './record/cycleRecord.ts';
 
@@ -23,6 +24,7 @@ const CycleRow = ({
   const { t } = useTranslation('operation');
   const nameOf = useCycleName();
   const format = useFormat();
+  const { days } = useCycleDays();
   const { open } = useOpenRecord();
   const total = scope?.totalScope ?? 0;
   const done = percent(scope?.completedScope ?? 0, total);
@@ -42,7 +44,8 @@ const CycleRow = ({
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{nameOf(cycle)}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {format.date(cycle.startDate)} – {format.date(cycle.endDate)}
+            {days &&
+              `${format.date(days.toLocal(cycle.startDate))} – ${format.date(days.toLocal(cycle.endDate))}`}
           </span>
         </span>
         <span className="w-28 shrink-0 text-xs text-muted-foreground">

@@ -22,18 +22,26 @@ import { textOrNull } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Cycle } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { useDateProblem } from '@/cycles/cycleDates.ts';
+import { type CycleDays, useCycleDays, useDateProblem } from '@/cycles/cycleDates.ts';
 import { CycleState, CycleTiming } from '@/cycles/CycleState.tsx';
 import { useCycle, useCycleSave } from './cycleRecord.ts';
 
 /** Where the cycle stands, its team and its two dates; a date is checked as the API checks it. */
-const CycleRows = ({ cycle, disabled }: { cycle: Cycle; disabled: boolean }) => {
+const CycleRows = ({
+  cycle,
+  days,
+  disabled,
+}: {
+  cycle: Cycle;
+  days: CycleDays;
+  disabled: boolean;
+}) => {
   const { t } = useTranslation('operation');
   const { save } = useCycleSave(cycle.id);
-  const problemOf = useDateProblem();
+  const problemOf = useDateProblem(days);
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: cycle.teamId } }));
-  const savedStart = new Date(cycle.startDate);
-  const savedEnd = new Date(cycle.endDate);
+  const savedStart = days.toLocal(cycle.startDate);
+  const savedEnd = days.toLocal(cycle.endDate);
 
   const move = (dates: { startDate: Date | null; endDate: Date | null }) => {
     const problem = problemOf(dates, cycle.isActive, savedStart);
@@ -51,8 +59,11 @@ const CycleRows = ({ cycle, disabled }: { cycle: Cycle; disabled: boolean }) => 
     const { startDate, endDate } = dates;
 
     // An unchanged start is left out, so an active cycle's past start passes.
-    if (startDate && startDate.getTime() !== savedStart.getTime()) save({ startDate });
-    else if (endDate && endDate.getTime() !== savedEnd.getTime()) save({ endDate });
+    if (startDate && startDate.getTime() !== savedStart.getTime()) {
+      save({ startDate: days.toInstant(startDate) });
+    } else if (endDate && endDate.getTime() !== savedEnd.getTime()) {
+      save({ endDate: days.toInstant(endDate) });
+    }
   };
 
   return (
@@ -99,17 +110,22 @@ export const CycleDetail = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const cycle = useCycle(contentId);
+  const settings = useCycleDays();
   const { save } = useCycleSave(contentId);
 
   if (cycle.error) return <ErrorState error={cycle.error} retry={() => void cycle.refetch()} />;
 
-  if (!cycle.data) return <Spinner />;
+  if (settings.error) {
+    return <ErrorState error={settings.error} retry={() => void settings.refetch()} />;
+  }
+
+  if (!cycle.data || !settings.days) return <Spinner />;
 
   const disabled = cycle.data.isCompleted || !me.can('cycle.manage');
 
   return (
     <div className="flex flex-col gap-4 p-3">
-      <CycleRows cycle={cycle.data} disabled={disabled} />
+      <CycleRows cycle={cycle.data} days={settings.days} disabled={disabled} />
       <PanelDescriptionField
         label={t('description', 'Description')}
         value={cycle.data.description ?? ''}
