@@ -37,6 +37,9 @@ export const ProgressChart = z.object({
 
 export type ProgressChart = z.infer<typeof ProgressChart>;
 
+/** A chart as the API answers it: `today` is the organisation's day, where the lines stop. */
+export const DatedChart = ProgressChart.extend({ today: z.string() });
+
 export const CycleStatistics = z.object({
   progress: Progress,
   progressByMember: z.array(Progress.extend({ assigneeId: z.string().nullable() })),

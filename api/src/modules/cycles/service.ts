@@ -7,6 +7,7 @@ import { cycles, tasks, teams } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { found, notFound, refused } from '#/orpc.ts';
 import {
+  assignedTo,
   dayIn,
   progressByAssignee,
   progressByProject,
@@ -62,18 +63,14 @@ export const nextCycleNumber = async (tx: Tx, teamId: string) => {
   return (row?.number ?? 0) + 1;
 };
 
-/** Progress of a cycle's tasks, optionally one assignee's, as of now. */
+/** Progress of a cycle's tasks, optionally one assignee's (`null`: the unassigned), as of now. */
 export const cycleStatistics = async (
   tx: Tx,
   cycle: Cycle,
-  assigneeId?: string,
+  assigneeId?: string | null,
 ): Promise<CycleStatistics> => {
   const { timezone } = await settingsOf(tx);
-
-  const where = and(
-    eq(tasks.cycleId, cycle.id),
-    assigneeId ? eq(tasks.assigneeId, assigneeId) : undefined,
-  );
+  const where = and(eq(tasks.cycleId, cycle.id), assignedTo(assigneeId));
 
   return {
     progress: await progressOf(tx, where),

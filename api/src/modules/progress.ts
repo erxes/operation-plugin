@@ -1,4 +1,4 @@
-import { and, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import type { Progress, ProgressChart } from '#/db/columns.ts';
 import { STATUS_TYPES, tasks } from '#/db/schema.ts';
@@ -50,6 +50,14 @@ export const progressByTeam = (tx: Tx, where: SQL | undefined) =>
     .groupBy(tasks.teamId)
     .having(inScope)
     .orderBy(sql`2 desc`);
+
+/** One assignee's tasks; `null` the unassigned ones; `undefined` everyone's. */
+export const assignedTo = (assigneeId: string | null | undefined) =>
+  assigneeId === undefined
+    ? undefined
+    : assigneeId === null
+      ? isNull(tasks.assigneeId)
+      : eq(tasks.assigneeId, assigneeId);
 
 /** `YYYY-MM-DD` of `date` in `timeZone`. */
 export const dayIn = (date: Date, timeZone: string) =>

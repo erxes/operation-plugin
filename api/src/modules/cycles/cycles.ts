@@ -2,7 +2,7 @@ import { and, desc, eq, getTableColumns, gte, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
-import { CycleStatistics } from '#/db/columns.ts';
+import { CycleStatistics, DatedChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { cycles, tasks } from '#/db/schema.ts';
 import { notFound, refused, reads, writes } from '#/orpc.ts';
@@ -223,21 +223,41 @@ const end = writes(PERMISSIONS.cycleEnd)
   });
 
 /**
- * Scope, started and completed, by assignee and project, with the daily
- * chart. An ended cycle answers with what it froze when it ended.
+ * Scope, started and completed, by assignee and project, with the daily chart; `assigneeId`
+ * narrows it to one assignee's work, `null` to the unassigned work. An ended cycle answers with
+ * what it froze when it ended: its open tasks have moved on, so live numbers would leave them out.
+ * It froze each assignee's totals but not their charts, so a narrowed one has no chart.
  */
 const progress = reads(PERMISSIONS.cycleView)
-  .input(z.object({ id: Id, assigneeId: Id.optional() }))
-  .output(CycleStatistics)
+  .input(z.object({ id: Id, assigneeId: Id.nullable().optional() }))
+  .output(CycleStatistics.extend({ chart: DatedChart.nullable() }))
   .handler(async ({ input, context: { tx } }) => {
     const cycle = await getCycle(tx, input.id);
+    const today = dayIn(new Date(), (await settingsOf(tx)).timezone);
+    const frozen = cycle.isCompleted ? cycle.statistics : null;
 
-    if (cycle.isCompleted && cycle.statistics && !input.assigneeId) return cycle.statistics;
+    if (!frozen) {
+      const live = await cycleStatistics(tx, cycle, input.assigneeId);
 
-    return cycleStatistics(tx, cycle, input.assigneeId);
+      return { ...live, chart: { ...live.chart, today } };
+    }
+
+    if (input.assigneeId === undefined) return { ...frozen, chart: { ...frozen.chart, today } };
+
+    const row = frozen.progressByMember.find((entry) => entry.assigneeId === input.assigneeId);
+
+    return {
+      ...frozen,
+      progress: {
+        totalScope: row?.totalScope ?? 0,
+        totalStartedScope: row?.totalStartedScope ?? 0,
+        totalCompletedScope: row?.totalCompletedScope ?? 0,
+      },
+      chart: null,
+    };
   });
 
-/** A team's cycles with how far each got, newest first (for the cycles page). */
+/** A team's cycles with how far each got, newest first (for the cycles page); an ended one as it froze. */
 const summaries = reads(PERMISSIONS.cycleView)
   .input(z.object({ teamId: Id }))
   .output(
@@ -250,10 +270,12 @@ const summaries = reads(PERMISSIONS.cycleView)
       }),
     ),
   )
-  .handler(async ({ input, context: { tx } }) =>
-    tx
+  .handler(async ({ input, context: { tx } }) => {
+    const rows = await tx
       .select({
         id: cycles.id,
+        isCompleted: cycles.isCompleted,
+        statistics: cycles.statistics,
         totalScope: totals.totalScope,
         startedScope: totals.totalStartedScope,
         completedScope: totals.totalCompletedScope,
@@ -262,8 +284,19 @@ const summaries = reads(PERMISSIONS.cycleView)
       .leftJoin(tasks, eq(tasks.cycleId, cycles.id))
       .where(eq(cycles.teamId, input.teamId))
       .groupBy(cycles.id)
-      .orderBy(desc(cycles.startDate)),
-  );
+      .orderBy(desc(cycles.startDate));
+
+    return rows.map(({ isCompleted, statistics, ...live }) =>
+      isCompleted && statistics
+        ? {
+            id: live.id,
+            totalScope: statistics.progress.totalScope,
+            startedScope: statistics.progress.totalStartedScope,
+            completedScope: statistics.progress.totalCompletedScope,
+          }
+        : live,
+    );
+  });
 
 export const cycleProcedures = {
   list,

@@ -49,6 +49,8 @@ export type Progress = Outputs['projects']['progress']['total'];
 
 export type ProgressChart = Outputs['projects']['chart'];
 
+export type CycleProgress = Outputs['cycles']['progress'];
+
 /** As in api/src/db/schema.ts; lists show them in this order. */
 export const STATUS_TYPES = {
   started: 1,

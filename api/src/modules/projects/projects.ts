@@ -3,12 +3,13 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUDIT, core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { ProgressChart } from '#/db/columns.ts';
+import { DatedChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
 import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
 import {
+  dayIn,
   progressByAssignee,
   progressByTeam,
   progressChart,
@@ -204,17 +205,19 @@ const progress = reads(PERMISSIONS.projectView)
 /** Cumulative started and completed scope per day, from its start (or creation) to its target. */
 const chart = reads(PERMISSIONS.projectView)
   .input(z.object({ id: Id }))
-  .output(ProgressChart)
+  .output(DatedChart)
   .handler(async ({ input, context: { tx } }) => {
     const project = await getProject(tx, input.id);
     const { timezone } = await settingsOf(tx);
 
-    return progressChart(
+    const daily = await progressChart(
       tx,
       eq(tasks.projectId, project.id),
       { from: project.startDate ?? project.createdAt, to: project.targetDate },
       timezone,
     );
+
+    return { ...daily, today: dayIn(new Date(), timezone) };
   });
 
 /** The project's custom field values, for its Properties tab. */

@@ -7,7 +7,7 @@ import { MemberLabel } from '~/components/MemberAvatar.tsx';
 import { ProgressBreakdown, ProgressChart, ProgressSummary } from '~/components/Progress.tsx';
 import { ErrorState } from '~/components/States.tsx';
 import { memberName, useMembers } from '~/lib/members.ts';
-import type { Cycle } from '~/lib/types.ts';
+import type { Cycle, CycleProgress } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /** The focus on the unassigned work. */
@@ -44,6 +44,36 @@ const FocusBar = ({ name, onClear }: { name: string; onClear: () => void }) => {
   );
 };
 
+/** The summary and chart of whose work is shown; an ended cycle froze no one's chart. */
+const Shown = ({ statistics }: { statistics: CycleProgress | undefined }) => {
+  const { t } = useTranslation('operation');
+
+  if (!statistics) {
+    return (
+      <div className="flex flex-col gap-4" aria-busy>
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <ProgressSummary progress={statistics.progress} />
+      {statistics.chart ? (
+        <ProgressChart chart={statistics.chart} />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {t(
+            'ended-cycle-member-chart',
+            'An ended cycle keeps each person’s totals, not their chart.',
+          )}
+        </p>
+      )}
+    </>
+  );
+};
+
 /**
  * The cycle's progress, chart and breakdowns. Picking an assignee narrows the summary and chart
  * to their work.
@@ -52,11 +82,12 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
   const { t } = useTranslation('operation');
   const [focus, setFocus] = useState<string | null>(null);
   const all = useQuery(orpc.cycles.progress.queryOptions({ input: { id: cycle.id } }));
-  const mine = focus && focus !== NONE ? focus : undefined;
 
   const focused = useQuery({
-    ...orpc.cycles.progress.queryOptions({ input: { id: cycle.id, assigneeId: mine ?? '' } }),
-    enabled: Boolean(mine),
+    ...orpc.cycles.progress.queryOptions({
+      input: { id: cycle.id, assigneeId: focus === NONE ? null : focus },
+    }),
+    enabled: focus !== null,
   });
 
   const members = useMembers((all.data?.progressByMember ?? []).map((row) => row.assigneeId));
@@ -77,7 +108,7 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
     );
   }
 
-  const shown = (mine && focused.data) || all.data;
+  const shown = focus === null ? all.data : focused.data;
 
   const focusName =
     focus === NONE ? t('unassigned', 'Unassigned') : memberName(members.get(focus ?? ''));
@@ -85,8 +116,7 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
   return (
     <div className="flex flex-col gap-4 p-4">
       {focus && <FocusBar name={focusName || '…'} onClear={() => setFocus(null)} />}
-      <ProgressSummary progress={focus === NONE ? all.data.progress : shown.progress} />
-      <ProgressChart chart={focus === NONE ? all.data.chart : shown.chart} />
+      <Shown statistics={shown} />
       <Tabs defaultValue="assignees">
         <Tabs.List variant="underline">
           <Tabs.Trigger value="assignees" variant="underline">

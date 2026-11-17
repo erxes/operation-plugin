@@ -6317,11 +6317,15 @@
                           "completed"
                         ]
                       }
+                    },
+                    "today": {
+                      "type": "string"
                     }
                   },
                   "required": [
                     "totalScope",
-                    "chartData"
+                    "chartData",
+                    "today"
                   ]
                 }
               }
@@ -9436,9 +9440,16 @@
                     "maxLength": 64
                   },
                   "assigneeId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -9542,37 +9553,48 @@
                       }
                     },
                     "chart": {
-                      "type": "object",
-                      "properties": {
-                        "totalScope": {
-                          "type": "number"
-                        },
-                        "chartData": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "date": {
-                                "type": "string"
-                              },
-                              "started": {
-                                "type": "number"
-                              },
-                              "completed": {
-                                "type": "number"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "totalScope": {
+                              "type": "number"
+                            },
+                            "chartData": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "date": {
+                                    "type": "string"
+                                  },
+                                  "started": {
+                                    "type": "number"
+                                  },
+                                  "completed": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "date",
+                                  "started",
+                                  "completed"
+                                ]
                               }
                             },
-                            "required": [
-                              "date",
-                              "started",
-                              "completed"
-                            ]
-                          }
+                            "today": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "totalScope",
+                            "chartData",
+                            "today"
+                          ]
+                        },
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "totalScope",
-                        "chartData"
                       ]
                     }
                   },
