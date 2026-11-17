@@ -95,6 +95,38 @@ describe('statuses', () => {
     ).not.toContain(review.id);
   });
 
+  it('keeps at least one status of each type', async () => {
+    const { lead, team } = await setup();
+
+    const [todo] = await call(
+      router.statuses.list,
+      { teamId: team.id, type: STATUS_TYPES.unstarted },
+      as(lead),
+    );
+
+    const id = todo?.id ?? '';
+
+    await expect(call(router.statuses.remove, { id }, as(lead))).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(
+      call(router.statuses.update, { id, type: STATUS_TYPES.started }, as(lead)),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+
+    // With a second to-do status, either can go, and new tasks land in the one left.
+    const next = await call(
+      router.statuses.create,
+      { teamId: team.id, name: 'Next up', color: '#3b82f6', type: STATUS_TYPES.unstarted },
+      as(lead),
+    );
+
+    await call(router.statuses.remove, { id }, as(lead));
+
+    expect(
+      await call(router.tasks.create, { teamId: team.id, name: 'Reply' }, as(lead)),
+    ).toMatchObject({ statusId: next.id });
+  });
+
   it('needs the status permission to change, and hides other organisations’', async () => {
     const { lead, team } = await setup();
     const member = memberOf(lead.orgId, 'member', [PERMISSIONS.taskUpdate]);
