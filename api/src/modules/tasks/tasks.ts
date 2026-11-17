@@ -41,7 +41,7 @@ export const TaskFilter = z.object({
   /** A customer's or company's Tasks tab: tasks for any of these customers or companies. */
   customerIds: IdList.optional(),
   companyIds: IdList.optional(),
-  /** The bar's rules (`ui/src/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
+  /** The bar's rules (`ui/src/modules/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
   search: z.string().trim().max(200).optional(),
 });

@@ -1,5 +1,5 @@
 import type { TPropertyLimit } from 'erxes-ui';
-import { orpc } from '../orpc.ts';
+import { orpc } from '~/orpc.ts';
 
 /** What a group is limited to by key; the API's `setProperties` tells core the same keys. */
 const choices = <T extends { id: string; name: string }>(

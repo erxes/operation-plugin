@@ -2,8 +2,8 @@ import { ColorMark } from './ColorMark.tsx';
 import { cn, toIsoDay, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { percent } from '../lib/format.ts';
-import type { Progress, ProgressChart as Chart } from '../lib/types.ts';
+import { percent } from '~/lib/format.ts';
+import type { Progress, ProgressChart as Chart } from '~/lib/types.ts';
 
 const STARTED = '#F59E0B';
 const COMPLETED = '#16A34A';

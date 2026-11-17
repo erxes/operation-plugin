@@ -26,10 +26,10 @@ import { useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { useLive } from '../lib/live.ts';
-import { useMe } from '../lib/me.ts';
-import type { Team } from '../lib/types.ts';
-import { orpc } from '../orpc.ts';
+import { useLive } from '~/lib/live.ts';
+import { useMe } from '~/lib/me.ts';
+import type { Team } from '~/lib/types.ts';
+import { orpc } from '~/orpc.ts';
 import { paths } from './paths.ts';
 
 /** Teams a member folded or unfolded in "Your teams", kept in this browser. */

@@ -4,7 +4,7 @@ Teams, tasks, projects, cycles and triage
 
 An erxes plugin for the new core (Postgres). `api/` is the API: Express 5,
 oRPC and Drizzle. `ui/` is the Module Federation remote web loads. Read the
-`AGENTS.md` in the folder you edit. `api/src/modules/tasks` and `ui/src/tasks`
+`AGENTS.md` in the folder you edit. `api/src/modules/tasks` and `ui/src/modules/tasks`
 are the fullest feature: copy their shape for a new one.
 
 <!-- quality:start -->

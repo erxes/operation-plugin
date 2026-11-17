@@ -1,6 +1,6 @@
 import { useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { memberName, useMember } from '../lib/members.ts';
+import { memberName, useMember } from '~/lib/members.ts';
 
 /** Who made a record and when, and when it last changed, under its properties. */
 export const RecordMeta = ({

@@ -80,7 +80,7 @@ const ListInput = PageInput.extend({
   /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
   active: z.boolean().optional(),
   keepId: Id.optional(),
-  /** The bar's rules (`ui/src/projects/useProjectFields.ts`): erxes-ui's `useListFilterParams().filter`. */
+  /** The bar's rules (`ui/src/modules/projects/useProjectFields.ts`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
   sort: z.enum(['status', 'name', 'priority', 'targetDate', 'progress', 'createdAt']).optional(),
   descending: z.boolean().optional(),

@@ -4,8 +4,8 @@ import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-quer
 import { Button, toast, useConfirm } from 'erxes-ui';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { chunks, download, inBatches, toCsv } from '../lib/csv.ts';
-import { memberName } from '../lib/members.ts';
+import { chunks, download, inBatches, toCsv } from '~/lib/csv.ts';
+import { memberName } from '~/lib/members.ts';
 
 type Problem = { line: number; message: string };
 

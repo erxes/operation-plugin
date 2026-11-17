@@ -6,6 +6,10 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
 - `rsbuild.config.ts` declares web's shared singletons with `import: false`,
   reading the list from `erxes-ui/federation`, so it follows the installed
   erxes-ui. A missing name bundles a second copy and breaks at runtime.
+- A feature is a folder in `src/modules` (`src/modules/tasks`); what features
+  share sits in `src`, such as `src/orpc.ts`. A folder's own
+  files import as `./`; anything else as `@/<feature>/…` (`src/modules`) or
+  `~/…` (`src`), set in `tsconfig.json` and `rsbuild.config.ts`. Lint refuses `../`.
 - Build pages from `erxes-ui` components and its root export only. erxes-ui is
   on Base UI: compose with the `render` prop
   (`<Button render={<Link to={...} />}>`), not `asChild`. The host provides
@@ -18,10 +22,10 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   `style={cssVariables}` and read by exact variable classes already used in web
   or erxes-ui; use `lib/useWide.ts` instead of breakpoint classes.
 - Tasks, projects, cycles and triage requests are core record types
-  (`config.tsx` `recordTypes`, slots in each `<kind>/record/`). Open one with
+  (`config.tsx` `recordTypes`, slots in each `modules/<kind>/record/`). Open one with
   `useOpenRecord().open`, start one with `openNew`; its own page is erxes-ui's
   `RecordPage`. Customers and companies get Tasks and Projects tabs
-  (`contacts/RelationTabs.tsx`).
+  (`modules/contacts/RelationTabs.tsx`).
 - Data goes through `src/orpc.ts`: `useQuery(orpc.tasks.list.queryOptions(...))`,
   `useMutation(orpc.tasks.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.

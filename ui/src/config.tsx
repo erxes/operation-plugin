@@ -10,30 +10,30 @@ import {
 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
-import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from './cycles/record/cycleRecord.ts';
+import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from '@/cycles/record/cycleRecord.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { PLUGIN } from './orpc.ts';
-import { SETTINGS_PAGES } from './settings/settingsPages.ts';
+import { SETTINGS_PAGES } from '@/settings/settingsPages.ts';
 import {
   PROJECT_TIMELINE,
   PROJECT_TYPE,
   projectContacts,
   projectPath,
   projectProperties,
-} from './projects/record/projectRecord.ts';
+} from '@/projects/record/projectRecord.ts';
 import {
   TASK_TIMELINE,
   TASK_TYPE,
   taskContacts,
   taskPath,
   taskProperties,
-} from './tasks/record/taskRecord.ts';
+} from '@/tasks/record/taskRecord.ts';
 import {
   TRIAGE_TIMELINE,
   TRIAGE_TYPE,
   triageContacts,
   triagePath,
-} from './triages/record/triageRecord.ts';
+} from '@/triages/record/triageRecord.ts';
 
 // The config's words, which core shows in the member's language: the English is the key.
 getI18n().addResourceBundle(
@@ -71,117 +71,117 @@ const withText =
   };
 
 const TaskTitle = lazyNamed(
-  withText(() => import('./tasks/record/TaskPanel.tsx')),
+  withText(() => import('@/tasks/record/TaskPanel.tsx')),
   'TaskTitle',
 );
 
 const TaskActions = lazyNamed(
-  withText(() => import('./tasks/record/TaskPanel.tsx')),
+  withText(() => import('@/tasks/record/TaskPanel.tsx')),
   'TaskActions',
 );
 
 const TaskDetail = lazyNamed(
-  withText(() => import('./tasks/record/TaskDetail.tsx')),
+  withText(() => import('@/tasks/record/TaskDetail.tsx')),
   'TaskDetail',
 );
 
 const TaskNew = lazyNamed(
-  withText(() => import('./tasks/record/TaskNew.tsx')),
+  withText(() => import('@/tasks/record/TaskNew.tsx')),
   'TaskNew',
 );
 
 const TasksTab = lazyNamed(
-  withText(() => import('./contacts/RelationTabs.tsx')),
+  withText(() => import('@/contacts/RelationTabs.tsx')),
   'TasksTab',
 );
 
 const ProjectsTab = lazyNamed(
-  withText(() => import('./contacts/RelationTabs.tsx')),
+  withText(() => import('@/contacts/RelationTabs.tsx')),
   'ProjectsTab',
 );
 
 const ProjectTitle = lazyNamed(
-  withText(() => import('./projects/record/ProjectPanel.tsx')),
+  withText(() => import('@/projects/record/ProjectPanel.tsx')),
   'ProjectTitle',
 );
 
 const ProjectActions = lazyNamed(
-  withText(() => import('./projects/record/ProjectPanel.tsx')),
+  withText(() => import('@/projects/record/ProjectPanel.tsx')),
   'ProjectActions',
 );
 
 const ProjectDetail = lazyNamed(
-  withText(() => import('./projects/record/ProjectDetail.tsx')),
+  withText(() => import('@/projects/record/ProjectDetail.tsx')),
   'ProjectDetail',
 );
 
 const ProjectNew = lazyNamed(
-  withText(() => import('./projects/record/ProjectNew.tsx')),
+  withText(() => import('@/projects/record/ProjectNew.tsx')),
   'ProjectNew',
 );
 
 const ProjectTasksTab = lazyNamed(
-  withText(() => import('./projects/record/ProjectTabs.tsx')),
+  withText(() => import('@/projects/record/ProjectTabs.tsx')),
   'ProjectTasksTab',
 );
 
 const ProjectMilestonesTab = lazyNamed(
-  withText(() => import('./projects/record/ProjectTabs.tsx')),
+  withText(() => import('@/projects/record/ProjectTabs.tsx')),
   'ProjectMilestonesTab',
 );
 
 const ProjectProgressTab = lazyNamed(
-  withText(() => import('./projects/record/ProjectTabs.tsx')),
+  withText(() => import('@/projects/record/ProjectTabs.tsx')),
   'ProjectProgressTab',
 );
 
 const CycleTitle = lazyNamed(
-  withText(() => import('./cycles/record/CyclePanel.tsx')),
+  withText(() => import('@/cycles/record/CyclePanel.tsx')),
   'CycleTitle',
 );
 
 const CycleActions = lazyNamed(
-  withText(() => import('./cycles/record/CyclePanel.tsx')),
+  withText(() => import('@/cycles/record/CyclePanel.tsx')),
   'CycleActions',
 );
 
 const CycleDetail = lazyNamed(
-  withText(() => import('./cycles/record/CycleDetail.tsx')),
+  withText(() => import('@/cycles/record/CycleDetail.tsx')),
   'CycleDetail',
 );
 
 const CycleNew = lazyNamed(
-  withText(() => import('./cycles/record/CycleNew.tsx')),
+  withText(() => import('@/cycles/record/CycleNew.tsx')),
   'CycleNew',
 );
 
 const CycleTasksTab = lazyNamed(
-  withText(() => import('./cycles/record/CycleTabs.tsx')),
+  withText(() => import('@/cycles/record/CycleTabs.tsx')),
   'CycleTasksTab',
 );
 
 const CycleReportTab = lazyNamed(
-  withText(() => import('./cycles/record/CycleTabs.tsx')),
+  withText(() => import('@/cycles/record/CycleTabs.tsx')),
   'CycleReportTab',
 );
 
 const TriageTitle = lazyNamed(
-  withText(() => import('./triages/record/TriagePanel.tsx')),
+  withText(() => import('@/triages/record/TriagePanel.tsx')),
   'TriageTitle',
 );
 
 const TriageActions = lazyNamed(
-  withText(() => import('./triages/record/TriagePanel.tsx')),
+  withText(() => import('@/triages/record/TriagePanel.tsx')),
   'TriageActions',
 );
 
 const TriageDetail = lazyNamed(
-  withText(() => import('./triages/record/TriageDetail.tsx')),
+  withText(() => import('@/triages/record/TriageDetail.tsx')),
   'TriageDetail',
 );
 
 const TriageNew = lazyNamed(
-  withText(() => import('./triages/record/TriageNew.tsx')),
+  withText(() => import('@/triages/record/TriageNew.tsx')),
   'TriageNew',
 );
 

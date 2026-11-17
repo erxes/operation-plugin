@@ -1,7 +1,7 @@
 import { IconUserCircle } from '@tabler/icons-react';
 import { Avatar, cn, Tooltip } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { type Member, memberName } from '../lib/members.ts';
+import { type Member, memberName } from '~/lib/members.ts';
 
 const initials = (name: string) =>
   name

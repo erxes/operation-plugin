@@ -9,8 +9,8 @@ import {
   STATUS_TYPE_LABELS,
   STATUS_TYPE_ORDER,
   type Team,
-} from '../lib/types.ts';
-import { orpc } from '../orpc.ts';
+} from '~/lib/types.ts';
+import { orpc } from '~/orpc.ts';
 import { PriorityIcon, StatusIcon } from './icons.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
 

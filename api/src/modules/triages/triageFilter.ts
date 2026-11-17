@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { triages } from '#/db/schema.ts';
 
 /**
- * What the triage list's bar can filter by (`ui/src/triages/useTriageFields.ts`), compiled by
+ * What the triage list's bar can filter by (`ui/src/modules/triages/useTriageFields.ts`), compiled by
  * core's `compileFilter`.
  */
 export const TRIAGE_FILTER_FIELDS = {

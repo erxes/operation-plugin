@@ -1,0 +1,96 @@
+import { IconPlus } from '@tabler/icons-react';
+import { Button, Spinner, type TRecordSlotProps, useOpenRecord, usePanelExpanded } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import { RecordRows } from '~/components/RecordRows.tsx';
+import { ErrorState } from '~/components/States.tsx';
+import { useMe } from '~/lib/me.ts';
+import type { Project } from '~/lib/types.ts';
+import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
+import { TaskRecordRow } from '@/tasks/TaskRecordRow.tsx';
+import { TaskBoard } from '@/tasks/TasksPage.tsx';
+import { useTasks } from '@/tasks/useTasks.ts';
+import { Milestones } from '@/projects/Milestones.tsx';
+import { ProjectProgress } from '@/projects/ProjectProgress.tsx';
+import { useProject } from './projectRecord.ts';
+
+/** In the narrow panel: the project's tasks by status, a page at a time, each opening on top. */
+const TaskRows = ({ project }: { project: Project }) => {
+  const { t } = useTranslation('operation');
+  const me = useMe();
+  const { openNew } = useOpenRecord();
+  const query = useTasks({ projectId: project.id, sort: 'status' });
+  const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return (
+    <div className="flex flex-col gap-1 p-1">
+      {me.can('task.create') && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() =>
+            openNew(TASK_TYPE, { projectId: project.id, projectTeamIds: project.teamIds })
+          }
+        >
+          <IconPlus />
+          {t('add-task', 'Add task')}
+        </Button>
+      )}
+      <RecordRows loading={query.isPending} error={query.error} empty={!tasks.length}>
+        {tasks.map((task) => (
+          <TaskRecordRow key={task.id} task={task} />
+        ))}
+      </RecordRows>
+      {query.hasNextPage && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="m-1 self-start"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {t('load-more', 'Load more')}
+        </Button>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Tasks: on the project's own page, the tasks list with its filter bar, board and table; in the
+ * panel, a short list. Add task starts one in the project.
+ */
+export const ProjectTasksTab = ({ contentId }: TRecordSlotProps) => {
+  const expanded = usePanelExpanded();
+  const { project, error, retry } = useProject(contentId);
+
+  if (error) return <ErrorState error={error} retry={retry} />;
+
+  if (!project) return <Spinner />;
+
+  if (expanded) return <TaskBoard projectId={project.id} projectTeamIds={project.teamIds} />;
+
+  return <TaskRows project={project} />;
+};
+
+/** Milestones: the project's stages with their progress. */
+export const ProjectMilestonesTab = ({ contentId }: TRecordSlotProps) => (
+  <div className="p-3">
+    <Milestones projectId={contentId} />
+  </div>
+);
+
+/** Progress: scope, the chart and the breakdown by assignee or team. */
+export const ProjectProgressTab = ({ contentId }: TRecordSlotProps) => {
+  const { project, error, retry } = useProject(contentId);
+
+  if (error) return <ErrorState error={error} retry={retry} />;
+
+  if (!project) return <Spinner />;
+
+  return (
+    <div className="p-3">
+      <ProjectProgress project={project} />
+    </div>
+  );
+};

@@ -15,7 +15,7 @@ import { cycles, STATUS_TYPES, tasks } from '#/db/schema.ts';
 type RuleContext = { userId: string; teamId: string | undefined };
 
 /**
- * What the tasks list's bar can filter by (`ui/src/tasks/useTaskFields.tsx`), compiled by core's
+ * What the tasks list's bar can filter by (`ui/src/modules/tasks/useTaskFields.tsx`), compiled by core's
  * `compileFilter`. Status types and priorities are numbers the bar picks as text.
  */
 const FIELDS = new Map<string, FilterColumn>(
