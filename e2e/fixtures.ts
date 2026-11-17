@@ -85,16 +85,20 @@ export const pluginClient = async (
  * each rule with the elements that break it.
  */
 export const expectAccessible = async (page: Page) => {
-  // Colours are checked at rest; spinners and pulses loop forever, so only
-  // animations that end are waited for.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== 'running' ||
-          animation.effect?.getTiming().iterations === Infinity,
-      ),
+  // Colours are checked at rest, on the loaded page: no skeleton shows, and every animation that
+  // ends has ended (spinners loop forever).
+  await page.waitForFunction(
+    () =>
+      ![...document.querySelectorAll('.animate-pulse')].some((element) =>
+        element.checkVisibility(),
+      ) &&
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            animation.effect?.getTiming().iterations === Infinity,
+        ),
   );
 
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -104,7 +108,10 @@ export const expectAccessible = async (page: Page) => {
     .map(
       (violation) =>
         `${violation.id} (${violation.impact}): ${violation.help}\n${violation.nodes
-          .map((node) => `  ${node.target.join(' ')}\n    ${node.html.slice(0, 200)}`)
+          .map(
+            (node) =>
+              `  ${node.target.join(' ')}\n    ${node.html.slice(0, 200)}\n    ${node.failureSummary ?? ''}`,
+          )
           .join('\n')}`,
     );
 
