@@ -13,7 +13,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { contactIndexes, type CycleStatistics, date, id, priority, timestamps } from './columns.ts';
+import { type CycleStatistics, date, id, priority, timestamps } from './columns.ts';
 import { table } from './table.ts';
 
 // Every table has `org_id` (the core organisation) under row-level security
@@ -126,7 +126,6 @@ export const projects = table(
   (t) => [
     unique('operation_projects_org_id_key').on(t.orgId, t.id),
     index('operation_projects_org_status_idx').on(t.orgId, t.status, t.createdAt.desc(), t.id),
-    ...contactIndexes('projects', t),
     index('operation_projects_team_ids_idx').using('gin', t.teamIds),
     uniqueIndex('operation_projects_converted_from_key')
       .on(t.convertedFromId)
@@ -251,7 +250,6 @@ export const tasks = table(
     index('operation_tasks_project_idx').on(t.projectId),
     index('operation_tasks_cycle_idx').on(t.cycleId),
     index('operation_tasks_milestone_idx').on(t.milestoneId),
-    ...contactIndexes('tasks', t),
   ],
 );
 
@@ -280,7 +278,6 @@ export const triages = table(
     teamKey('triages', t),
     uniqueIndex('operation_triages_team_number_key').on(t.teamId, t.number),
     index('operation_triages_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id),
-    ...contactIndexes('triages', t),
   ],
 );
 

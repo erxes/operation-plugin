@@ -57,15 +57,3 @@ ALTER TABLE "operation_templates" ADD CONSTRAINT "operation_templates_team_fkey"
 ALTER TABLE "operation_triages" ADD CONSTRAINT "operation_triages_team_fkey" FOREIGN KEY ("org_id","team_id") REFERENCES "public"."operation_teams"("org_id","id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 CREATE UNIQUE INDEX "operation_cycles_team_active_key" ON "operation_cycles" USING btree ("team_id") WHERE "operation_cycles"."is_active";
---> statement-breakpoint
-CREATE INDEX "operation_projects_customer_idx" ON "operation_projects" USING btree ("org_id","customer_id") WHERE "operation_projects"."customer_id" is not null;
---> statement-breakpoint
-CREATE INDEX "operation_projects_company_idx" ON "operation_projects" USING btree ("org_id","company_id") WHERE "operation_projects"."company_id" is not null;
---> statement-breakpoint
-CREATE INDEX "operation_tasks_customer_idx" ON "operation_tasks" USING btree ("org_id","customer_id") WHERE "operation_tasks"."customer_id" is not null;
---> statement-breakpoint
-CREATE INDEX "operation_tasks_company_idx" ON "operation_tasks" USING btree ("org_id","company_id") WHERE "operation_tasks"."company_id" is not null;
---> statement-breakpoint
-CREATE INDEX "operation_triages_customer_idx" ON "operation_triages" USING btree ("org_id","customer_id") WHERE "operation_triages"."customer_id" is not null;
---> statement-breakpoint
-CREATE INDEX "operation_triages_company_idx" ON "operation_triages" USING btree ("org_id","company_id") WHERE "operation_triages"."company_id" is not null;
