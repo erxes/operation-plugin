@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { withOrg, type Tx } from '#/db/client.ts';
 import { actionRuns } from '#/db/schema.ts';
@@ -139,6 +139,9 @@ export const isAction = (type: string) => type in HANDLERS;
  */
 export const runAction = (caller: Caller, type: string, key: string, body: unknown) =>
   withOrg(caller.orgId, async (tx) => {
+    // A delivery beside this one waits here, then gets this one's answer.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`operation:action:${key}`}))`);
+
     const [done] = await tx
       .select({ output: actionRuns.output })
       .from(actionRuns)

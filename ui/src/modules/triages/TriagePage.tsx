@@ -184,7 +184,7 @@ export const TriagePage = () => {
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: teamId } }));
   const off = team.data && !team.data.triageEnabled;
 
-  useLive(['triages'], [orpc.triages.key()]);
+  useLive(['triages'], [orpc.triages.list.key()]);
 
   const newRequest = me.can('triage.create') && !off && (
     <NewRequest onClick={() => openNew(TRIAGE_TYPE, { teamId })} />

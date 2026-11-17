@@ -1,5 +1,5 @@
 import { IconCircleCheck, IconMessage, IconX } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Button,
@@ -68,10 +68,12 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
   const [picked, setPicked] = useState<string | null>(null);
   const statusId = picked ?? fallback;
   const [note, setNote] = useState('');
+  const queryClient = useQueryClient();
 
+  // The lists, not the request: it is gone, so asking for it again would answer 404.
   const accept = useMutation(
     orpc.triages.accept.mutationOptions(
-      useMutationHandlers([orpc.triages.key(), orpc.tasks.key()]),
+      useMutationHandlers([orpc.triages.list.key(), orpc.tasks.key()]),
     ),
   );
 
@@ -89,6 +91,9 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
               toast({ variant: 'success', title: t('request-accepted', 'Accepted as a task') });
               onDone();
               panel?.replace({ contentType: TASK_TYPE, contentId: task.id });
+              queryClient.removeQueries({
+                queryKey: orpc.triages.get.key({ input: { id: task.id } }),
+              });
             },
           },
         )

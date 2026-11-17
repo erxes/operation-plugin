@@ -34,7 +34,7 @@ export const useTriage = (id: string) => {
     enabled: Boolean(triage.data),
   });
 
-  useLive(['triages'], [orpc.triages.key()]);
+  useLive(['triages'], [orpc.triages.get.key({ input: { id } })]);
 
   return {
     triage: triage.data,

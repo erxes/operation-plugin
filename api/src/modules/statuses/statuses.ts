@@ -130,7 +130,10 @@ const update = writes(PERMISSIONS.statusManage)
       .returning(columns);
 
     if (fields.type && fields.type !== before.type) {
-      await tx.update(tasks).set({ statusType: fields.type }).where(eq(tasks.statusId, id));
+      await tx
+        .update(tasks)
+        .set({ statusType: fields.type, statusChangedAt: new Date() })
+        .where(eq(tasks.statusId, id));
     }
 
     await liveSignal(tx, member.orgId, `statuses.${before.teamId}`, 'tasks');

@@ -231,7 +231,13 @@ const accept = writes(PERMISSIONS.triageConvert)
     const triage = await getTriage(tx, input.id);
     const status = await startStatus(tx, triage.teamId, input);
 
-    await tx.delete(triages).where(eq(triages.id, triage.id));
+    // Whoever deletes it accepts it: an accept beside this one waits, then finds it gone.
+    const [taken] = await tx
+      .delete(triages)
+      .where(eq(triages.id, triage.id))
+      .returning({ id: triages.id });
+
+    if (!taken) throw notFound('triage request');
 
     const task = await createTask(
       tx,
