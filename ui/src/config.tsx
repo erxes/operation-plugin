@@ -185,6 +185,9 @@ const TriageNew = lazyNamed(
   'TriageNew',
 );
 
+/** Core's customers and companies, where the relation tabs show. */
+const CONTACT_HOSTS = ['core:customer', 'core:company'];
+
 /**
  * What web reads from `./config`: the app tab, the page module under `/operation/*`, the records
  * core's side panel opens, and the tabs Operation adds to customers and companies.
@@ -266,8 +269,21 @@ export const CONFIG: IUIConfig = {
       activity: TRIAGE_TIMELINE,
     },
   ],
+  // Tasks and projects keep one customer and one company, so the tabs list them there only.
   relationTabs: [
-    { name: 'operation-tasks', title: 'Tasks', icon: IconChecklist, component: TasksTab },
-    { name: 'operation-projects', title: 'Projects', icon: IconBriefcase, component: ProjectsTab },
+    {
+      name: 'operation-tasks',
+      title: 'Tasks',
+      icon: IconChecklist,
+      hosts: CONTACT_HOSTS,
+      component: TasksTab,
+    },
+    {
+      name: 'operation-projects',
+      title: 'Projects',
+      icon: IconBriefcase,
+      hosts: CONTACT_HOSTS,
+      component: ProjectsTab,
+    },
   ],
 };
