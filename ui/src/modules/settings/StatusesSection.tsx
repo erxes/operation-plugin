@@ -16,7 +16,7 @@ import {
 import { IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Form, Input, Skeleton, useSortAccessibility } from 'erxes-ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
@@ -94,6 +94,9 @@ const StatusGroup = ({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // dnd-kit numbers its screen-reader text from 0 in each copy of it: web's lists share that id.
+  const dndId = useId();
+
   const accessibility = useSortAccessibility(
     (id) => statuses.find((status) => status.id === id)?.name ?? '',
   );
@@ -123,6 +126,7 @@ const StatusGroup = ({
           </p>
         )}
         <DndContext
+          id={dndId}
           sensors={sensors}
           accessibility={accessibility}
           collisionDetection={closestCenter}

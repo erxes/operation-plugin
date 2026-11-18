@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core';
 import { IconPlus } from '@tabler/icons-react';
 import { Button, cn, useSortAccessibility } from 'erxes-ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
 import { taskRef } from '~/lib/format.ts';
@@ -125,6 +125,10 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
   const taskOf = (id: unknown) => tasks.find((task) => task.id === id);
   const groupOf = (id: unknown) => groups.find((group) => group.key === id);
 
+  // dnd-kit numbers its screen-reader text from 0 in each copy of it, so web's own lists would
+  // share the id and a card would read web's instructions.
+  const dndId = useId();
+
   // A card reads as its task's reference, a column as its status.
   const accessibility = useSortAccessibility((id) => {
     const task = taskOf(id);
@@ -147,6 +151,7 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
 
   return (
     <DndContext
+      id={dndId}
       sensors={sensors}
       accessibility={accessibility}
       onDragStart={({ active: start }) => setDragging(String(start.id))}
