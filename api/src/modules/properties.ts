@@ -5,9 +5,9 @@ import {
   type CustomFields,
   type PluginRecordType,
 } from '@erxes/core-contract';
+import { passCoreError } from '@erxes/plugin-sdk';
 import { z } from 'zod';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { refused } from '#/orpc.ts';
 import { Id } from '#/modules/shared.ts';
 
 // A task's or project's custom fields. Core keeps the fields (Settings › Properties, under
@@ -37,10 +37,6 @@ export type CheckProperties = (input: {
   appliesTo: AppliesTo;
 }) => Promise<{ values: Values }>;
 
-/** Core refuses a field that isn't the type's or a value that doesn't fit: 400 with its reason. */
-const isRefusal = (error: unknown): error is Error =>
-  error instanceof Error && 'status' in error && error.status === 400;
-
 /**
  * Has core check `patch` against the record's values, outside any transaction, then saves the
  * patched fields onto the values as they are by then, so a save beside it keeps its fields.
@@ -69,10 +65,10 @@ export const patchProperties = async (
     return { current: valuesOf(data), appliesTo: of };
   });
 
+  // Core refusing a field that isn't the type's or a value that doesn't fit reaches the caller
+  // as core answered it; core out of reach is 503.
   const { values } = await check({ contentType, current, patch, appliesTo }).catch(
-    (error: unknown) => {
-      throw isRefusal(error) ? refused(error.message) : error;
-    },
+    passCoreError('properties'),
   );
 
   return withOrg(orgId, async (tx) => {
