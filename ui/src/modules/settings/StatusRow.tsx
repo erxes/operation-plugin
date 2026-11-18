@@ -1,7 +1,15 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { IconTrash } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, cn, ColorPicker, DragHandle, Input, useConfirm } from 'erxes-ui';
+import {
+  Button,
+  cn,
+  ColorPicker,
+  DragHandle,
+  Input,
+  useConfirm,
+  useSortRoleDescription,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
@@ -66,7 +74,7 @@ const BlurField = ({
 /** A vertical sortable row: the row's ref and position, the handle's ref and listeners. */
 const useSortableRow = (id: string, disabled: boolean) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
-    useSortable({ id, disabled });
+    useSortable({ id, disabled, attributes: { roleDescription: useSortRoleDescription() } });
 
   // Read by web's `translate-y-(--indicator-top)`; the list only moves rows up and down.
   const cssVariables: Record<`--${string}`, string> = {

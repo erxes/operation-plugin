@@ -22,6 +22,21 @@ test('a team made in Mongolian starts with Mongolian status names', async ({ pag
   });
 });
 
+test('a team’s statuses tell a screen reader how to move them, in the member’s language', async ({
+  page,
+  team,
+}) => {
+  await inMongolian(page);
+  await page.goto(`/operation/settings/teams/${team.id}/statuses`);
+
+  const handle = page.getByRole('button', { name: /-ийг зөөх$/ }).first();
+
+  await expect(handle).toHaveAttribute('aria-roledescription', 'эрэмбэлэгдэх');
+  await expect(handle).toHaveAccessibleDescription(
+    'Зүйлийг авахын тулд Space, зөөхийн тулд сум товч, буулгахын тулд дахин Space, цуцлахын тулд Escape дарна уу.',
+  );
+});
+
 test('a team’s settings save a new name, and Discard drops an unsaved one', async ({
   page,
   operation,

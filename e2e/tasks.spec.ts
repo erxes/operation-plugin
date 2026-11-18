@@ -82,6 +82,23 @@ test('a board column counts every task in its status, not just those loaded', as
   await expect(todo.getByRole('heading')).toContainText('55');
 });
 
+test('a board card tells a screen reader how to move it, as erxes says it everywhere', async ({
+  page,
+  operation,
+  team,
+}) => {
+  await operation.tasks.create({ teamId: team.id, name: 'Move me' });
+  await page.goto(teamPage(team.id, 'tasks'));
+  await display(page, 'Board');
+
+  const card = page.locator('[data-task-card]').first();
+
+  await expect(card).toHaveAttribute('aria-roledescription', 'movable card');
+  await expect(card).toHaveAccessibleDescription(
+    'Press Space to pick up the item, the arrow keys to move it, Space again to drop it, or Escape to cancel.',
+  );
+});
+
 test('the table shows the team’s tasks, and a status picked in it is saved', async ({
   page,
   operation,

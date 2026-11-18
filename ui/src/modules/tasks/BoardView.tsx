@@ -1,5 +1,4 @@
 import {
-  type Announcements,
   DndContext,
   type DragEndEvent,
   DragOverlay,
@@ -12,7 +11,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { IconPlus } from '@tabler/icons-react';
-import { Button, cn } from 'erxes-ui';
+import { Button, cn, useSortAccessibility } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
@@ -104,41 +103,6 @@ const Column = ({
   );
 };
 
-/** What a screen reader hears while a card moves. */
-const useAnnouncements = (name: (id: unknown) => string, column: (id: unknown) => string) => {
-  const { t } = useTranslation('operation');
-
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => t('drag-start', 'Picked up {{task}}.', { task: name(active.id) }),
-    onDragOver: ({ active, over }) =>
-      over
-        ? t('drag-over', '{{task}} is over {{column}}.', {
-            task: name(active.id),
-            column: column(over.id),
-          })
-        : t('drag-outside', '{{task}} is outside the columns.', { task: name(active.id) }),
-    onDragEnd: ({ active, over }) =>
-      over
-        ? t('drag-end', '{{task}} moved to {{column}}.', {
-            task: name(active.id),
-            column: column(over.id),
-          })
-        : t('drag-dropped', '{{task}} was dropped back.', { task: name(active.id) }),
-    onDragCancel: ({ active }) =>
-      t('drag-cancel', 'Moving {{task}} was cancelled.', { task: name(active.id) }),
-  };
-
-  return {
-    announcements,
-    screenReaderInstructions: {
-      draggable: t(
-        'drag-instructions',
-        'To move a task, press Space, pick a column with the left and right arrows, and press Space again. Escape cancels.',
-      ),
-    },
-  };
-};
-
 /** Columns per status; dropping a card in one changes the task's status. */
 export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Props) => {
   const tasks = groups.flatMap((group) => group.tasks);
@@ -161,14 +125,14 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
   const taskOf = (id: unknown) => tasks.find((task) => task.id === id);
   const groupOf = (id: unknown) => groups.find((group) => group.key === id);
 
-  const accessibility = useAnnouncements(
-    (id) => {
-      const task = taskOf(id);
+  // A card reads as its task's reference, a column as its status.
+  const accessibility = useSortAccessibility((id) => {
+    const task = taskOf(id);
 
-      return task ? taskRef(lookups.teams.get(task.teamId)?.name, task.number) : '';
-    },
-    (id) => groupOf(id)?.name ?? '',
-  );
+    return task
+      ? taskRef(lookups.teams.get(task.teamId)?.name, task.number)
+      : (groupOf(id)?.name ?? '');
+  });
 
   const drop = ({ active, over }: DragEndEvent) => {
     setDragging(null);
