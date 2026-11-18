@@ -2,20 +2,33 @@ import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { DatabaseError, Pool } from 'pg';
 import { config, PLUGIN } from '#/config.ts';
+import { logger } from '#/logger.ts';
 import * as schema from './schema.ts';
 
 export const pool = new Pool({ connectionString: config.dataUrl, application_name: PLUGIN });
+
+// An idle connection that breaks (Postgres restarted, a failover) is dropped and replaced. Without
+// a listener, its error would end the process.
+pool.on('error', (error) => {
+  logger.error({ err: error }, 'idle database connection failed');
+});
 
 export const db = drizzle({ client: pool, schema, casing: 'snake_case' });
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** The unique index a failed write hit (Postgres 23505), or undefined for any other error. */
-export const uniqueViolation = (error: unknown) => {
+/** The constraint a failed write broke with Postgres error `code`, or undefined for any other. */
+const violated = (code: string) => (error: unknown) => {
   const cause = error instanceof DrizzleQueryError ? error.cause : error;
 
-  return cause instanceof DatabaseError && cause.code === '23505' ? cause.constraint : undefined;
+  return cause instanceof DatabaseError && cause.code === code ? cause.constraint : undefined;
 };
+
+/** The unique index a failed write hit (23505). */
+export const uniqueViolation = violated('23505');
+
+/** The exclusion constraint a failed write hit (23P01): its row overlaps another. */
+export const exclusionViolation = violated('23P01');
 
 /**
  * Runs `fn` in a transaction scoped to one organisation. Row-level security
