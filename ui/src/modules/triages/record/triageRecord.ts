@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { TRecordContacts } from 'erxes-ui';
-import { atom } from 'jotai';
+import { atom, useAtomValue } from 'jotai';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
@@ -25,9 +25,20 @@ export const DECLINED = STATUS_TYPES.cancelled;
  */
 export const reviewAtom = atom<{ id: string; mode: 'accept' | 'decline' } | null>(null);
 
+/**
+ * The request just accepted: it is gone, so its views keep what they show until the panel moves
+ * to its task, and never ask for it again (that would answer 404).
+ */
+export const acceptedAtom = atom<string | null>(null);
+
 /** The request a panel shows, and its team; its slots share these queries, kept live. */
 export const useTriage = (id: string) => {
-  const triage = useQuery(orpc.triages.get.queryOptions({ input: { id } }));
+  const accepted = useAtomValue(acceptedAtom) === id;
+
+  const triage = useQuery({
+    ...orpc.triages.get.queryOptions({ input: { id } }),
+    enabled: !accepted,
+  });
 
   const team = useQuery({
     ...orpc.teams.get.queryOptions({ input: { id: triage.data?.teamId ?? '' } }),
