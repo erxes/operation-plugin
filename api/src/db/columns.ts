@@ -37,6 +37,9 @@ export const ProgressChart = z.object({
 
 export type ProgressChart = z.infer<typeof ProgressChart>;
 
+/** A chart as the API answers it: `today` is the organisation's day, where the lines stop. */
+export const DatedChart = ProgressChart.extend({ today: z.string() });
+
 export const CycleStatistics = z.object({
   progress: Progress,
   progressByMember: z.array(Progress.extend({ assigneeId: z.string().nullable() })),
@@ -45,14 +48,6 @@ export const CycleStatistics = z.object({
 });
 
 export type CycleStatistics = z.infer<typeof CycleStatistics>;
-
-/** What an activity entry records, as text. */
-export const ActivityValues = z.object({
-  newValue: z.string().nullable().optional(),
-  previousValue: z.string().nullable().optional(),
-});
-
-export type ActivityValues = z.infer<typeof ActivityValues>;
 
 /** Free-form JSON: task and project properties, template defaults. */
 export const JsonObject = z.record(z.string(), z.unknown());

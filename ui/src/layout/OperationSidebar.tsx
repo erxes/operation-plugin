@@ -26,10 +26,10 @@ import { useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { useLive } from '../lib/live.ts';
-import { useMe } from '../lib/me.ts';
-import type { Team } from '../lib/types.ts';
-import { orpc } from '../orpc.ts';
+import { useLive } from '~/lib/live.ts';
+import { useMe } from '~/lib/me.ts';
+import type { Team } from '~/lib/types.ts';
+import { orpc } from '~/orpc.ts';
 import { paths } from './paths.ts';
 
 /** Teams a member folded or unfolded in "Your teams", kept in this browser. */
@@ -159,17 +159,25 @@ const TeamsNavigation = () => {
           <Sidebar.GroupContent className="mt-1">
             <Sidebar.Menu>
               {teams.isPending &&
-                [0, 1, 2].map((index) => <Skeleton key={index} className="my-1 h-4" />)}
+                [0, 1, 2].map((index) => (
+                  <Sidebar.MenuItem key={index}>
+                    <Skeleton className="my-1 h-4" />
+                  </Sidebar.MenuItem>
+                ))}
               {teams.error && (
-                <p className="flex items-center gap-2 px-2 py-1 text-xs text-destructive">
-                  <IconAlertTriangle className="size-4" />
-                  {t('teams-failed', 'Teams did not load')}
-                </p>
+                <Sidebar.MenuItem>
+                  <p className="flex items-center gap-2 px-2 py-1 text-xs text-destructive">
+                    <IconAlertTriangle className="size-4" />
+                    {t('teams-failed', 'Teams did not load')}
+                  </p>
+                </Sidebar.MenuItem>
               )}
               {teams.data?.length === 0 && !me.can('team.create') && (
-                <p className="px-2 py-1 text-xs text-muted-foreground">
-                  {t('no-teams', 'You are not in a team yet. Ask an admin to add you.')}
-                </p>
+                <Sidebar.MenuItem>
+                  <p className="px-2 py-1 text-xs text-muted-foreground">
+                    {t('no-teams', 'You are not in a team yet. Ask an admin to add you.')}
+                  </p>
+                </Sidebar.MenuItem>
               )}
               {teams.data?.length === 0 && me.can('team.create') && (
                 <Sidebar.MenuItem>

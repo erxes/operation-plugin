@@ -3,19 +3,30 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUDIT, core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { ProgressChart } from '#/db/columns.ts';
+import { DatedChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
 import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
 import {
+  dayIn,
   progressByAssignee,
   progressByTeam,
   progressChart,
   progressOf,
 } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
-import { DateInput, Id, IdList, Priority, Removed } from '#/modules/shared.ts';
+import {
+  changesOf,
+  checkDates,
+  DateInput,
+  Id,
+  IdList,
+  Priority,
+  Removed,
+  UniqueIds,
+} from '#/modules/shared.ts';
+import { checkTags } from '#/modules/tags/tags.ts';
 import { publishConverted } from '#/modules/tasks/events.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { publishProjectChanges, publishProjectCreated } from './events.ts';
@@ -36,7 +47,7 @@ const Fields = z.object({
   icon: z.string().trim().max(60).nullable(),
   status: z.number().int().min(1).max(5),
   priority: Priority,
-  teamIds: z.array(Id).min(1).max(100),
+  teamIds: UniqueIds,
   tagIds: IdList,
   leadId: Id.nullable(),
   memberIds: IdList,
@@ -44,13 +55,12 @@ const Fields = z.object({
   companyId: Id.nullable(),
   startDate: DateInput.nullable(),
   targetDate: DateInput.nullable(),
-  propertiesData: z.record(z.string(), z.unknown()),
 });
 
 const checkTeams = async (tx: Tx, teamIds: string[]) => {
   const found = await tx.select({ id: teams.id }).from(teams).where(inArray(teams.id, teamIds));
 
-  if (found.length !== new Set(teamIds).size) throw notFound('team');
+  if (found.length !== teamIds.length) throw notFound('team');
 };
 
 const get = reads(PERMISSIONS.projectView)
@@ -81,7 +91,9 @@ export const createProject = async (
   actor: { orgId: string; userId: string },
   input: z.infer<typeof NewProject>,
 ) => {
+  checkDates(input.startDate, input.targetDate);
   await checkTeams(tx, input.teamIds);
+  await checkTags(tx, input.tagIds);
 
   const source = input.convertedFromId ? await getTask(tx, input.convertedFromId) : null;
 
@@ -116,14 +128,23 @@ const create = writes(PERMISSIONS.projectCreate)
 
 export const ProjectChanges = Fields.partial();
 
+/** Custom field values are set only once core has checked them: `setProperties`. */
+type CheckedChanges = z.infer<typeof ProjectChanges> & { propertiesData?: Record<string, unknown> };
+
 /** A team leaves only once none of its tasks are in the project. */
 export const updateProject = async (
   tx: Tx,
   actor: { orgId: string; userId: string },
   id: string,
-  changes: z.infer<typeof ProjectChanges>,
+  changes: CheckedChanges,
 ) => {
   const before = await getProject(tx, id);
+
+  checkDates(
+    changes.startDate === undefined ? before.startDate : changes.startDate,
+    changes.targetDate === undefined ? before.targetDate : changes.targetDate,
+  );
+  await checkTags(tx, changes.tagIds);
 
   if (changes.teamIds) {
     await checkTeams(tx, changes.teamIds);
@@ -140,7 +161,11 @@ export const updateProject = async (
     if (stays) throw refused("A team with tasks in the project can't leave it");
   }
 
-  const [project] = await tx.update(projects).set(changes).where(eq(projects.id, id)).returning();
+  const [project] = await tx
+    .update(projects)
+    .set(changesOf(changes))
+    .where(eq(projects.id, id))
+    .returning();
 
   if (!project) throw notFound('project');
 
@@ -200,17 +225,19 @@ const progress = reads(PERMISSIONS.projectView)
 /** Cumulative started and completed scope per day, from its start (or creation) to its target. */
 const chart = reads(PERMISSIONS.projectView)
   .input(z.object({ id: Id }))
-  .output(ProgressChart)
+  .output(DatedChart)
   .handler(async ({ input, context: { tx } }) => {
     const project = await getProject(tx, input.id);
     const { timezone } = await settingsOf(tx);
 
-    return progressChart(
+    const daily = await progressChart(
       tx,
       eq(tasks.projectId, project.id),
       { from: project.startDate ?? project.createdAt, to: project.targetDate },
       timezone,
     );
+
+    return { ...daily, today: dayIn(new Date(), timezone) };
   });
 
 /** The project's custom field values, for its Properties tab. */

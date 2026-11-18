@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -50,7 +50,7 @@ const exportTasks = reads(PERMISSIONS.taskView)
   .handler(async ({ input, context: { tx, member } }) => {
     const [after] = input.cursor
       ? await tx
-          .select({ createdAt: tasks.createdAt })
+          .select({ createdAt: tasks.createdAt, number: tasks.number })
           .from(tasks)
           .where(eq(tasks.id, input.cursor))
       : [];
@@ -83,14 +83,12 @@ const exportTasks = reads(PERMISSIONS.taskView)
         and(
           taskConditions(member.userId, input),
           after && input.cursor
-            ? or(
-                lt(tasks.createdAt, after.createdAt),
-                and(eq(tasks.createdAt, after.createdAt), lt(tasks.id, input.cursor)),
-              )
+            ? sql`(${tasks.createdAt}, ${tasks.number}, ${tasks.id}) < (${after.createdAt}, ${after.number}, ${input.cursor})`
             : undefined,
         ),
       )
-      .orderBy(desc(tasks.createdAt), desc(tasks.id))
+      // Tasks made in one transaction (an import) share created_at: the team's number orders them.
+      .orderBy(desc(tasks.createdAt), desc(tasks.number), desc(tasks.id))
       .limit(input.limit + 1);
 
     const items = rows.slice(0, input.limit);

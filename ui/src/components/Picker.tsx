@@ -22,28 +22,46 @@ type Common = {
   empty?: string;
 };
 
+/**
+ * The closed control. Its name is the label, then what it shows, such as "Lead: Olivia Owner":
+ * the label is screen-reader text inside it, so the name always holds the visible text.
+ */
 const Trigger = ({
   label,
   disabled,
   variant,
   className,
   children,
-}: Pick<Common, 'label' | 'disabled' | 'variant' | 'className'> & { children: ReactNode }) =>
-  variant === 'cell' ? (
-    <RecordTableInlineCell.Trigger aria-label={label} disabled={disabled} className={className}>
-      <span className="flex min-w-0 items-center gap-2">{children}</span>
+}: Pick<Common, 'label' | 'disabled' | 'variant' | 'className'> & { children: ReactNode }) => {
+  const content = (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="sr-only">{label}: </span>
+      {children}
+    </span>
+  );
+
+  return variant === 'cell' ? (
+    <RecordTableInlineCell.Trigger disabled={disabled} className={className}>
+      {content}
     </RecordTableInlineCell.Trigger>
   ) : (
     <Combobox.Trigger
-      aria-label={label}
       disabled={disabled}
       variant={variant === 'ghost' ? 'ghost' : 'outline'}
       className={cn('h-8 min-w-0 justify-start', className)}
       hideChevron={variant === 'ghost'}
     >
-      <span className="flex min-w-0 items-center gap-2">{children}</span>
+      {content}
     </Combobox.Trigger>
   );
+};
+
+/** An option's icon in the closed control: its label beside it names it. */
+const Decor = ({ children }: { children: ReactNode }) => (
+  <span aria-hidden="true" className="inline-flex shrink-0">
+    {children}
+  </span>
+);
 
 /** The open list: over the cell in a record table, under the control elsewhere. */
 const Content = ({ variant, children }: Pick<Common, 'variant'> & { children: ReactNode }) =>
@@ -125,7 +143,7 @@ export const Picker = ({
         {display ??
           (current ? (
             <>
-              {current.icon}
+              <Decor>{current.icon}</Decor>
               <span className={common.iconOnly ? 'sr-only' : 'truncate'}>{current.label}</span>
             </>
           ) : (
@@ -168,7 +186,7 @@ export const MultiPicker = ({
             <span className="flex min-w-0 items-center gap-3 overflow-hidden">
               {picked.map((option) => (
                 <span key={option.value} className="flex min-w-0 shrink-0 items-center gap-1.5">
-                  {option.icon}
+                  <Decor>{option.icon}</Decor>
                   <span className="truncate">{option.label}</span>
                 </span>
               ))}

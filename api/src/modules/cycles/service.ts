@@ -7,6 +7,7 @@ import { cycles, tasks, teams } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { found, notFound, refused } from '#/orpc.ts';
 import {
+  assignedTo,
   dayIn,
   progressByAssignee,
   progressByProject,
@@ -15,6 +16,7 @@ import {
 } from '#/modules/progress.ts';
 import { settingsOf } from '#/modules/settings/settings.ts';
 import { moveOpenTasks } from '#/modules/tasks/service.ts';
+import { lockTeam } from '#/modules/teams/service.ts';
 import { publishCycleEnded } from './events.ts';
 
 export type Cycle = typeof cycles.$inferSelect;
@@ -51,7 +53,7 @@ export const checkOverlap = async (
 
 /** The team's next cycle number; locks the team so two cycles never share one. */
 export const nextCycleNumber = async (tx: Tx, teamId: string) => {
-  await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).for('update');
+  await lockTeam(tx, teamId);
 
   const [row] = await tx
     .select({ number: max(cycles.number) })
@@ -61,18 +63,14 @@ export const nextCycleNumber = async (tx: Tx, teamId: string) => {
   return (row?.number ?? 0) + 1;
 };
 
-/** Progress of a cycle's tasks, optionally one assignee's, as of now. */
+/** Progress of a cycle's tasks, optionally one assignee's (`null`: the unassigned), as of now. */
 export const cycleStatistics = async (
   tx: Tx,
   cycle: Cycle,
-  assigneeId?: string,
+  assigneeId?: string | null,
 ): Promise<CycleStatistics> => {
   const { timezone } = await settingsOf(tx);
-
-  const where = and(
-    eq(tasks.cycleId, cycle.id),
-    assigneeId ? eq(tasks.assigneeId, assigneeId) : undefined,
-  );
+  const where = and(eq(tasks.cycleId, cycle.id), assignedTo(assigneeId));
 
   return {
     progress: await progressOf(tx, where),
@@ -82,25 +80,36 @@ export const cycleStatistics = async (
   };
 };
 
-/** Starts a cycle, unless the team has another active one. */
+/** The team's active cycle, if it has one. */
+export const activeCycleOf = async (tx: Tx, teamId: string) => {
+  const [active] = await tx
+    .select({ id: cycles.id })
+    .from(cycles)
+    .where(and(eq(cycles.teamId, teamId), eq(cycles.isActive, true)))
+    .limit(1);
+
+  return active;
+};
+
+/**
+ * The cycle as it is once its team is locked: two members, or a member and the cycle job, act
+ * on a team's cycles one after the other, and the second sees what the first did.
+ */
+export const lockedCycle = async (tx: Tx, id: string) => {
+  const { teamId } = await getCycle(tx, id);
+
+  await lockTeam(tx, teamId);
+
+  return getCycle(tx, id);
+};
+
+/** Starts a cycle, unless the team has another active one. Lock the team first (`lockedCycle`). */
 export const startCycle = async (tx: Tx, cycle: Cycle) => {
   if (cycle.isActive) throw refused('The cycle is active already');
 
   if (cycle.isCompleted) throw refused('The cycle has ended');
 
-  const [active] = await tx
-    .select({ id: cycles.id })
-    .from(cycles)
-    .where(
-      and(
-        eq(cycles.teamId, cycle.teamId),
-        eq(cycles.isActive, true),
-        eq(cycles.isCompleted, false),
-      ),
-    )
-    .limit(1);
-
-  if (active) throw refused('Another cycle of the team is active');
+  if (await activeCycleOf(tx, cycle.teamId)) throw refused('Another cycle of the team is active');
 
   const [started] = await tx
     .update(cycles)
@@ -114,9 +123,35 @@ export const startCycle = async (tx: Tx, cycle: Cycle) => {
 };
 
 /**
+ * The days right after a cycle, as many as it had, in the organisation's time zone: from the day
+ * after its last day, at the same time of day.
+ */
+const followingDays = async (tx: Tx, cycle: Cycle) => {
+  const { timezone } = await settingsOf(tx);
+  const local = (date: Date) => sql`(${date.toISOString()}::timestamptz at time zone ${timezone})`;
+  const days = sql`(${local(cycle.endDate)}::date - ${local(cycle.startDate)}::date)`;
+
+  const [dates] = await tx
+    .select({
+      startDate: sql`(${local(cycle.endDate)} + interval '1 day') at time zone ${timezone}`.mapWith(
+        cycles.startDate,
+      ),
+      endDate:
+        sql`(${local(cycle.endDate)} + (${days} + 1) * interval '1 day') at time zone ${timezone}`.mapWith(
+          cycles.endDate,
+        ),
+    })
+    .from(sql`(select 1) as one`);
+
+  if (!dates) throw notFound('cycle');
+
+  return dates;
+};
+
+/**
  * Ends a cycle with its statistics frozen. The team's next cycle becomes
  * active, or, if there is none, a new one as long as this one; open tasks
- * move to it.
+ * move to it. Lock the team first (`lockedCycle`).
  */
 export const endCycle = async (tx: Tx, cycle: Cycle, userId?: string) => {
   if (cycle.isCompleted) throw refused('The cycle has ended already');
@@ -143,21 +178,13 @@ export const endCycle = async (tx: Tx, cycle: Cycle, userId?: string) => {
       .where(eq(cycles.id, next.id))
       .returning();
   } else {
-    const startDate = new Date(cycle.endDate.getTime() + 1);
-
-    const endDate = new Date(
-      startDate.getTime() + (cycle.endDate.getTime() - cycle.startDate.getTime()),
-    );
-
     [next] = await tx
       .insert(cycles)
       .values({
         orgId: cycle.orgId,
         teamId: cycle.teamId,
         number: await nextCycleNumber(tx, cycle.teamId),
-        name: `Cycle ${dayIn(startDate, 'UTC')}`,
-        startDate,
-        endDate,
+        ...(await followingDays(tx, cycle)),
         isActive: true,
       })
       .returning();
@@ -204,8 +231,13 @@ export const checkCycles = async (tx: Tx, now = new Date()) => {
       ),
     );
 
-  // One at a time: ending a cycle activates or creates the team's next one.
-  await inOrder(toEnd, (cycle) => endCycle(tx, cycle));
+  // One at a time: ending a cycle activates or creates the team's next one. A member may have
+  // ended it since it was read.
+  await inOrder(toEnd, async ({ id }) => {
+    const cycle = await lockedCycle(tx, id);
+
+    if (!cycle.isCompleted) await endCycle(tx, cycle);
+  });
 
   // The earliest due cycle of each team that has no active cycle now.
   const active = alias(cycles, 'active');

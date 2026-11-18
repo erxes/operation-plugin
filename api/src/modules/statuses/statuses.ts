@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, max, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, max, ne, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
@@ -6,8 +6,8 @@ import type { Tx } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
-import { getTeam } from '#/modules/teams/teams.ts';
-import { Id, Removed } from '#/modules/shared.ts';
+import { getTeam } from '#/modules/teams/service.ts';
+import { Id, Removed, changesOf } from '#/modules/shared.ts';
 
 const StatusType = z.number().int().min(1).max(5);
 
@@ -35,6 +35,27 @@ export const firstStatusOf = async (tx: Tx, teamId: string, type: number) => {
     .limit(1);
 
   return status;
+};
+
+/**
+ * Refuses taking the team's last status of a type away: new tasks need a to-do status, triage
+ * a backlog one, and a task moving teams one of its own type.
+ */
+const keepOneOfType = async (tx: Tx, status: { id: string; teamId: string; type: number }) => {
+  const [other] = await tx
+    .select({ id: statuses.id })
+    .from(statuses)
+    .where(
+      and(
+        eq(statuses.teamId, status.teamId),
+        eq(statuses.type, status.type),
+        ne(statuses.id, status.id),
+      ),
+    )
+    .limit(1)
+    .for('update');
+
+  if (!other) throw conflict('The team keeps at least one status of each type');
 };
 
 /** A team's statuses by type (started, unstarted, backlog, completed, cancelled), then order. */
@@ -100,14 +121,19 @@ const update = writes(PERMISSIONS.statusManage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const before = await getStatus(tx, id);
 
+    if (fields.type && fields.type !== before.type) await keepOneOfType(tx, before);
+
     const [status] = await tx
       .update(statuses)
-      .set(fields)
+      .set(changesOf(fields))
       .where(eq(statuses.id, id))
       .returning(columns);
 
     if (fields.type && fields.type !== before.type) {
-      await tx.update(tasks).set({ statusType: fields.type }).where(eq(tasks.statusId, id));
+      await tx
+        .update(tasks)
+        .set({ statusType: fields.type, statusChangedAt: new Date() })
+        .where(eq(tasks.statusId, id));
     }
 
     await liveSignal(tx, member.orgId, `statuses.${before.teamId}`, 'tasks');
@@ -168,6 +194,8 @@ const remove = writes(PERMISSIONS.statusManage)
       .limit(1);
 
     if (used) throw conflict('Tasks use this status: move them first');
+
+    await keepOneOfType(tx, status);
 
     await tx.delete(statuses).where(eq(statuses.id, input.id));
     await recordAudit(tx, member, AUDIT.statusRemoved, {

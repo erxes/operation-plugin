@@ -2,7 +2,7 @@ import { and, desc, eq, getTableColumns, gte, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
-import { CycleStatistics } from '#/db/columns.ts';
+import { CycleStatistics, DatedChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { cycles, tasks } from '#/db/schema.ts';
 import { notFound, refused, reads, writes } from '#/orpc.ts';
@@ -19,15 +19,18 @@ import {
   pageOf,
   Removed,
   type SortKey,
+  changesOf,
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
-import { getTeam } from '#/modules/teams/teams.ts';
-import { publishCycleChanges, publishCycleCreated } from './events.ts';
+import { getTeam, lockTeam } from '#/modules/teams/service.ts';
+import { cycleLabel, publishCycleChanges, publishCycleCreated } from './events.ts';
 import {
+  activeCycleOf,
   checkOverlap,
   cycleStatistics,
   endCycle,
   getCycle,
+  lockedCycle,
   nextCycleNumber,
   startCycle,
 } from './service.ts';
@@ -39,7 +42,7 @@ const Cycle = createSelectSchema(cycles, { statistics: CycleStatistics.nullable(
 });
 
 const Fields = z.object({
-  name: z.string().trim().min(1).max(200),
+  name: z.string().trim().min(1).max(200).nullable(),
   description: z.string().max(200_000).nullable(),
   startDate: DateInput,
   endDate: DateInput,
@@ -119,12 +122,13 @@ const create = writes(PERMISSIONS.cycleManage)
 
     if (first < today) throw refused("A new cycle can't start in the past");
 
+    await lockTeam(tx, team.id);
     await checkOverlap(tx, team.id, input);
     const number = await nextCycleNumber(tx, team.id);
 
     const [cycle] = await tx
       .insert(cycles)
-      .values({ ...input, orgId: member.orgId, number, name: input.name ?? `Cycle ${number}` })
+      .values({ ...input, orgId: member.orgId, number })
       .returning();
 
     if (!cycle) throw notFound('cycle');
@@ -132,16 +136,16 @@ const create = writes(PERMISSIONS.cycleManage)
     await publishCycleCreated(tx, member, cycle);
     await liveSignal(tx, member.orgId, 'cycles');
 
-    if (first !== today) return cycle;
+    if (first !== today || (await activeCycleOf(tx, team.id))) return cycle;
 
-    return (await startCycle(tx, cycle).catch(() => cycle)) ?? cycle;
+    return startCycle(tx, cycle);
   });
 
 const update = writes(PERMISSIONS.cycleManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Cycle)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    const before = await getCycle(tx, id);
+    const before = await lockedCycle(tx, id);
 
     if (before.isCompleted) throw refused("An ended cycle can't change");
 
@@ -162,7 +166,12 @@ const update = writes(PERMISSIONS.cycleManage)
     }
 
     await checkOverlap(tx, before.teamId, range, id);
-    const [cycle] = await tx.update(cycles).set(fields).where(eq(cycles.id, id)).returning();
+
+    const [cycle] = await tx
+      .update(cycles)
+      .set(changesOf(fields))
+      .where(eq(cycles.id, id))
+      .returning();
 
     if (!cycle) throw notFound('cycle');
 
@@ -179,11 +188,12 @@ const remove = writes(PERMISSIONS.cycleManage)
   .handler(async ({ input, context: { tx, member } }) => {
     const cycle = await getCycle(tx, input.id);
 
-    await tx.delete(cycles).where(eq(cycles.id, input.id));
+    await tx.update(tasks).set({ cycleId: null }).where(eq(tasks.cycleId, cycle.id));
+    await tx.delete(cycles).where(eq(cycles.id, cycle.id));
     await recordAudit(tx, member, AUDIT.cycleRemoved, {
       type: 'cycle',
       id: cycle.id,
-      label: cycle.name,
+      label: cycleLabel(cycle),
     });
     await liveSignal(tx, member.orgId, 'cycles', 'tasks');
 
@@ -193,19 +203,19 @@ const remove = writes(PERMISSIONS.cycleManage)
 const start = writes(PERMISSIONS.cycleManage)
   .input(z.object({ id: Id }))
   .output(Cycle)
-  .handler(async ({ input, context: { tx } }) => startCycle(tx, await getCycle(tx, input.id)));
+  .handler(async ({ input, context: { tx } }) => startCycle(tx, await lockedCycle(tx, input.id)));
 
 const end = writes(PERMISSIONS.cycleEnd)
   .input(z.object({ id: Id }))
   .output(z.object({ ended: Cycle, next: Cycle, unfinishedTaskIds: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const result = await endCycle(tx, await getCycle(tx, input.id), member.userId);
+    const result = await endCycle(tx, await lockedCycle(tx, input.id), member.userId);
 
     // Ended early by a member; the cycle job ends the others on their day.
     await recordAudit(tx, member, AUDIT.cycleEnded, {
       type: 'cycle',
       id: result.ended.id,
-      label: result.ended.name,
+      label: cycleLabel(result.ended),
       changes: { unfinishedTaskIds: result.unfinishedTaskIds, nextCycleId: result.next.id },
     });
 
@@ -213,21 +223,41 @@ const end = writes(PERMISSIONS.cycleEnd)
   });
 
 /**
- * Scope, started and completed, by assignee and project, with the daily
- * chart. An ended cycle answers with what it froze when it ended.
+ * Scope, started and completed, by assignee and project, with the daily chart; `assigneeId`
+ * narrows it to one assignee's work, `null` to the unassigned work. An ended cycle answers with
+ * what it froze when it ended: its open tasks have moved on, so live numbers would leave them out.
+ * It froze each assignee's totals but not their charts, so a narrowed one has no chart.
  */
 const progress = reads(PERMISSIONS.cycleView)
-  .input(z.object({ id: Id, assigneeId: Id.optional() }))
-  .output(CycleStatistics)
+  .input(z.object({ id: Id, assigneeId: Id.nullable().optional() }))
+  .output(CycleStatistics.extend({ chart: DatedChart.nullable() }))
   .handler(async ({ input, context: { tx } }) => {
     const cycle = await getCycle(tx, input.id);
+    const today = dayIn(new Date(), (await settingsOf(tx)).timezone);
+    const frozen = cycle.isCompleted ? cycle.statistics : null;
 
-    if (cycle.isCompleted && cycle.statistics && !input.assigneeId) return cycle.statistics;
+    if (!frozen) {
+      const live = await cycleStatistics(tx, cycle, input.assigneeId);
 
-    return cycleStatistics(tx, cycle, input.assigneeId);
+      return { ...live, chart: { ...live.chart, today } };
+    }
+
+    if (input.assigneeId === undefined) return { ...frozen, chart: { ...frozen.chart, today } };
+
+    const row = frozen.progressByMember.find((entry) => entry.assigneeId === input.assigneeId);
+
+    return {
+      ...frozen,
+      progress: {
+        totalScope: row?.totalScope ?? 0,
+        totalStartedScope: row?.totalStartedScope ?? 0,
+        totalCompletedScope: row?.totalCompletedScope ?? 0,
+      },
+      chart: null,
+    };
   });
 
-/** A team's cycles with how far each got, newest first (for the cycles page). */
+/** A team's cycles with how far each got, newest first (for the cycles page); an ended one as it froze. */
 const summaries = reads(PERMISSIONS.cycleView)
   .input(z.object({ teamId: Id }))
   .output(
@@ -240,10 +270,12 @@ const summaries = reads(PERMISSIONS.cycleView)
       }),
     ),
   )
-  .handler(async ({ input, context: { tx } }) =>
-    tx
+  .handler(async ({ input, context: { tx } }) => {
+    const rows = await tx
       .select({
         id: cycles.id,
+        isCompleted: cycles.isCompleted,
+        statistics: cycles.statistics,
         totalScope: totals.totalScope,
         startedScope: totals.totalStartedScope,
         completedScope: totals.totalCompletedScope,
@@ -252,8 +284,19 @@ const summaries = reads(PERMISSIONS.cycleView)
       .leftJoin(tasks, eq(tasks.cycleId, cycles.id))
       .where(eq(cycles.teamId, input.teamId))
       .groupBy(cycles.id)
-      .orderBy(desc(cycles.startDate)),
-  );
+      .orderBy(desc(cycles.startDate));
+
+    return rows.map(({ isCompleted, statistics, ...live }) =>
+      isCompleted && statistics
+        ? {
+            id: live.id,
+            totalScope: statistics.progress.totalScope,
+            startedScope: statistics.progress.totalStartedScope,
+            completedScope: statistics.progress.totalCompletedScope,
+          }
+        : live,
+    );
+  });
 
 export const cycleProcedures = {
   list,

@@ -116,9 +116,40 @@ const { runMigrations } = await import('#/db/migrate.ts');
 
 await runMigrations();
 
+/**
+ * Waits until no session is left on `name`, for at most `tries` tenths of a second: an ended
+ * pool's sessions take a moment to close on the server.
+ */
+const closed = async (client: Client, name: string, tries = 50): Promise<void> => {
+  const { rows } = await client.query<{ open: number }>(
+    'SELECT count(*)::int AS open FROM pg_stat_activity WHERE datname = $1',
+    [name],
+  );
+
+  if (rows[0]?.open === 0 || tries === 0) return;
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 100);
+  });
+
+  return closed(client, name, tries - 1);
+};
+
 afterAll(async () => {
   const { pool } = await import('#/db/client.ts');
 
   await pool.end();
-  await run(adminUrl, `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+
+  // Dropping it while the pool's sessions still close kills them, and the clients report it as
+  // an unhandled error ("terminating connection due to administrator command").
+  const admin = new Client({ connectionString: adminUrl });
+
+  await admin.connect();
+
+  try {
+    await closed(admin, database);
+    await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+  } finally {
+    await admin.end();
+  }
 });

@@ -45,10 +45,11 @@ describe('task properties', () => {
   it('reads the values core’s fields can show, leaving out anything else stored', async () => {
     const { lead, task } = await setup();
 
-    await call(
-      router.tasks.update,
-      { id: task.id, propertiesData: { size: 'L', tags: ['a', 'b'], broken: { nested: 1 } } },
-      as(lead),
+    // Stored as an older save may have left it.
+    await withOrg(lead.orgId, (tx) =>
+      updateTask(tx, lead, task.id, {
+        propertiesData: { size: 'L', tags: ['a', 'b'], broken: { nested: 1 } },
+      }),
     );
 
     expect(await call(router.tasks.properties, { id: task.id }, as(lead))).toEqual({

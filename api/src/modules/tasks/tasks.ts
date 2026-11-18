@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
-import { notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
+import { notFound, reads, writes, writesThroughCore } from '#/orpc.ts';
 import {
   afterCursor,
   contains,
@@ -41,7 +41,7 @@ export const TaskFilter = z.object({
   /** A customer's or company's Tasks tab: tasks for any of these customers or companies. */
   customerIds: IdList.optional(),
   companyIds: IdList.optional(),
-  /** The bar's rules (`ui/src/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
+  /** The bar's rules (`ui/src/modules/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
   search: z.string().trim().max(200).optional(),
 });
@@ -95,7 +95,14 @@ const list = reads(PERMISSIONS.taskView)
       sort: z.enum(['status', 'updated', 'created']).default('status'),
     }),
   )
-  .output(CountedPage(Task))
+  .output(
+    CountedPage(Task).extend({
+      /** How many match in each status, for the board's columns. */
+      statusCounts: z.array(
+        z.object({ statusId: z.string(), statusType: z.number(), count: z.number() }),
+      ),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = SORTS[input.sort];
     const where = taskConditions(member.userId, input);
@@ -122,6 +129,15 @@ const list = reads(PERMISSIONS.taskView)
       items: page.items.map((row) => row.task),
       nextCursor: page.nextCursor,
       ...(await countOf(tx, tasks, where)),
+      statusCounts: await tx
+        .select({
+          statusId: tasks.statusId,
+          statusType: tasks.statusType,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(tasks)
+        .where(where)
+        .groupBy(tasks.statusId, tasks.statusType),
     };
   });
 
@@ -138,11 +154,9 @@ const create = writes(PERMISSIONS.taskCreate)
 const update = writes(PERMISSIONS.taskUpdate)
   .input(TaskChanges.extend({ id: Id }))
   .output(Task)
-  .handler(({ input: { id, ...changes }, context: { tx, member } }) => {
-    if (Object.keys(changes).length === 0) throw refused('Nothing to change');
-
-    return updateTask(tx, member, id, changes);
-  });
+  .handler(({ input: { id, ...changes }, context: { tx, member } }) =>
+    updateTask(tx, member, id, changes),
+  );
 
 const remove = writes(PERMISSIONS.taskRemove)
   .input(z.object({ id: Id }))
@@ -167,11 +181,9 @@ const removeMany = writes(PERMISSIONS.taskRemove)
 const updateMany = writes(PERMISSIONS.taskUpdate)
   .input(z.object({ ids: z.array(Id).min(1).max(200), changes: BulkChanges }))
   .output(z.array(Task))
-  .handler(({ input: { ids, changes }, context: { tx, member } }) => {
-    if (Object.keys(changes).length === 0) throw refused('Nothing to change');
-
-    return updateTasks(tx, member, ids, changes);
-  });
+  .handler(({ input: { ids, changes }, context: { tx, member } }) =>
+    updateTasks(tx, member, ids, changes),
+  );
 
 /** The task's custom field values, for its Properties tab. */
 const properties = reads(PERMISSIONS.taskView)

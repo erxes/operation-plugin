@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { projects } from '#/db/schema.ts';
 
 /**
- * What the projects list's bar can filter by (`ui/src/projects/useProjectFields.ts`), compiled by
+ * What the projects list's bar can filter by (`ui/src/modules/projects/useProjectFields.ts`), compiled by
  * core's `compileFilter`. Status and priority are numbers the bar picks as text.
  */
 export const PROJECT_FILTER_FIELDS = {

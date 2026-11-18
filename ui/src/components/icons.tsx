@@ -11,7 +11,7 @@ import {
   IconCircleXFilled,
 } from '@tabler/icons-react';
 import { cn } from 'erxes-ui';
-import { STATUS_TYPES } from '../lib/types.ts';
+import { STATUS_TYPES } from '~/lib/types.ts';
 
 const STATUS_ICONS = {
   [STATUS_TYPES.backlog]: IconCircleDashed,

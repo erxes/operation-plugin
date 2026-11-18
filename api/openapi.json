@@ -237,6 +237,30 @@
                       "maxLength": 64
                     },
                     "default": []
+                  },
+                  "statusNames": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name"
+                      ]
+                    },
+                    "default": []
                   }
                 },
                 "required": [
@@ -1459,13 +1483,36 @@
                     },
                     "totalCapped": {
                       "type": "boolean"
+                    },
+                    "statusCounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "statusId": {
+                            "type": "string"
+                          },
+                          "statusType": {
+                            "type": "number"
+                          },
+                          "count": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "statusId",
+                          "statusType",
+                          "count"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "items",
                     "nextCursor",
                     "totalCount",
-                    "totalCapped"
+                    "totalCapped",
+                    "statusCounts"
                   ]
                 }
               }
@@ -1869,13 +1916,6 @@
                       }
                     ]
                   },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  },
                   "teamId": {
                     "type": "string",
                     "minLength": 1,
@@ -2261,13 +2301,6 @@
                         "type": "null"
                       }
                     ]
-                  },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
                   },
                   "teamId": {
                     "type": "string",
@@ -5531,13 +5564,6 @@
                       }
                     ]
                   },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  },
                   "convertedFromId": {
                     "type": "string",
                     "minLength": 1,
@@ -5868,13 +5894,6 @@
                         "type": "null"
                       }
                     ]
-                  },
-                  "propertiesData": {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
                   },
                   "id": {
                     "type": "string",
@@ -6293,11 +6312,15 @@
                           "completed"
                         ]
                       }
+                    },
+                    "today": {
+                      "type": "string"
                     }
                   },
                   "required": [
                     "totalScope",
-                    "chartData"
+                    "chartData",
+                    "today"
                   ]
                 }
               }
@@ -7287,7 +7310,14 @@
                             "maximum": 2147483647
                           },
                           "name": {
-                            "type": "string"
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "description": {
                             "anyOf": [
@@ -7558,7 +7588,14 @@
                         "maximum": 2147483647
                       },
                       "name": {
-                        "type": "string"
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "description": {
                         "anyOf": [
@@ -7806,7 +7843,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8021,9 +8065,16 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "anyOf": [
@@ -8081,7 +8132,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8296,9 +8354,16 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "anyOf": [
@@ -8354,7 +8419,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8646,7 +8718,14 @@
                       "maximum": 2147483647
                     },
                     "name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
                       "anyOf": [
@@ -8896,7 +8975,14 @@
                           "maximum": 2147483647
                         },
                         "name": {
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "description": {
                           "anyOf": [
@@ -9109,7 +9195,14 @@
                           "maximum": 2147483647
                         },
                         "name": {
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "description": {
                           "anyOf": [
@@ -9342,9 +9435,16 @@
                     "maxLength": 64
                   },
                   "assigneeId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -9448,37 +9548,48 @@
                       }
                     },
                     "chart": {
-                      "type": "object",
-                      "properties": {
-                        "totalScope": {
-                          "type": "number"
-                        },
-                        "chartData": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "date": {
-                                "type": "string"
-                              },
-                              "started": {
-                                "type": "number"
-                              },
-                              "completed": {
-                                "type": "number"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "totalScope": {
+                              "type": "number"
+                            },
+                            "chartData": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "date": {
+                                    "type": "string"
+                                  },
+                                  "started": {
+                                    "type": "number"
+                                  },
+                                  "completed": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "date",
+                                  "started",
+                                  "completed"
+                                ]
                               }
                             },
-                            "required": [
-                              "date",
-                              "started",
-                              "completed"
-                            ]
-                          }
+                            "today": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "totalScope",
+                            "chartData",
+                            "today"
+                          ]
+                        },
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "totalScope",
-                        "chartData"
                       ]
                     }
                   },
@@ -9879,13 +9990,6 @@
                             "type": "null"
                           }
                         ]
-                      },
-                      "propertiesData": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {}
                       }
                     }
                   }
@@ -10113,13 +10217,6 @@
                             "type": "null"
                           }
                         ]
-                      },
-                      "propertiesData": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {}
                       }
                     }
                   }

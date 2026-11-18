@@ -1,9 +1,8 @@
 import { ColorMark } from './ColorMark.tsx';
-import { cn, toIsoDay, useFormat } from 'erxes-ui';
-import { useState } from 'react';
+import { cn, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { percent } from '../lib/format.ts';
-import type { Progress, ProgressChart as Chart } from '../lib/types.ts';
+import { percent } from '~/lib/format.ts';
+import type { Progress, ProgressChart as Chart } from '~/lib/types.ts';
 
 const STARTED = '#F59E0B';
 const COMPLETED = '#16A34A';
@@ -205,13 +204,12 @@ const ChartLegend = () => {
 export const ProgressChart = ({ chart }: { chart: Chart }) => {
   const { t } = useTranslation('operation');
   const format = useFormat();
-  const [today] = useState(() => toIsoDay(new Date()));
   const days = chart.chartData;
 
   if (!days.length) return null;
 
   // The axis spans the whole period; the lines stop at today, as the days after haven't happened.
-  const drawn = days.filter((day) => day.date <= today);
+  const drawn = days.filter((day) => day.date <= chart.today);
 
   const labels = [0, Math.floor((days.length - 1) / 2), days.length - 1].filter(
     (index, position, all) => all.indexOf(index) === position,

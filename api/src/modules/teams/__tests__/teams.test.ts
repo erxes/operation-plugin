@@ -1,7 +1,7 @@
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
 import { EVENTS } from '#/core.ts';
-import { ESTIMATE_TYPES } from '#/db/schema.ts';
+import { ESTIMATE_TYPES, STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
 import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
 
@@ -29,6 +29,35 @@ describe('teams', () => {
     const [added] = await eventsOf(orgId, EVENTS.teamMemberAdded);
 
     expect(added?.notify?.userIds).toEqual(['a']);
+  });
+
+  it('names its default statuses in the creator’s language when given', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+
+    const team = await call(
+      router.teams.create,
+      {
+        name: 'Ops',
+        statusNames: [
+          { type: STATUS_TYPES.unstarted, name: 'Хийх' },
+          { type: STATUS_TYPES.completed, name: 'Дууссан' },
+        ],
+      },
+      as(lead),
+    );
+
+    expect(
+      (await call(router.statuses.list, { teamId: team.id }, as(lead))).map((status) => [
+        status.type,
+        status.name,
+      ]),
+    ).toEqual([
+      [STATUS_TYPES.started, 'In progress'],
+      [STATUS_TYPES.unstarted, 'Хийх'],
+      [STATUS_TYPES.backlog, 'Backlog'],
+      [STATUS_TYPES.completed, 'Дууссан'],
+      [STATUS_TYPES.cancelled, 'Cancelled'],
+    ]);
   });
 
   it('lists the member’s own teams and those taking triage', async () => {

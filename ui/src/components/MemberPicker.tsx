@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { MemberLink, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { memberName, useMemberSearch, useMembers } from '../lib/members.ts';
-import { orpc } from '../orpc.ts';
+import { memberName, useMemberSearch, useMembers } from '~/lib/members.ts';
+import { orpc } from '~/orpc.ts';
 import { MemberAvatar } from './MemberAvatar.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
 import type { Variant } from './pickers.tsx';
@@ -14,7 +14,7 @@ import type { Variant } from './pickers.tsx';
  * Members of the given teams, or anyone in the organisation found by
  * `search` when no team is given. `keepId` is looked up too, for its name.
  */
-export const useMemberOptions = (teamIds: string[] | undefined, keepId?: string | null) => {
+export const useTeamMemberOptions = (teamIds: string[] | undefined, keepId?: string | null) => {
   const [search, setSearch] = useState('');
   const inTeams = Boolean(teamIds?.length);
 
@@ -61,7 +61,7 @@ export const MemberPicker = ({
   none?: string;
 }) => {
   const { t } = useTranslation('operation');
-  const { current, ...members } = useMemberOptions(teamIds, value);
+  const { current, ...members } = useTeamMemberOptions(teamIds, value);
 
   return (
     <Picker
@@ -75,7 +75,10 @@ export const MemberPicker = ({
         rest.display ??
         (current ? (
           <>
-            <MemberAvatar member={current} />
+            {/* The trigger's name says who; the initials only repeat it. */}
+            <span aria-hidden="true" className="inline-flex">
+              <MemberAvatar member={current} />
+            </span>
             <span className={rest.iconOnly ? 'sr-only' : 'truncate'}>{memberName(current)}</span>
           </>
         ) : rest.iconOnly ? (

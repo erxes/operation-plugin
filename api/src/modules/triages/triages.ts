@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
-import { STATUS_TYPES, teams, triages } from '#/db/schema.ts';
+import { STATUS_TYPES, triages } from '#/db/schema.ts';
 import { notFound, refused, reads, writes } from '#/orpc.ts';
 import {
   afterCursor,
@@ -19,12 +19,14 @@ import {
   PageInput,
   pageOf,
   Priority,
+  changesOf,
 } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
-import { getTeam, teamMemberIds } from '#/modules/teams/teams.ts';
+import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/service.ts';
+import { checkTags } from '#/modules/tags/tags.ts';
 import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
 import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 
@@ -107,7 +109,8 @@ const create = writes(PERMISSIONS.triageCreate)
 
     if (!team.triageEnabled) throw refused("The team doesn't take triage requests");
 
-    await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, team.id)).for('update');
+    await checkTags(tx, input.tagIds);
+    await lockTeam(tx, team.id);
 
     const [last] = await tx
       .select({ number: max(triages.number) })
@@ -140,7 +143,13 @@ const update = writes(PERMISSIONS.triageUpdate)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const before = await getTriage(tx, id);
 
-    const [triage] = await tx.update(triages).set(fields).where(eq(triages.id, id)).returning();
+    await checkTags(tx, fields.tagIds);
+
+    const [triage] = await tx
+      .update(triages)
+      .set(changesOf(fields))
+      .where(eq(triages.id, id))
+      .returning();
 
     if (!triage) throw notFound('triage request');
 
@@ -222,7 +231,13 @@ const accept = writes(PERMISSIONS.triageConvert)
     const triage = await getTriage(tx, input.id);
     const status = await startStatus(tx, triage.teamId, input);
 
-    await tx.delete(triages).where(eq(triages.id, triage.id));
+    // Whoever deletes it accepts it: an accept beside this one waits, then finds it gone.
+    const [taken] = await tx
+      .delete(triages)
+      .where(eq(triages.id, triage.id))
+      .returning({ id: triages.id });
+
+    if (!taken) throw notFound('triage request');
 
     const task = await createTask(
       tx,

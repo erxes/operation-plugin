@@ -7,6 +7,7 @@ import type { ContractRouterClient } from '@orpc/contract';
 import { OpenAPILink } from '@orpc/openapi-client/fetch';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
+import { unique } from './helpers.ts';
 
 export const OWNER_STATE = resolve(import.meta.dirname, 'test-results/.auth/owner.json');
 
@@ -84,16 +85,20 @@ export const pluginClient = async (
  * each rule with the elements that break it.
  */
 export const expectAccessible = async (page: Page) => {
-  // Colours are checked at rest; spinners and pulses loop forever, so only
-  // animations that end are waited for.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== 'running' ||
-          animation.effect?.getTiming().iterations === Infinity,
-      ),
+  // Colours are checked at rest, on the loaded page: no skeleton shows, and every animation that
+  // ends has ended (spinners loop forever).
+  await page.waitForFunction(
+    () =>
+      ![...document.querySelectorAll('.animate-pulse')].some((element) =>
+        element.checkVisibility(),
+      ) &&
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            animation.effect?.getTiming().iterations === Infinity,
+        ),
   );
 
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -103,15 +108,20 @@ export const expectAccessible = async (page: Page) => {
     .map(
       (violation) =>
         `${violation.id} (${violation.impact}): ${violation.help}\n${violation.nodes
-          .map((node) => `  ${node.target.join(' ')}\n    ${node.html.slice(0, 200)}`)
+          .map(
+            (node) =>
+              `  ${node.target.join(' ')}\n    ${node.html.slice(0, 200)}\n    ${node.failureSummary ?? ''}`,
+          )
           .join('\n')}`,
     );
 
   expect(blocking, `axe on ${page.url()}`).toEqual([]);
 };
 
+type Team = Awaited<ReturnType<Client['teams']['create']>>;
+
 export const test = base.extend<
-  { api: ReturnType<typeof coreClient>; operation: Client; errors: string[] },
+  { api: ReturnType<typeof coreClient>; operation: Client; errors: string[]; team: Team },
   PluginOptions
 >({
   pluginURL: ['http://localhost:3399', { option: true, scope: 'worker' }],
@@ -121,13 +131,38 @@ export const test = base.extend<
   operation: async ({ page, baseURL, pluginURL }, use) => {
     await use(await pluginClient(page.request, baseURL, pluginURL));
   },
-  // Uncaught errors in the page: a spec that ends with any fails.
-  errors: async ({ page }, use) => {
-    const errors: string[] = [];
+  // What went wrong in the page, in every spec: uncaught errors, console errors and React's
+  // warnings, and requests answered 4xx or 5xx. A spec that ends with any fails.
+  errors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
 
-    page.on('pageerror', (error) => errors.push(error.message));
-    await use(errors);
-    expect(errors, 'uncaught errors in the page').toEqual([]);
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error' || message.type() === 'warning') {
+          errors.push(`${message.type()}: ${message.text()}`);
+        }
+      });
+      page.on('response', (response) => {
+        if (response.status() >= 400) {
+          errors.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+        }
+      });
+      await use(errors);
+      expect(errors, 'errors in the page').toEqual([]);
+    },
+    { auto: true },
+  ],
+  // A team of the owner's own for one test, with triage and cycles on. It goes when the test
+  // ends, so the owner's sidebar doesn't grow with every spec. The page leaves first: it would
+  // refetch the removed team on the live signal and get a 404.
+  team: async ({ page, operation }, use, info) => {
+    const name = unique(`Team ${info.project.name}`);
+    const team = await operation.teams.create({ name, triageEnabled: true, cycleEnabled: true });
+
+    await use(team);
+    await page.goto('about:blank');
+    await operation.teams.remove({ id: team.id });
   },
 });
 

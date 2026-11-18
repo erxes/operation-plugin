@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useLiveSignal } from 'erxes-ui';
-import { PLUGIN } from '../orpc.ts';
+import { PLUGIN } from '~/orpc.ts';
 
 /**
  * Refetches `keys` when the API signals any of `topics` (`liveSignal` in

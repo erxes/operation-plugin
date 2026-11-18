@@ -1,12 +1,13 @@
-import { and, asc, eq, getTableColumns, ilike, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, ilike, inArray, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
 import { uniqueViolation } from '#/db/client.ts';
 import { projects, tags, tasks, triages } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
-import { contains, Id, Removed } from '#/modules/shared.ts';
+import { contains, Id, Removed, changesOf } from '#/modules/shared.ts';
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(100),
@@ -18,6 +19,15 @@ const { orgId, ...columns } = getTableColumns(tags);
 const Tag = createSelectSchema(tags).omit({ orgId: true });
 
 const isTaken = (error: unknown) => uniqueViolation(error) !== undefined;
+
+/** A task, project or request takes only tags that exist. */
+export const checkTags = async (tx: Tx, tagIds: string[] | undefined) => {
+  if (!tagIds?.length) return;
+
+  const rows = await tx.select({ id: tags.id }).from(tags).where(inArray(tags.id, tagIds));
+
+  if (rows.length !== new Set(tagIds).size) throw notFound('tag');
+};
 
 const list = reads(PERMISSIONS.taskView)
   .input(z.object({ search: z.string().trim().max(100).optional() }))
@@ -51,7 +61,7 @@ const update = writes(PERMISSIONS.tagManage)
   .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
     const [tag] = await tx
       .update(tags)
-      .set(fields)
+      .set(changesOf(fields))
       .where(eq(tags.id, id))
       .returning(columns)
       .catch((error: unknown) => {

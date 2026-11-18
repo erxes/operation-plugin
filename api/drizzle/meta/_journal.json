@@ -36,6 +36,27 @@
       "when": 1794876282902,
       "tag": "0004_customer_relations",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794906674375,
+      "tag": "0005_drop_unused_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794906767067,
+      "tag": "0006_org_scoped_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794913601281,
+      "tag": "0007_optional_cycle_name",
+      "breakpoints": true
     }
   ]
 }

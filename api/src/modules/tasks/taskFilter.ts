@@ -7,7 +7,7 @@ import {
   invalidFilter,
   list,
 } from '@erxes/plugin-sdk/filter';
-import { and, eq, gt, gte, isNull, lt, lte, not, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, not, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { cycles, STATUS_TYPES, tasks } from '#/db/schema.ts';
 
@@ -15,7 +15,7 @@ import { cycles, STATUS_TYPES, tasks } from '#/db/schema.ts';
 type RuleContext = { userId: string; teamId: string | undefined };
 
 /**
- * What the tasks list's bar can filter by (`ui/src/tasks/useTaskFields.tsx`), compiled by core's
+ * What the tasks list's bar can filter by (`ui/src/modules/tasks/useTaskFields.tsx`), compiled by core's
  * `compileFilter`. Status types and priorities are numbers the bar picks as text.
  */
 const FIELDS = new Map<string, FilterColumn>(
@@ -45,25 +45,29 @@ const CYCLE_WINDOWS = ['none', 'current', 'previous', 'upcoming', 'anyPast', 'an
 
 type CycleWindow = (typeof CYCLE_WINDOWS)[number];
 
+/**
+ * By the cycles' state, which the daily check keeps by calendar days in the organisation's time
+ * zone: the active cycle is current through its last day.
+ */
 const cycleWindow = (window: CycleWindow, teamId: string | undefined) => {
   if (window === 'none') return isNull(tasks.cycleId);
 
   const team = teamId ? eq(cycles.teamId, teamId) : undefined;
-  const now = new Date();
+  const upcoming = and(eq(cycles.isActive, false), eq(cycles.isCompleted, false));
 
   if (window === 'previous' || window === 'upcoming') {
     // Each team's latest ended, or next starting, cycle.
     const latest = sql`(select distinct on (${cycles.teamId}) ${cycles.id} from ${cycles}
-      where ${and(team, window === 'previous' ? lt(cycles.endDate, now) : gt(cycles.startDate, now))}
+      where ${and(team, window === 'previous' ? eq(cycles.isCompleted, true) : upcoming)}
       order by ${cycles.teamId}, ${window === 'previous' ? sql`${cycles.endDate} desc` : sql`${cycles.startDate} asc`})`;
 
     return sql`${tasks.cycleId} in ${latest}`;
   }
 
   const when = {
-    current: and(lte(cycles.startDate, now), gte(cycles.endDate, now)),
-    anyPast: lt(cycles.endDate, now),
-    anyFuture: gt(cycles.startDate, now),
+    current: eq(cycles.isActive, true),
+    anyPast: eq(cycles.isCompleted, true),
+    anyFuture: upcoming,
   }[window];
 
   return sql`${tasks.cycleId} in (select ${cycles.id} from ${cycles} where ${and(team, when)})`;

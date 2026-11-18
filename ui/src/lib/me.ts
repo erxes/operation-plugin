@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { orpc, statusOf } from '../orpc.ts';
+import { orpc, statusOf } from '~/orpc.ts';
 
 /** The signed-in member. The API decides; this only hides what would be refused. */
 export const useMe = () => {

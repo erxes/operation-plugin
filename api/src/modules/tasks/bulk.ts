@@ -8,6 +8,7 @@ import { notFound, refused } from '#/orpc.ts';
 import { checkCycle, statusFor } from './queries.ts';
 import { publishTaskChanges } from './events.ts';
 import { type Actor, type Task, TaskFields } from './service.ts';
+import { changesOf } from '#/modules/shared.ts';
 
 /** What the list's selection can change on many tasks at once. */
 export const BulkChanges = TaskFields.pick({
@@ -81,6 +82,8 @@ const checkChanges = async (tx: Tx, before: Task[], input: BulkChanges) => {
  * records for one. Returns the tasks as they are now.
  */
 export const updateTasks = async (tx: Tx, actor: Actor, ids: string[], input: BulkChanges) => {
+  changesOf(input);
+
   // Locked, in id order so two bulk changes can't deadlock: a task can't move
   // team or go away between these checks and the update, so the events and
   // signals cover exactly the tasks the update changes.
