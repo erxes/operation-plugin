@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, max, ne, notExists, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, max, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
@@ -27,28 +27,6 @@ export const getCycle = async (tx: Tx, id: string) => {
   if (!cycle) throw notFound('cycle');
 
   return cycle;
-};
-
-export const checkOverlap = async (
-  tx: Tx,
-  teamId: string,
-  range: { startDate: Date; endDate: Date },
-  except?: string,
-) => {
-  const [other] = await tx
-    .select({ id: cycles.id })
-    .from(cycles)
-    .where(
-      and(
-        eq(cycles.teamId, teamId),
-        except ? ne(cycles.id, except) : undefined,
-        lte(cycles.startDate, range.endDate),
-        gte(cycles.endDate, range.startDate),
-      ),
-    )
-    .limit(1);
-
-  if (other) throw refused('The dates overlap another cycle of the team');
 };
 
 /** The team's next cycle number; locks the team so two cycles never share one. */

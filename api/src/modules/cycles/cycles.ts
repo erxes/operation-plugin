@@ -3,6 +3,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import { CycleStatistics, DatedChart } from '#/db/columns.ts';
+import { exclusionViolation } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { cycles, tasks } from '#/db/schema.ts';
 import { notFound, refused, reads, writes } from '#/orpc.ts';
@@ -22,11 +23,10 @@ import {
   changesOf,
 } from '#/modules/shared.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
-import { getTeam, lockTeam } from '#/modules/teams/service.ts';
+import { getTeam } from '#/modules/teams/service.ts';
 import { cycleLabel, publishCycleChanges, publishCycleCreated } from './events.ts';
 import {
   activeCycleOf,
-  checkOverlap,
   cycleStatistics,
   endCycle,
   getCycle,
@@ -40,6 +40,11 @@ const { orgId, ...columns } = getTableColumns(cycles);
 const Cycle = createSelectSchema(cycles, { statistics: CycleStatistics.nullable() }).omit({
   orgId: true,
 });
+
+/** A team's cycles never share a day (`operation_cycles_no_overlap`). */
+const refuseOverlap = (error: unknown): never => {
+  throw exclusionViolation(error) ? refused('The dates overlap another cycle of the team') : error;
+};
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(200).nullable(),
@@ -122,14 +127,13 @@ const create = writes(PERMISSIONS.cycleManage)
 
     if (first < today) throw refused("A new cycle can't start in the past");
 
-    await lockTeam(tx, team.id);
-    await checkOverlap(tx, team.id, input);
     const number = await nextCycleNumber(tx, team.id);
 
     const [cycle] = await tx
       .insert(cycles)
       .values({ ...input, orgId: member.orgId, number })
-      .returning();
+      .returning()
+      .catch(refuseOverlap);
 
     if (!cycle) throw notFound('cycle');
 
@@ -165,13 +169,12 @@ const update = writes(PERMISSIONS.cycleManage)
       }
     }
 
-    await checkOverlap(tx, before.teamId, range, id);
-
     const [cycle] = await tx
       .update(cycles)
       .set(changesOf(fields))
       .where(eq(cycles.id, id))
-      .returning();
+      .returning()
+      .catch(refuseOverlap);
 
     if (!cycle) throw notFound('cycle');
 

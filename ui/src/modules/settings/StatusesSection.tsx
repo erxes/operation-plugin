@@ -15,8 +15,8 @@ import {
 } from '@dnd-kit/sortable';
 import { IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Form, Input, Skeleton } from 'erxes-ui';
-import { useState } from 'react';
+import { Button, Form, Input, Skeleton, useSortAccessibility } from 'erxes-ui';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
@@ -94,6 +94,13 @@ const StatusGroup = ({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // dnd-kit numbers its screen-reader text from 0 in each copy of it: web's lists share that id.
+  const dndId = useId();
+
+  const accessibility = useSortAccessibility(
+    (id) => statuses.find((status) => status.id === id)?.name ?? '',
+  );
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
 
@@ -118,7 +125,13 @@ const StatusGroup = ({
             {t('no-statuses-of-type', 'No statuses of this type.')}
           </p>
         )}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext
+          id={dndId}
+          sensors={sensors}
+          accessibility={accessibility}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+        >
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
             <ul className="divide-y">
               {statuses.map((status) => (

@@ -57,6 +57,13 @@
       "when": 1794913601281,
       "tag": "0007_optional_cycle_name",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795006332717,
+      "tag": "0008_cycles_no_overlap",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import { IconCalendar } from '@tabler/icons-react';
 import { Badge, cn, useFormat } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ColorMark } from '~/components/ColorMark.tsx';
 import { PriorityIcon } from '~/components/icons.tsx';
@@ -73,9 +74,12 @@ export const CardBody = ({ task, team, tags, assignee }: CardProps) => {
 
 /** A task on the board: drag it (or Space, arrows, Space) to another column. */
 export const BoardCard = ({ disabled, ...props }: CardProps & { disabled: boolean }) => {
+  const { t } = useTranslation('operation');
+
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: props.task.id,
     disabled,
+    attributes: { roleDescription: t('movable-card', 'movable card') },
   });
 
   return (

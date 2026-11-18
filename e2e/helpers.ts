@@ -4,11 +4,13 @@ import { expect, type Page } from '@playwright/test';
 export const row = (page: Page, name: string) =>
   page.locator('li[data-record-row]').filter({ hasText: name });
 
-/** Core's side panel, where a record opens and a new one is drafted. */
+/** Core's side panel, where a record opens and a new one is drafted, in English or Mongolian. */
 export const panel = (page: Page) =>
-  page
-    .getByRole('complementary')
-    .filter({ has: page.getByRole('separator', { name: 'Resize side panel' }) });
+  page.getByRole('complementary').filter({
+    has: page.getByRole('separator', {
+      name: /^(Resize side panel|Хажуу самбарын өргөнийг өөрчлөх)$/,
+    }),
+  });
 
 /** A team's page: tasks, projects, cycles or triage. */
 export const teamPage = (teamId: string, name: 'tasks' | 'projects' | 'cycles' | 'triage') =>

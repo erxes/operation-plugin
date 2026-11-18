@@ -53,8 +53,8 @@ const AddButton = ({
 };
 
 /**
- * "Tasks" on a customer, a company or another plugin's record: the tasks of its customers and
- * companies, newest first. A task opens on top in the same panel; Add starts one for them.
+ * "Tasks" on a customer or a company: their tasks, newest first. A task opens on top in the same
+ * panel; Add starts one for them.
  */
 export const TasksTab = (props: TRelationTabProps) => {
   const { t } = useTranslation('operation');
@@ -96,8 +96,8 @@ export const TasksTab = (props: TRelationTabProps) => {
 };
 
 /**
- * "Projects" on a customer, a company or another plugin's record: the projects of its customers
- * and companies, newest first. A project opens on top in the same panel; Add starts one for them.
+ * "Projects" on a customer or a company: their projects, newest first. A project opens on top in
+ * the same panel; Add starts one for them.
  */
 export const ProjectsTab = (props: TRelationTabProps) => {
   const { t } = useTranslation('operation');

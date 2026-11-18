@@ -96,17 +96,39 @@ describe('task properties', () => {
     expect(asked).toMatchObject([{ appliesTo: { team: [task.teamId] }, patch: { size: 'L' } }]);
   });
 
-  it('answers 400 with core’s reason when core refuses the patch', async () => {
+  it('passes core’s refusal on with its status, code and data', async () => {
     const { patch } = await setup();
 
     const refusal = new ORPCError('INVALID_FIELD_VALUE', {
       status: 400,
       message: 'size takes S, M or L',
+      data: { field: 'size' },
     });
 
     await expect(patch({ size: 'XXL' }, () => Promise.reject(refusal))).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      status: 400,
+      code: 'INVALID_FIELD_VALUE',
       message: 'size takes S, M or L',
+      data: { field: 'size' },
     });
+  });
+
+  it('answers 503 when core can’t be reached, fails, or refuses the plugin’s token', async () => {
+    const { patch } = await setup();
+
+    const failures = [
+      new TypeError('fetch failed'),
+      new ORPCError('INTERNAL_SERVER_ERROR', { status: 500 }),
+      new ORPCError('UNAUTHORIZED', { status: 401 }),
+    ];
+
+    await Promise.all(
+      failures.map((failure) =>
+        expect(patch({ size: 'L' }, () => Promise.reject(failure))).rejects.toMatchObject({
+          status: 503,
+          code: 'SERVICE_UNAVAILABLE',
+        }),
+      ),
+    );
   });
 });
