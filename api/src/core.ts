@@ -4,6 +4,7 @@ import { config, PLUGIN } from '#/config.ts';
 import { actionDefinitions } from '#/modules/automations/manifest.ts';
 import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
 import { RELATIONS } from '#/relations.ts';
+import { TRANSLATIONS } from '#/translations.ts';
 
 /**
  * Core, called as this plugin: `core.forOrg(orgId).customers.get({ id })`.
@@ -149,6 +150,7 @@ const LEAD = [
  */
 export const manifest = {
   title: 'Operation',
+  translations: TRANSLATIONS,
   version: config.version,
   description: 'Teams, tasks, projects, cycles and triage',
   ui: { remote: 'operation_ui', entry: config.uiEntryUrl },
