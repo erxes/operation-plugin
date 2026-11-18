@@ -9,7 +9,7 @@ import {
   toast,
   useRecordPanel,
 } from 'erxes-ui';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusPicker } from '~/components/pickers.tsx';
@@ -18,7 +18,7 @@ import { useMutationHandlers } from '~/lib/mutations.ts';
 import { STATUS_TYPES, type Triage } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
-import { acceptedAtom, DECLINED, reviewAtom } from './triageRecord.ts';
+import { DECLINED, markAccepted, reviewAtom } from './triageRecord.ts';
 
 /** The team's first backlog status: where an accepted request starts unless picked. */
 const useStartStatus = (teamId: string) => {
@@ -68,7 +68,6 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
   const [picked, setPicked] = useState<string | null>(null);
   const statusId = picked ?? fallback;
   const [note, setNote] = useState('');
-  const setAccepted = useSetAtom(acceptedAtom);
 
   // The lists, not the request: it is gone, so asking for it again would answer 404.
   const accept = useMutation(
@@ -88,7 +87,7 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
           { id: triage.id, statusId, reason: note.trim() || undefined },
           {
             onSuccess: (task) => {
-              setAccepted(triage.id);
+              markAccepted(triage.id);
               toast({ variant: 'success', title: t('request-accepted', 'Accepted as a task') });
               onDone();
               panel?.replace({ contentType: TASK_TYPE, contentId: task.id });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { TRecordContacts } from 'erxes-ui';
-import { atom, useAtomValue } from 'jotai';
+import { atom } from 'jotai';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
@@ -26,18 +26,24 @@ export const DECLINED = STATUS_TYPES.cancelled;
 export const reviewAtom = atom<{ id: string; mode: 'accept' | 'decline' } | null>(null);
 
 /**
- * The request just accepted: it is gone, so its views keep what they show until the panel moves
- * to its task, and never ask for it again (that would answer 404).
+ * Requests accepted here. Each is gone, so its views (and core's query of its contacts) keep what
+ * they show until the panel moves to its task, and never ask for it again: that would answer 404.
+ * Read when a query would fetch, so a view that doesn't redraw stops too.
  */
-export const acceptedAtom = atom<string | null>(null);
+const accepted = new Set<string>();
+
+/** Marks `id` accepted: see `accepted`. */
+export const markAccepted = (id: string) => {
+  accepted.add(id);
+};
+
+const notAccepted = (id: string) => () => !accepted.has(id);
 
 /** The request a panel shows, and its team; its slots share these queries, kept live. */
 export const useTriage = (id: string) => {
-  const accepted = useAtomValue(acceptedAtom) === id;
-
   const triage = useQuery({
     ...orpc.triages.get.queryOptions({ input: { id } }),
-    enabled: !accepted,
+    enabled: notAccepted(id),
   });
 
   const team = useQuery({
@@ -70,6 +76,7 @@ export const useTriageSave = (id: string) => {
  */
 export const triageContacts = (id: string) => ({
   queryKey: [...orpc.triages.get.queryKey({ input: { id } }), 'contacts'],
+  enabled: notAccepted(id),
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<TRecordContacts> => {
     const triage = await orpc.triages.get.call({ id }, { signal });
 
