@@ -61,7 +61,7 @@ const TaskMenuItems = ({
         <IconLink />
         {t('copy-link', 'Copy link')}
       </Command.Item>
-      <Command.Item onSelect={run(() => void clipboard(taskRef(team.name, task.number)))}>
+      <Command.Item onSelect={run(() => void clipboard(taskRef(team.key, task.number)))}>
         <IconCopy />
         {t('copy-id', 'Copy ID')}
       </Command.Item>

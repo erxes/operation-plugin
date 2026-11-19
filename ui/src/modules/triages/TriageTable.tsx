@@ -26,7 +26,7 @@ import { DECLINED, useTriageSave } from './record/triageRecord.ts';
 import { TriageStates, type TriageViewProps } from './TriageList.tsx';
 import { PagedTable } from '~/components/PagedTable.tsx';
 
-type CellProps = { triage: Triage; teamName: string; onOpen: (id: string) => void };
+type CellProps = { triage: Triage; teamKey: string; onOpen: (id: string) => void };
 
 /** The name opens the request in core's panel; a declined one is dimmed. */
 const NameCell = ({ triage, onOpen }: CellProps) => (
@@ -39,10 +39,10 @@ const NameCell = ({ triage, onOpen }: CellProps) => (
   </RecordTableInlineCell>
 );
 
-const IdCell = ({ triage, teamName }: CellProps) => (
+const IdCell = ({ triage, teamKey }: CellProps) => (
   <RecordTableInlineCell>
     <span className="truncate tabular-nums text-muted-foreground">
-      {taskRef(teamName, triage.number)}
+      {taskRef(teamKey, triage.number)}
     </span>
   </RecordTableInlineCell>
 );
@@ -89,7 +89,7 @@ const CreatedCell = ({ triage }: CellProps) => (
 
 /** The table's columns; each cell gets the row, the team's name and the opener. */
 const useColumns = (
-  teamName: string,
+  teamKey: string,
   onOpen: (id: string) => void,
 ): RecordTableColumnDef<Triage>[] => {
   const { t } = useTranslation('operation');
@@ -102,7 +102,7 @@ const useColumns = (
   ): RecordTableColumnDef<Triage> => ({
     id,
     header: () => <RecordTable.InlineHead label={head.label} icon={head.icon} />,
-    cell: ({ row }) => <Cell triage={row.original} teamName={teamName} onOpen={onOpen} />,
+    cell: ({ row }) => <Cell triage={row.original} teamKey={teamKey} onOpen={onOpen} />,
     size,
   });
 
@@ -133,9 +133,9 @@ const useColumns = (
 
 /** The requests as a record table that loads more as it scrolls. */
 export const TriageTable = (props: TriageViewProps) => {
-  const { triages, teamName, onOpen } = props;
+  const { triages, teamKey, onOpen } = props;
   const rows = triages.data?.pages.flatMap((page) => page.items) ?? [];
-  const columns = useColumns(teamName, onOpen);
+  const columns = useColumns(teamKey, onOpen);
 
   return (
     <TriageStates {...props}>

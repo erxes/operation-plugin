@@ -20,4 +20,5 @@ export const paths = {
     `/operation/settings/teams/${teamId}/templates/${id}`,
   settingsTags: '/operation/settings/tags',
   settingsGeneral: '/operation/settings/general',
+  settingsGitHub: '/operation/settings/github',
 };

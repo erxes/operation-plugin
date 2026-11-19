@@ -56,7 +56,7 @@ export const TriageActions = ({ contentId }: TRecordSlotProps) => {
             <IconLink />
             {t('copy-link', 'Copy link')}
           </Command.Item>
-          <Command.Item onSelect={run(() => void clipboard(taskRef(team.name, triage.number)))}>
+          <Command.Item onSelect={run(() => void clipboard(taskRef(team.key, triage.number)))}>
             <IconCopy />
             {t('copy-id', 'Copy ID')}
           </Command.Item>

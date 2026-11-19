@@ -51,6 +51,14 @@ export type ProgressChart = Outputs['projects']['chart'];
 
 export type CycleProgress = Outputs['cycles']['progress'];
 
+export type GitHubSettings = Outputs['github']['get'];
+
+export type GitHubRepo = GitHubSettings['repos'][number];
+
+export type GitHubLinks = Outputs['github']['taskLinks'];
+
+export type GitHubLink = GitHubLinks['links'][number];
+
 /** As in api/src/db/schema.ts; lists show them in this order. */
 export const STATUS_TYPES = {
   started: 1,

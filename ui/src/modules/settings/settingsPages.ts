@@ -1,4 +1,4 @@
-import { IconSettings, IconTag, IconUsersGroup } from '@tabler/icons-react';
+import { IconBrandGithub, IconSettings, IconTag, IconUsersGroup } from '@tabler/icons-react';
 import { paths } from '~/layout/paths.ts';
 
 /**
@@ -8,5 +8,6 @@ import { paths } from '~/layout/paths.ts';
 export const SETTINGS_PAGES = [
   { path: paths.settingsTeams, key: 'teams', label: 'Teams', icon: IconUsersGroup },
   { path: paths.settingsTags, key: 'tags', label: 'Tags', icon: IconTag },
+  { path: paths.settingsGitHub, key: 'github', label: 'GitHub', icon: IconBrandGithub },
   { path: paths.settingsGeneral, key: 'general', label: 'General', icon: IconSettings },
 ];

@@ -51,6 +51,7 @@ const SETTINGS = [
   '/operation/settings/teams',
   '/operation/settings/tags',
   '/operation/settings/general',
+  '/operation/settings/github',
 ];
 
 test('the sidebars list every page the specs open', async ({ page, errors }) => {

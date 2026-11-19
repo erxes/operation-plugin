@@ -18,7 +18,7 @@ export const TaskRecordRow = ({ task }: { task: Task }) => {
     <RecordRow
       onOpen={() => openTask(task.id)}
       icon={<StatusIcon type={task.statusType} className="size-3.5" />}
-      name={`${taskRef(team?.name, task.number)} ${task.name}`}
+      name={`${taskRef(team?.key, task.number)} ${task.name}`}
       status={t(...(STATUS_TYPE_LABELS[task.statusType] ?? ['', '']))}
       date={task.targetDate ? format.date(task.targetDate) : ''}
     />

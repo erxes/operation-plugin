@@ -139,7 +139,7 @@ export const useTaskActions = (task: Task, team: Team) => {
   const deleteTask = () =>
     void confirm({
       message: t('delete-task-confirm', 'Delete {{ref}}? This cannot be undone.', {
-        ref: taskRef(team.name, task.number),
+        ref: taskRef(team.key, task.number),
       }),
     }).then(
       () => remove.mutate({ id: task.id }),
