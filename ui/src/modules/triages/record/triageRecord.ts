@@ -37,7 +37,8 @@ export const markAccepted = (id: string) => {
   accepted.add(id);
 };
 
-const notAccepted = (id: string) => () => !accepted.has(id);
+/** A query's `enabled` for request `id`: off once it is accepted. */
+export const notAccepted = (id: string) => () => !accepted.has(id);
 
 /** The request a panel shows, and its team; its slots share these queries, kept live. */
 export const useTriage = (id: string) => {
