@@ -7,6 +7,7 @@ import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { changesOf, checkDates, DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
+import { queueIssueCreate, queueIssueSync } from '#/modules/github/queue.ts';
 import { checkTags } from '#/modules/tags/tags.ts';
 import { lockTeam } from '#/modules/teams/service.ts';
 import {
@@ -27,8 +28,8 @@ import {
 
 export type Task = typeof tasks.$inferSelect;
 
-/** Who makes the change: a member, or an automation acting for one. */
-export type Actor = { orgId: string; userId: string };
+/** Who makes the change: a member, an automation acting for one, or GitHub (no `userId`). */
+export type Actor = { orgId: string; userId?: string };
 
 export const TaskFields = z.object({
   name: z.string().trim().min(1).max(500),
@@ -92,7 +93,7 @@ export const createTask = async (
       statusId: status.id,
       statusType: status.type,
       statusChangedAt: new Date(),
-      createdBy: from ? (from.createdBy ?? actor.userId) : actor.userId,
+      createdBy: (from ? from.createdBy : null) ?? actor.userId ?? null,
     })
     .returning();
 
@@ -100,6 +101,7 @@ export const createTask = async (
 
   await publishTaskCreated(tx, actor, task);
   await publishFirstAssignee(tx, actor, task);
+  await queueIssueCreate(tx, task);
 
   await liveSignal(tx, actor.orgId, 'tasks');
 
@@ -173,6 +175,7 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
   if (!task) throw notFound('task');
 
   await publishTaskChanges(tx, actor, task, before);
+  await queueIssueSync(tx, [task]);
 
   await liveSignal(tx, actor.orgId, 'tasks', `task.${id}`);
 
@@ -180,7 +183,11 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
 };
 
 /** Deletes the tasks; returns the ids it deleted. */
-export const removeTasks = async (tx: Tx, actor: Actor, ids: string[]) => {
+export const removeTasks = async (
+  tx: Tx,
+  actor: { orgId: string; userId: string },
+  ids: string[],
+) => {
   const rows = await tx
     .delete(tasks)
     .where(inArray(tasks.id, ids))

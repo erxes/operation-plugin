@@ -22,6 +22,7 @@ const startApi = async () => {
       DATA_URL: config.dataUrl,
       CORE_URL: config.coreUrl,
       PLUGIN_SECRET: config.pluginSecret,
+      SECRETS_KEY: config.secretsKey.toString('base64'),
       LOG_LEVEL: 'info',
     },
     stdio: ['ignore', 'pipe', 'inherit'],

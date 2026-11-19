@@ -1,5 +1,5 @@
 import { compileFilter, FilterParam } from '@erxes/plugin-sdk/filter';
-import { and, eq, getTableColumns, ilike, max, ne } from 'drizzle-orm';
+import { and, eq, getTableColumns, ilike, ne } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
@@ -25,9 +25,10 @@ import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
 import { Task } from '#/modules/tasks/schemas.ts';
 import { publishAccepted } from '#/modules/tasks/events.ts';
 import { createTask } from '#/modules/tasks/service.ts';
-import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/service.ts';
 import { checkTags } from '#/modules/tags/tags.ts';
-import { publishDeclined, publishTriageChanges, publishTriageCreated } from './events.ts';
+import { restoreLinks, takeTriageLinks } from '#/modules/github/store.ts';
+import { publishDeclined, publishTriageChanges } from './events.ts';
+import { createTriage } from './service.ts';
 import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(triages);
@@ -104,38 +105,7 @@ const get = reads(PERMISSIONS.triageView)
 const create = writes(PERMISSIONS.triageCreate)
   .input(Fields.partial().required({ name: true }).extend({ teamId: Id }))
   .output(Triage)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const team = await getTeam(tx, input.teamId);
-
-    if (!team.triageEnabled) throw refused("The team doesn't take triage requests");
-
-    await checkTags(tx, input.tagIds);
-    await lockTeam(tx, team.id);
-
-    const [last] = await tx
-      .select({ number: max(triages.number) })
-      .from(triages)
-      .where(eq(triages.teamId, team.id));
-
-    const [triage] = await tx
-      .insert(triages)
-      .values({
-        ...input,
-        orgId: member.orgId,
-        number: (last?.number ?? 0) + 1,
-        createdBy: member.userId,
-      })
-      .returning();
-
-    if (!triage) throw notFound('triage request');
-
-    const userIds = (await teamMemberIds(tx, team.id)).filter((id) => id !== member.userId);
-
-    await publishTriageCreated(tx, member, triage, team.name, userIds);
-    await liveSignal(tx, member.orgId, 'triages');
-
-    return triage;
-  });
+  .handler(({ input, context: { tx, member } }) => createTriage(tx, member, input));
 
 const update = writes(PERMISSIONS.triageUpdate)
   .input(Fields.partial().extend({ id: Id }))
@@ -231,6 +201,9 @@ const accept = writes(PERMISSIONS.triageConvert)
     const triage = await getTriage(tx, input.id);
     const status = await startStatus(tx, triage.teamId, input);
 
+    // Its GitHub issue moves to the task, which keeps the request's id.
+    const links = await takeTriageLinks(tx, triage.id);
+
     // Whoever deletes it accepts it: an accept beside this one waits, then finds it gone.
     const [taken] = await tx
       .delete(triages)
@@ -254,6 +227,8 @@ const accept = writes(PERMISSIONS.triageConvert)
       },
       { id: triage.id, createdBy: triage.createdBy, fromTriage: true },
     );
+
+    await restoreLinks(tx, task.id, links);
 
     await publishAccepted(tx, member, task, input.reason);
 

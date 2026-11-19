@@ -20,6 +20,16 @@ const Env = z.object({
   UI_DIR: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   VERSION: z.string().default('0.1.0'),
+  /**
+   * Encrypts the GitHub App keys at rest: 32 random bytes in base64 (`openssl rand -base64 32`).
+   * Changing it makes every stored key unreadable, and GitHub must be connected again.
+   */
+  SECRETS_KEY: z.base64().refine((key) => Buffer.from(key, 'base64').length === 32, {
+    message: 'SECRETS_KEY must be 32 bytes in base64',
+  }),
+  /** GitHub's website and API: GitHub Enterprise Server's, or a test server's. */
+  GITHUB_URL: z.url().default('https://github.com'),
+  GITHUB_API_URL: z.url().default('https://api.github.com'),
   /** Traces go to this OTLP collector; the SDK reads the other OTEL_* variables itself. */
   OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
 });
@@ -36,5 +46,8 @@ export const config = {
   uiDir: env.UI_DIR,
   logLevel: env.LOG_LEVEL,
   version: env.VERSION,
+  secretsKey: Buffer.from(env.SECRETS_KEY, 'base64'),
+  githubUrl: env.GITHUB_URL.replace(/\/+$/, ''),
+  githubApiUrl: env.GITHUB_API_URL.replace(/\/+$/, ''),
   tracing: Boolean(env.OTEL_EXPORTER_OTLP_ENDPOINT),
 };

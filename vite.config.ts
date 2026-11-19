@@ -68,6 +68,7 @@ export default defineConfig({
           env: {
             CORE_URL: 'http://127.0.0.1:9',
             PLUGIN_SECRET: 'test-secret-'.padEnd(32, 'x'),
+            SECRETS_KEY: Buffer.alloc(32, 7).toString('base64'),
             LOG_LEVEL: 'silent',
           },
         },

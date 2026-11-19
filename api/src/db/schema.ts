@@ -223,6 +223,7 @@ export const tasks = table(
     ...timestamps,
   },
   (t) => [
+    unique('operation_tasks_org_id_key').on(t.orgId, t.id),
     teamKey('tasks', t),
     foreignKey({
       name: 'operation_tasks_status_fkey',
@@ -276,6 +277,7 @@ export const triages = table(
     ...timestamps,
   },
   (t) => [
+    unique('operation_triages_org_id_key').on(t.orgId, t.id),
     teamKey('triages', t),
     uniqueIndex('operation_triages_team_number_key').on(t.teamId, t.number),
     index('operation_triages_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id),

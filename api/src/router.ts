@@ -1,5 +1,6 @@
 import type { RouterClient } from '@orpc/server';
 import { cycleProcedures } from '#/modules/cycles/cycles.ts';
+import { githubProcedures } from '#/modules/github/github.ts';
 import { milestoneProcedures } from '#/modules/milestones/milestones.ts';
 import { projectProcedures } from '#/modules/projects/projects.ts';
 import { projectTransferProcedures } from '#/modules/projects/transfer.ts';
@@ -24,6 +25,7 @@ export const router = {
   templates: templateProcedures,
   tags: tagProcedures,
   settings: settingsProcedures,
+  github: githubProcedures,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */

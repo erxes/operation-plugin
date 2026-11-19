@@ -15,6 +15,22 @@ export const teamColumns = columns;
 
 export const MemberIds = z.object({ memberIds: z.array(z.string()) });
 
+/** `ENG`: the first letters of the team's name, up to four; a task is `ENG-12`. */
+export const teamKey = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0))
+    .join('')
+    .slice(0, 4)
+    .toUpperCase() || 'T';
+
+/** The team as procedures return it: with its key. */
+export const withKey = <T extends { name: string }>(team: T) => ({
+  ...team,
+  key: teamKey(team.name),
+});
+
 export const getTeam = async (tx: Tx, id: string) => {
   const [team] = await tx.select(columns).from(teams).where(eq(teams.id, id));
 

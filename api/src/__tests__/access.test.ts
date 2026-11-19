@@ -100,6 +100,26 @@ change(P.tagManage, 'tags.create', 'tags.update', 'tags.remove');
 
 change(P.settingsManage, 'settings.update');
 
+read(P.teamView, 'github.get');
+
+read(P.githubManage, 'github.repositories');
+
+change(
+  P.githubManage,
+  'github.connect',
+  'github.update',
+  'github.disconnect',
+  'github.addRepo',
+  'github.updateRepo',
+  'github.removeRepo',
+);
+
+read(P.taskView, 'github.taskLinks');
+
+read(P.triageView, 'github.triageLinks');
+
+change(P.taskUpdate, 'github.createIssue', 'github.link', 'github.unlink');
+
 const specOf = (path: string) => {
   const spec = SPEC[path];
 

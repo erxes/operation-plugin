@@ -45,11 +45,16 @@ export const PERMISSIONS = {
   cycleEnd: 'operation.cycle.end',
   tagManage: 'operation.tag.manage',
   settingsManage: 'operation.settings.manage',
+  githubManage: 'operation.github.manage',
 } as const;
 
 /** Background jobs core runs at `/api/jobs/<name>` (`src/jobs.ts`). */
 export const JOBS = {
   cyclesCheck: 'cycles.check',
+  /** A webhook GitHub delivered (`modules/github/events.ts`). */
+  githubEvent: 'github.event',
+  /** A task's issue on GitHub catches up with the task (`modules/github/issues.ts`). */
+  githubSync: 'github.sync',
 } as const;
 
 /**
@@ -88,6 +93,7 @@ export const EVENTS = {
   cycleCreated: 'operation.cycle.created',
   cycleChanged: 'operation.cycle.changed',
   cycleEnded: 'operation.cycle.ended',
+  taskGithubLinked: 'operation.task.github_linked',
 } as const;
 
 /** Audit log actions: changes people must account for (deletions, team access, settings). */
@@ -102,6 +108,8 @@ export const AUDIT = {
   cycleEnded: 'operation.cycle.ended',
   triageDeclined: 'operation.triage.declined',
   settingsUpdated: 'operation.settings.updated',
+  githubConnected: 'operation.github.connected',
+  githubDisconnected: 'operation.github.disconnected',
 } as const;
 
 const group = 'Operation';
@@ -167,7 +175,12 @@ export const manifest = {
     // Hourly, as the old plugin ran it: a team's day ends at its organisation's midnight, so
     // the next hour ends its past cycles and starts the due ones. Retries stop before the next run.
     { name: JOBS.cyclesCheck, cron: '0 * * * *', retry: { attempts: 3, delay: 60, maxDelay: 600 } },
+    // GitHub's webhooks and the issue updates Operation sends back; both are safe to repeat.
+    { name: JOBS.githubEvent, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
+    { name: JOBS.githubSync, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
   ],
+  // GitHub calls these at the organisation's own address (`modules/github/public.ts`).
+  publicPaths: ['/github'],
   subscriptions: [...CONTACT_EVENTS],
   // Tasks, projects and requests in core's customer filter (`relations.ts`).
   relations: RELATIONS,
@@ -198,6 +211,11 @@ export const manifest = {
     { action: PERMISSIONS.cycleEnd, label: 'End cycles early', group },
     { action: PERMISSIONS.tagManage, label: 'Create and change tags', group },
     { action: PERMISSIONS.settingsManage, label: 'Change Operation settings', group },
+    {
+      action: PERMISSIONS.githubManage,
+      label: 'Connect GitHub and choose its repositories',
+      group,
+    },
   ],
   permissionSets: [
     { key: 'viewer', label: 'Operation viewer', description: 'Sees everything', permissions: VIEW },
@@ -266,6 +284,12 @@ export const manifest = {
     { type: EVENTS.triageChanged, label: 'Request changed', icon: 'IconFileText', color: GREY },
     { type: EVENTS.triageDeclined, label: 'Request declined', icon: 'IconMessage', color: RED },
     { type: EVENTS.triageAccepted, label: 'Request accepted', icon: 'IconChecklist', color: GREEN },
+    {
+      type: EVENTS.taskGithubLinked,
+      label: 'Linked on GitHub',
+      icon: 'IconBrandGithub',
+      color: GREY,
+    },
   ],
   notificationKinds: [
     { kind: EVENTS.taskAssigned, label: 'A task is assigned to me' },
@@ -296,6 +320,7 @@ export const manifest = {
     { type: EVENTS.cycleCreated, label: 'Cycle created' },
     { type: EVENTS.cycleChanged, label: 'Cycle changed' },
     { type: EVENTS.cycleEnded, label: 'Cycle ended' },
+    { type: EVENTS.taskGithubLinked, label: 'GitHub issue or pull request linked to a task' },
   ],
   actions: actionDefinitions,
 } satisfies PluginManifest;

@@ -10,6 +10,8 @@ process.env.CORE_URL ??= 'http://localhost:9';
 
 process.env.PLUGIN_SECRET ??= 'contract-generation'.padEnd(32, 'x');
 
+process.env.SECRETS_KEY ??= Buffer.alloc(32).toString('base64');
+
 const { router } = await import('../src/router.ts');
 const { PLUGIN } = await import('../src/config.ts');
 const { pool } = await import('../src/db/client.ts');
