@@ -30,6 +30,15 @@ export const STATUS_TYPES = {
   triage: 6,
 } as const;
 
+/** The statuses a new team starts with, one of each type but triage. */
+export const DEFAULT_STATUSES = [
+  { name: 'Backlog', type: STATUS_TYPES.backlog, color: '#6B7280' },
+  { name: 'Todo', type: STATUS_TYPES.unstarted, color: '#3B82F6' },
+  { name: 'In progress', type: STATUS_TYPES.started, color: '#F59E0B' },
+  { name: 'Done', type: STATUS_TYPES.completed, color: '#10B981' },
+  { name: 'Cancelled', type: STATUS_TYPES.cancelled, color: '#EF4444' },
+];
+
 /** How a team estimates tasks; `notInUse` hides estimates and clears them. */
 export const ESTIMATE_TYPES = { notInUse: 1, linear: 2, fibonacci: 3, exponential: 4 } as const;
 

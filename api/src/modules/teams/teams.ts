@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import {
+  DEFAULT_STATUSES,
   ESTIMATE_TYPES,
   projects,
   statuses,
-  STATUS_TYPES,
   tasks,
   teamMembers,
   teams,
@@ -22,14 +22,6 @@ import {
   teamColumns as columns,
   teamMemberIds,
 } from './service.ts';
-
-export const DEFAULT_STATUSES = [
-  { name: 'Backlog', type: STATUS_TYPES.backlog, color: '#6B7280' },
-  { name: 'Todo', type: STATUS_TYPES.unstarted, color: '#3B82F6' },
-  { name: 'In progress', type: STATUS_TYPES.started, color: '#F59E0B' },
-  { name: 'Done', type: STATUS_TYPES.completed, color: '#10B981' },
-  { name: 'Cancelled', type: STATUS_TYPES.cancelled, color: '#EF4444' },
-];
 
 const Team = createSelectSchema(teams).omit({ orgId: true });
 

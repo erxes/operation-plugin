@@ -3,8 +3,8 @@ import type { KnipConfig } from 'knip';
 const config: KnipConfig = {
   workspaces: {
     '.': {
-      entry: ['tools/*.ts'],
-      project: ['*.ts', '{tools,e2e}/**/*.ts'],
+      entry: ['tools/*.ts', 'scripts/*.ts'],
+      project: ['*.ts', '{tools,e2e,migration,scripts}/**/*.ts'],
       // The check task runs these: oxlint calls tsrs-lint through OXLINT_TSGOLINT_PATH, and
       // react-doctor reads doctor.config.jsonc.
       ignoreDependencies: ['tsrs', 'react-doctor'],

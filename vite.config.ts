@@ -72,6 +72,11 @@ export default defineConfig({
           },
         },
       },
+      {
+        // The Mongo importer's transforms, on synthetic documents: no database.
+        root: 'migration',
+        test: { name: 'migration', include: ['**/*.test.ts'], environment: 'node' },
+      },
     ],
   },
 });

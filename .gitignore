@@ -11,3 +11,4 @@ coverage/
 .DS_Store
 deploy/secrets/
 e2e/test-results/
+/reports/

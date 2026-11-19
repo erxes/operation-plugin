@@ -16,6 +16,7 @@
     "dev:app": "pnpm --filter @operation/ui dev:app",
     "dev:ui": "pnpm --filter @operation/ui dev",
     "e2e": "playwright test -c e2e/playwright.config.ts",
+    "migrate:import": "node --env-file-if-exists=.env scripts/import-mongo.ts",
     "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @operation/api deploy --prod .runtime"
   },
   "devDependencies": {
@@ -28,11 +29,16 @@
     "@orpc/openapi-client": "1.16.2",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "drizzle-orm": "0.45.4",
     "knip": "^6.45.1",
+    "mongodb": "^7.9.0",
+    "pg": "^8.23.1",
     "react-doctor": "0.9.23",
     "tsrs": "0.25.0-ts7.1.0-beta",
     "typescript": "7.0.2",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=26"

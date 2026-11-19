@@ -66,7 +66,8 @@ without line-by-line review.
   table or column, `verify` before calling a change done.
 - This repo ports the old erxes `operation` plugin's features (teams, statuses,
   tasks, projects, milestones, cycles, triage, templates, tags and settings) to
-  the new core. Old data is not imported.
+  the new core. `pnpm migrate:import` copies old erxes data from Mongo, 3.x
+  Operation and the 1.x task cards; `DECISIONS.md` says where each old shape went.
 - Development: `pnpm dev:api` restarts on any file change in this repo, so
   write screenshots and scratch output outside it.
 - What core promises plugins, and what counts as a breaking change, is core's
