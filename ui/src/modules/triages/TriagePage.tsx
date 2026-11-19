@@ -115,11 +115,11 @@ const TriageView = (props: TriageViewProps) => {
 /** The requests under the bar, opening in core's panel; j/k move through them, a and d review. */
 const TriageBody = ({
   teamId,
-  teamName,
+  teamKey,
   action,
 }: {
   teamId: string;
-  teamName: string;
+  teamKey: string;
   action: ReactNode;
 }) => {
   const { t } = useTranslation('operation');
@@ -164,7 +164,7 @@ const TriageBody = ({
       </ViewBar>
       <TriageView
         triages={triages}
-        teamName={teamName}
+        teamKey={teamKey}
         current={current}
         filtered={Boolean(bar.filter || bar.search)}
         showDeclined={showDeclined}
@@ -203,7 +203,7 @@ export const TriagePage = () => {
         <TriageBody
           key={teamId}
           teamId={teamId}
-          teamName={team.data?.name ?? ''}
+          teamKey={team.data?.key ?? ''}
           action={newRequest}
         />
       )}

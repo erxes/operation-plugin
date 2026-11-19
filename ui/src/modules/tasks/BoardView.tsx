@@ -134,7 +134,7 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
     const task = taskOf(id);
 
     return task
-      ? taskRef(lookups.teams.get(task.teamId)?.name, task.number)
+      ? taskRef(lookups.teams.get(task.teamId)?.key, task.number)
       : (groupOf(id)?.name ?? '');
   });
 

@@ -24,6 +24,7 @@ import { taskRef, textOrNull } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { useMember } from '~/lib/members.ts';
 import type { Team, Triage, TriageChanges } from '~/lib/types.ts';
+import { TriageGitHub } from '@/github/GitHubSection.tsx';
 import { TriageReview, TriageReviewBar } from './TriageReview.tsx';
 import { useTriage, useTriageSave } from './triageRecord.ts';
 
@@ -47,7 +48,7 @@ const GeneralRows = ({ triage, team, save, disabled }: RowsProps) => {
   return (
     <PanelSection title={t('general', 'General')} nested>
       <PanelField label={t('id', 'ID')} icon={IconHash}>
-        <Value>{taskRef(team.name, triage.number)}</Value>
+        <Value>{taskRef(team.key, triage.number)}</Value>
       </PanelField>
       <PanelField label={t('requested-by-label', 'Requested by')} icon={IconUser}>
         <Value>
@@ -124,6 +125,7 @@ export const TriageDetail = ({ contentId }: TRecordSlotProps) => {
       <div className="flex flex-col gap-4 p-3">
         <TriageReviewBar triage={triage} />
         <GeneralRows {...rows} />
+        <TriageGitHub triageId={triage.id} />
         <ContactRows {...rows} />
         <PanelDescriptionField
           label={t('description', 'Description')}

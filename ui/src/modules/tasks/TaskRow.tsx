@@ -113,7 +113,7 @@ type Props = {
 export const TaskRow = ({ task, team, statuses, tags, wide, showProject, canUpdate }: Props) => {
   const update = useTaskUpdate();
   const openTask = useOpenTask();
-  const ref = taskRef(team?.name, task.number);
+  const ref = taskRef(team?.key, task.number);
   const disabled = !canUpdate;
 
   const change = (changes: RowChanges, shown?: Partial<Task>) =>

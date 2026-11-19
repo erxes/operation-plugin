@@ -34,13 +34,13 @@ export const useTriages = (filter: TriageFilter) =>
 /** One request; the open one scrolls into view as the keys move through the list. */
 const TriageItem = ({
   item,
-  teamName,
+  teamKey,
   author,
   picked,
   onOpen,
 }: {
   item: Triage;
-  teamName: string;
+  teamKey: string;
   author: Member | undefined;
   picked: boolean;
   onOpen: (id: string) => void;
@@ -74,7 +74,7 @@ const TriageItem = ({
         </span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <MemberAvatar member={author} pending={Boolean(item.createdBy)} />
-          <span className="tabular-nums">{taskRef(teamName, item.number)}</span>
+          <span className="tabular-nums">{taskRef(teamKey, item.number)}</span>
           <span aria-hidden>·</span>
           {format.dateTime(item.createdAt)}
         </span>
@@ -115,7 +115,7 @@ const KeyHints = () => {
 
 export type TriageViewProps = {
   triages: ReturnType<typeof useTriages>;
-  teamName: string;
+  teamKey: string;
   /** The request last opened in the panel, from the list or its keys. */
   current: string | null;
   /** The bar narrows the list: an empty one says nothing matches. */
@@ -176,7 +176,7 @@ export const TriageStates = ({
 
 /** The requests as buttons; the open one is highlighted. */
 export const TriageList = (props: TriageViewProps) => {
-  const { triages, teamName, current, onOpen } = props;
+  const { triages, teamKey, current, onOpen } = props;
   const { t } = useTranslation('operation');
   const wide = useWide();
   const list = triages.data?.pages.flatMap((page) => page.items) ?? [];
@@ -190,7 +190,7 @@ export const TriageList = (props: TriageViewProps) => {
             <TriageItem
               key={item.id}
               item={item}
-              teamName={teamName}
+              teamKey={teamKey}
               author={authors.get(item.createdBy ?? '')}
               picked={current === item.id}
               onOpen={onOpen}

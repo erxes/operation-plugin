@@ -92,7 +92,7 @@ export const TasksList = ({
           groups={grouped ? groups : [{ id: 'all', label: '', rows: tasks }]}
           grouped={grouped}
           rowId={(task) => task.id}
-          rowLabel={(task) => taskRef(lookups.teams.get(task.teamId)?.name, task.number)}
+          rowLabel={(task) => taskRef(lookups.teams.get(task.teamId)?.key, task.number)}
           renderRow={(task) => (
             <TaskRow
               task={task}

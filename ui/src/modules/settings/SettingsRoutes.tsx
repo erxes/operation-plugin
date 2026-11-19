@@ -3,6 +3,7 @@ import { AppLayout, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { paths } from '~/layout/paths.ts';
+import { GitHubSettingsPage } from '@/github/GitHubSettingsPage.tsx';
 import { GeneralSettingsPage } from './GeneralSettingsPage.tsx';
 import { NewTeamPage } from './NewTeamPage.tsx';
 import { SETTINGS_PAGES } from './settingsPages.ts';
@@ -62,6 +63,7 @@ export const SettingsRoutes = () => {
         <Route path="teams/:teamId/:tab?" element={<TeamSettingsPage />} />
         <Route path="teams/:teamId/templates/:templateId" element={<TemplatePage />} />
         <Route path="tags" element={<TagsSettingsPage />} />
+        <Route path="github" element={<GitHubSettingsPage />} />
         <Route path="general" element={<GeneralSettingsPage />} />
         <Route path="*" element={<Navigate to={paths.settingsTeams} replace />} />
       </Routes>

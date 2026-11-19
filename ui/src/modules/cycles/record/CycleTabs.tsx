@@ -36,7 +36,7 @@ export const CycleTasksTab = ({ contentId }: TRecordSlotProps) => {
             key={task.id}
             onOpen={() => openTask(task.id)}
             icon={<StatusIcon type={task.statusType} className="size-3.5" />}
-            name={`${taskRef(teams.get(task.teamId)?.name, task.number)} ${task.name}`}
+            name={`${taskRef(teams.get(task.teamId)?.key, task.number)} ${task.name}`}
             status={t(...(STATUS_TYPE_LABELS[task.statusType] ?? ['', '']))}
             date={task.targetDate ? format.date(task.targetDate) : ''}
           />
