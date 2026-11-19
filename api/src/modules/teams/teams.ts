@@ -21,6 +21,7 @@ import {
   notifyAdded,
   teamColumns as columns,
   teamMemberIds,
+  withKey,
 } from './service.ts';
 
 export const DEFAULT_STATUSES = [
@@ -31,7 +32,7 @@ export const DEFAULT_STATUSES = [
   { name: 'Cancelled', type: STATUS_TYPES.cancelled, color: '#EF4444' },
 ];
 
-const Team = createSelectSchema(teams).omit({ orgId: true });
+const Team = createSelectSchema(teams).omit({ orgId: true }).extend({ key: z.string() });
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(200),
@@ -75,7 +76,7 @@ const list = reads(PERMISSIONS.teamView)
         .where(and(eq(teamMembers.teamId, teams.id), eq(teamMembers.memberId, member.userId))),
     );
 
-    return tx
+    const rows = await tx
       .select(columns)
       .from(teams)
       .where(
@@ -87,6 +88,8 @@ const list = reads(PERMISSIONS.teamView)
         ),
       )
       .orderBy(asc(teams.createdAt), asc(teams.id));
+
+    return rows.map(withKey);
   });
 
 const get = reads(PERMISSIONS.teamView)
@@ -95,7 +98,7 @@ const get = reads(PERMISSIONS.teamView)
   .handler(async ({ input, context: { tx } }) => {
     const team = await getTeam(tx, input.id);
 
-    return { ...team, memberIds: await teamMemberIds(tx, team.id) };
+    return { ...withKey(team), memberIds: await teamMemberIds(tx, team.id) };
   });
 
 /**
@@ -149,7 +152,7 @@ const create = writes(PERMISSIONS.teamCreate)
     );
     await liveSignal(tx, member.orgId, 'teams');
 
-    return team;
+    return withKey(team);
   });
 
 const update = writes(PERMISSIONS.teamUpdate)
@@ -174,7 +177,7 @@ const update = writes(PERMISSIONS.teamUpdate)
 
     await liveSignal(tx, member.orgId, 'teams');
 
-    return team ?? before;
+    return withKey(team ?? before);
   });
 
 /** Deletes the team with its statuses, cycles, tasks, triage and templates. */

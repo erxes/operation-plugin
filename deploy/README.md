@@ -33,4 +33,6 @@ UI_PORT=8092 OPERATION_PORT=3392 APP_URL=http://localhost:8092 \
 E2E_BASE_URL=http://localhost:8092 E2E_PLUGIN_URL=http://localhost:3392 pnpm e2e
 ```
 
-Keep `deploy/.env` and `deploy/secrets` out of git and back them up.
+Keep `deploy/.env` and `deploy/secrets` out of git and back them up. Without
+`OPERATION_SECRETS_KEY` the stored GitHub App keys can't be read, and each
+organisation must connect GitHub again.

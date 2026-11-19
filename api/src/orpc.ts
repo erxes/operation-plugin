@@ -38,6 +38,12 @@ export const writes = (action: string) => base.use(allowed(action)).use(changing
  */
 export const writesThroughCore = (action: string) => base.use(allowed(action)).use(changing);
 
+/**
+ * A read that calls out (GitHub): like `reads`, without the transaction, so a slow call holds
+ * no connection. The handler reads in its own `withOrg`.
+ */
+export const readsOutside = (action: string) => base.use(allowed(action));
+
 /** Services throw these; oRPC turns them into the right status. */
 export const notFound = (what: string) =>
   new ORPCError('NOT_FOUND', { message: `No such ${what}` });

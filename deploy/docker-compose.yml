@@ -115,6 +115,8 @@ services:
       DATA_URL: postgres://erxes_plugin_operation:${OPERATION_DATA_PASSWORD:?set OPERATION_DATA_PASSWORD}@postgres:5432/erxes
       CORE_URL: http://api:3400
       PLUGIN_SECRET: ${OPERATION_PLUGIN_SECRET:?set OPERATION_PLUGIN_SECRET}
+      # Encrypts the GitHub App keys at rest; losing it means connecting GitHub again.
+      SECRETS_KEY: ${OPERATION_SECRETS_KEY:?set OPERATION_SECRETS_KEY}
       # Where core and browsers reach the plugin. CI maps the name to 127.0.0.1.
       PUBLIC_URL: ${OPERATION_PUBLIC_URL:-http://operation:${OPERATION_PORT:-3399}}
       # web's origin, which calls the plugin's API from the browser.

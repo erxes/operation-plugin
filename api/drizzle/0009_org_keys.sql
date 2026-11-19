@@ -1,0 +1,2 @@
+ALTER TABLE "operation_tasks" ADD CONSTRAINT "operation_tasks_org_id_key" UNIQUE("org_id","id");--> statement-breakpoint
+ALTER TABLE "operation_triages" ADD CONSTRAINT "operation_triages_org_id_key" UNIQUE("org_id","id");

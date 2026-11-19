@@ -1,7 +1,8 @@
 #!/bin/sh
 # Creates, once: core's signing key and secrets (deploy/secrets) and the
 # passwords in deploy/.env. Keep both out of git and back them up: losing the
-# encryption key loses core's sealed webhook and gateway secrets.
+# encryption keys loses core's sealed webhook and gateway secrets and the
+# plugin's GitHub App keys.
 set -eu
 here="$(dirname "$0")"
 dir="$here/secrets"
@@ -16,4 +17,6 @@ touch "$env" && chmod 600 "$env"
 for name in DATA_OWNER_PASSWORD DATA_APP_PASSWORD OPERATION_DATA_PASSWORD OPERATION_PLUGIN_SECRET; do
   grep -q "^$name=" "$env" || echo "$name=$(openssl rand -hex 24)" >> "$env"
 done
+# The plugin's key for the GitHub App keys it stores: 32 bytes in base64.
+grep -q '^OPERATION_SECRETS_KEY=' "$env" || echo "OPERATION_SECRETS_KEY=$(openssl rand -base64 32)" >> "$env"
 echo "secrets in $dir, passwords in $env"

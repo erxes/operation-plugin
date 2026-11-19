@@ -62,7 +62,22 @@ BEGIN
   RETURNING id INTO v_id;
   RETURN v_id::text;
 END $$;
-GRANT SELECT ON test_core_events, test_core_signals, test_core_audit TO ${ROLE};
+CREATE TABLE test_core_jobs (
+  id serial PRIMARY KEY, org_id text, name text, payload jsonb, run_at timestamptz, dedupe_key text,
+  UNIQUE (org_id, name, dedupe_key)
+);
+CREATE OR REPLACE FUNCTION core_enqueue_job(
+  p_org_id text, p_name text, p_payload jsonb DEFAULT '{}'::jsonb, p_run_at timestamptz DEFAULT NULL,
+  p_dedupe_key text DEFAULT NULL
+) RETURNS text LANGUAGE sql SECURITY DEFINER AS $$
+  INSERT INTO test_core_jobs (org_id, name, payload, run_at, dedupe_key)
+  VALUES (p_org_id, p_name, p_payload, p_run_at, p_dedupe_key)
+  ON CONFLICT DO NOTHING
+  RETURNING id::text
+$$;
+GRANT SELECT ON test_core_events, test_core_signals, test_core_audit, test_core_jobs TO ${ROLE};
+GRANT DELETE ON test_core_jobs TO ${ROLE};
+SELECT core_enable_tenant_rls('test_core_jobs');
 SELECT core_enable_tenant_rls('test_core_events');
 SELECT core_enable_tenant_rls('test_core_signals');
 SELECT core_enable_tenant_rls('test_core_audit');

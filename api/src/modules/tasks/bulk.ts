@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import { milestones, projects, tasks } from '#/db/schema.ts';
+import { queueIssueSync } from '#/modules/github/queue.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { checkCycle, statusFor } from './queries.ts';
@@ -137,6 +138,7 @@ export const updateTasks = async (tx: Tx, actor: Actor, ids: string[], input: Bu
     if (was) await publishTaskChanges(tx, actor, task, was);
   });
 
+  await queueIssueSync(tx, after);
   await liveSignal(tx, actor.orgId, 'tasks', ...found.map((id) => `task.${id}`));
 
   return after;

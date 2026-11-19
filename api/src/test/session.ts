@@ -13,10 +13,31 @@ const sign = (claims: Record<string, unknown>, typ: string) =>
     .setIssuedAt()
     .setExpirationTime('5m');
 
+/** Answers a fetch the API makes, or passes with undefined: a stand-in for a service outside. */
+type FetchHandler = (request: Request) => Promise<Response | undefined> | Response | undefined;
+
+const handlers: FetchHandler[] = [];
+
+/** Every fetch after this goes to `handler` first (`test/github.ts` stands in for GitHub with it). */
+export const onFetch = (handler: FetchHandler) => {
+  handlers.push(handler);
+};
+
+const handled = async (request: Request, index = 0): Promise<Response | undefined> => {
+  const handler = handlers[index];
+
+  if (!handler) return undefined;
+
+  return (await handler(request.clone())) ?? handled(request, index + 1);
+};
+
+const sha256 = (body: string) => createHash('sha256').update(body).digest('base64url');
+
 /**
- * Stands in for core's signing key: core's JWKS address answers with a test key, and every
- * other fetch goes through. Returns signers of what core would send: a member's session
- * token, and a job delivery (its body and the token that signs it).
+ * Stands in for core's signing key: core's JWKS address answers with a test key, the handlers
+ * `onFetch` adds answer theirs, and every other fetch goes through. Returns signers of what core
+ * would send: a member's session token, a job delivery (its body and the token that signs it),
+ * and a call it forwards to the public route.
  */
 export const fakeCore = async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
@@ -25,9 +46,11 @@ export const fakeCore = async () => {
   const passThrough = globalThis.fetch;
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const url = input instanceof Request ? input.url : input.toString();
+    const request = new Request(input, init);
 
-    return url === jwks ? Response.json({ keys: [key] }) : passThrough(input, init);
+    if (request.url === jwks) return Response.json({ keys: [key] });
+
+    return (await handled(request)) ?? passThrough(input, init);
   });
 
   const session = (orgId: string, userId: string, permissions: string[]) =>
@@ -39,15 +62,27 @@ export const fakeCore = async () => {
       .sign(privateKey);
 
   /** One attempt of `name` for `orgId`; `body` is what core POSTs, `token` signs it. */
-  const job = async (orgId: string, name: string, jobId = `job-${orgId}`) => {
-    const body = JSON.stringify({ jobId, orgId, name, attempt: 1, payload: {} });
-    const sha = createHash('sha256').update(body).digest('base64url');
+  const job = async (
+    orgId: string,
+    name: string,
+    jobId = `job-${orgId}`,
+    payload: unknown = {},
+  ) => {
+    const body = JSON.stringify({ jobId, orgId, name, attempt: 1, payload });
 
     return {
       body,
-      token: await sign({ sha, job: jobId, org: orgId }, 'erxes-core-job+jwt').sign(privateKey),
+      token: await sign({ sha: sha256(body), job: jobId, org: orgId }, 'erxes-core-job+jwt').sign(
+        privateKey,
+      ),
     };
   };
 
-  return { session, job };
+  /** The token core sends with a public call for `orgId` carrying `body` ('' without one). */
+  const publicCall = (orgId: string, body = '') =>
+    sign({ org: orgId, public: `call-${orgId}`, sha: sha256(body) }, 'erxes-core-public+jwt')
+      .setSubject(`public:call-${orgId}`)
+      .sign(privateKey);
+
+  return { session, job, publicCall };
 };

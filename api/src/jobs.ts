@@ -1,6 +1,8 @@
 import type { PluginJobDelivery } from '@erxes/core-contract';
 import { JOBS } from '#/core.ts';
 import { checkOrgCycles } from '#/modules/cycles/job.ts';
+import { applyEvent } from '#/modules/github/events.ts';
+import { syncIssue } from '#/modules/github/issues.ts';
 
 /**
  * What each of the manifest's jobs does. Core POSTs a job to `/api/jobs/<name>` and retries until
@@ -8,6 +10,8 @@ import { checkOrgCycles } from '#/modules/cycles/job.ts';
  */
 const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.cyclesCheck]: (job) => checkOrgCycles(job.orgId),
+  [JOBS.githubEvent]: (job) => applyEvent(job.orgId, job.payload),
+  [JOBS.githubSync]: (job) => syncIssue(job.orgId, job.payload),
 };
 
 export const runJob = async (job: PluginJobDelivery) => {
