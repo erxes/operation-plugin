@@ -42,7 +42,7 @@ export const useCycleDays = () => {
 type Dates = { startDate: Date | null; endDate: Date | null };
 
 /**
- * What is wrong with a cycle's dates, as the API would refuse them; null when they are fine.
+ * What is wrong with a c's dates, as the API would refuse them; null when they are fine.
  * The dates are days as the pickers hold them. A started cycle may keep its past start;
  * `savedStart` is a saved cycle's (none for a new one).
  */
