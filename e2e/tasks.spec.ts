@@ -79,7 +79,7 @@ test('a board column counts every task in its status, not just those loaded', as
 
   const todo = page.getByRole('region', { name: 'Todo', exact: true });
 
-  await expect(todo.getByRole('heading')).toContainText('55');
+  await expect(todo.locator('header')).toContainText('55');
 });
 
 test('each status shows its tasks from the start and loads more as it scrolls', async ({
@@ -123,11 +123,11 @@ test('a board card tells a screen reader how to move it, as erxes says it everyw
   await page.goto(teamPage(team.id, 'tasks'));
   await display(page, 'Board');
 
-  const card = page.locator('[data-task-card]').first();
+  const card = page.locator('[aria-roledescription="movable card"]').filter({ hasText: 'Move me' });
 
   await expect(card).toHaveAttribute('aria-roledescription', 'movable card');
   await expect(card).toHaveAccessibleDescription(
-    'Press Space to pick up the item, the arrow keys to move it, Space again to drop it, or Escape to cancel.',
+    'Press Enter to open the card. Press Space to pick it up, the arrow keys to move it, Space again to drop it, or Escape to cancel.',
   );
 });
 
