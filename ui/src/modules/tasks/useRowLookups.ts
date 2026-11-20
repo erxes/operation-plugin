@@ -8,9 +8,15 @@ import {
   type Task,
 } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { useTeamStatuses, useTeamsById } from './useTasks.ts';
+import {
+  countIn,
+  type GroupFilter,
+  type TaskCounts,
+  useTeamStatuses,
+  useTeamsById,
+} from './useTasks.ts';
 
-/** A run of tasks sharing a status (one team) or a status type (several): a board column. */
+/** A status (one team) or a status type (several): a board column or a list group. */
 export type TaskGroup = {
   key: string;
   name: string;
@@ -18,7 +24,10 @@ export type TaskGroup = {
   color: string;
   /** The status a "+" in the header starts a new task in. */
   status?: Status;
-  tasks: Task[];
+  /** Which tasks the group loads. */
+  filter: GroupFilter;
+  /** How many tasks match in the group, loaded or not. */
+  total: number;
 };
 
 /** Teams, tags and statuses the rows and cards show. */
@@ -35,37 +44,39 @@ export const useRowLookups = (tasks: Task[], teamId: string | undefined) => {
   return { teams, tagsById, statuses };
 };
 
-export type RowLookups = ReturnType<typeof useRowLookups>;
-
 /**
- * The groups a list or board shows. With one team, each of its statuses
- * (`all` keeps the empty ones, for board columns); across teams, each status type.
+ * The groups a list or board shows. With one team, each of its statuses; across teams, each
+ * status type. `all` keeps the empty ones, for board columns.
  */
-export const useGroups = (tasks: Task[], statuses: Status[] | undefined, all: boolean) => {
+export const useGroups = (
+  statuses: Status[] | undefined,
+  counts: TaskCounts,
+  all: boolean,
+): TaskGroup[] => {
   const { t } = useTranslation('operation');
 
-  if (statuses) {
-    return statuses
-      .map((status) => ({
+  const groups = statuses
+    ? statuses.map((status) => ({
         key: `status:${status.id}`,
         name: status.name,
         type: status.type,
         color: status.color,
         status,
-        tasks: tasks.filter((task) => task.statusId === status.id),
+        filter: { statusId: status.id },
       }))
-      .filter((group) => all || group.tasks.length > 0);
-  }
+    : STATUS_TYPE_ORDER.map((type) => {
+        const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
 
-  return STATUS_TYPE_ORDER.map((type): TaskGroup => {
-    const [key, english] = STATUS_TYPE_LABELS[type] ?? ['', ''];
+        return {
+          key: `type:${type}`,
+          name: t(key, english),
+          type,
+          color: STATUS_TYPE_COLORS[type] ?? '',
+          filter: { statusType: type },
+        };
+      });
 
-    return {
-      key: `type:${type}`,
-      name: t(key, english),
-      type,
-      color: STATUS_TYPE_COLORS[type] ?? '',
-      tasks: tasks.filter((task) => task.statusType === type),
-    };
-  }).filter((group) => all || group.tasks.length > 0);
+  return groups
+    .map((group) => ({ ...group, total: countIn(counts, group.filter) }))
+    .filter((group) => all || group.total > 0);
 };

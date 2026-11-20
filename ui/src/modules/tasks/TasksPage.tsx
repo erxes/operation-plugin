@@ -32,7 +32,7 @@ import { TasksTable } from './TasksTable.tsx';
 import { TasksTransfer } from './TasksTransfer.tsx';
 import { type TaskScope, useTaskFields } from './useTaskFields.tsx';
 import { TASKS_SCOPE, useTasksScope } from './useTaskKeys.ts';
-import { totalOf, useTasks } from './useTasks.ts';
+import { totalOf, useTaskCounts, useTasks } from './useTasks.ts';
 import { useTaskSearch } from './useTaskSearch.ts';
 
 /** The list's name for its filter bar and Display menu, kept per browser. */
@@ -97,6 +97,19 @@ const BoardHeader = ({
   );
 };
 
+/** Sorted by date: one table, loaded a page at a time as it scrolls. */
+const TableView = ({ filter, empty }: { filter: TaskFilter; empty: ReactNode }) => {
+  const query = useTasks(filter);
+
+  return (
+    <TasksTable
+      query={query}
+      tasks={query.data?.pages.flatMap((page) => page.items) ?? []}
+      empty={empty}
+    />
+  );
+};
+
 /** The tasks in the chosen view. */
 const TaskView = ({
   view,
@@ -104,7 +117,7 @@ const TaskView = ({
 }: ComponentProps<typeof TasksList> & { view: TListDisplay }) => {
   if (view === 'board') return <TasksBoard {...props} />;
 
-  if (view === 'table') return <TasksTable {...props} />;
+  if (view === 'table') return <TableView filter={props.filter} empty={props.empty} />;
 
   return <TasksList {...props} />;
 };
@@ -173,8 +186,7 @@ export const TaskBoard = (props: BoardProps) => {
   const { scope, filter, filtered } = useBoardFilter(props);
   const fields = useTaskFields(scope);
   const { openNew } = useOpenRecord();
-  const query = useTasks(filter);
-  const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const counts = useTaskCounts(filter);
 
   const create = me.can('task.create')
     ? (status?: Status) =>
@@ -210,20 +222,20 @@ export const TaskBoard = (props: BoardProps) => {
             fields={fields}
             members={memberQueries}
             contacts={contactSearchQueries}
-            totalCount={totalOf(query)?.count}
-            totalCapped={totalOf(query)?.capped}
+            totalCount={totalOf(counts.data)?.count}
+            totalCapped={totalOf(counts.data)?.capped}
           >
             <SortMenu />
             <DisplayMenu list={LIST} displays={DISPLAYS} />
           </ListFilter>
         </ViewBar>
-        {query.error ? (
-          <ErrorState error={query.error} retry={() => void query.refetch()} />
+        {counts.error ? (
+          <ErrorState error={counts.error} retry={() => void counts.refetch()} />
         ) : (
           <TaskView
             view={view}
-            query={query}
-            tasks={tasks}
+            counts={counts.data}
+            filter={filter}
             teamId={teamId}
             grouped={(search.sort ?? 'status') === 'status'}
             showProject={!projectId}

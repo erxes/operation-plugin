@@ -11,15 +11,18 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { IconPlus } from '@tabler/icons-react';
-import { Button, cn, useSortAccessibility } from 'erxes-ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button, cn, Skeleton, useSortAccessibility } from 'erxes-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { useMembers } from '~/lib/members.ts';
-import { STATUS_TYPES, type Status, type Task } from '~/lib/types.ts';
+import { STATUS_TYPES, type Status, type Task, type TaskFilter } from '~/lib/types.ts';
+import { useLoadMore } from '~/lib/useLoadMore.ts';
 import { BoardCard, CardBody, type CardProps } from './BoardCard.tsx';
-import type { RowLookups, TaskGroup } from './useRowLookups.ts';
+import { type TaskGroup, useRowLookups } from './useRowLookups.ts';
+import { inGroup, loadedTasks, useGroupTasks, useTeamsById } from './useTasks.ts';
 
 /** Left and right arrows move a card a whole column, not a few pixels. */
 const byColumn: KeyboardCoordinateGetter = (event, { context }) => {
@@ -38,32 +41,51 @@ const byColumn: KeyboardCoordinateGetter = (event, { context }) => {
     : undefined;
 };
 
-/** A column: its tasks loaded so far, and how many match in all. */
-type BoardColumn = TaskGroup & { total: number };
-
 type Props = {
-  groups: BoardColumn[];
-  lookups: RowLookups;
+  groups: TaskGroup[];
+  /** What the page and its bar fix; each column narrows it to its status. */
+  filter: TaskFilter;
+  teamId: string | undefined;
   canUpdate: boolean;
   onCreate?: (status: Status) => void;
   onMove: (task: Task, group: TaskGroup) => void;
 };
 
+/** A task as a card: its team, tags and assignee. */
+const useCards = (tasks: Task[], teamId: string | undefined) => {
+  const lookups = useRowLookups(tasks, teamId);
+  const members = useMembers(tasks.map((task) => task.assigneeId));
+
+  return (task: Task): CardProps => ({
+    task,
+    team: lookups.teams.get(task.teamId),
+    tags: task.tagIds.flatMap((id) => lookups.tagsById.get(id) ?? []),
+    assignee: task.assigneeId ? members.get(task.assigneeId) : undefined,
+  });
+};
+
+const PAGE = 30;
+
+/** A column: its own tasks, a page at a time as it scrolls, and how many match in all. */
 const Column = ({
   group,
-  cards,
+  filter,
+  teamId,
   canUpdate,
   onCreate,
-}: {
-  group: BoardColumn;
-  cards: CardProps[];
-  canUpdate: boolean;
-  onCreate?: (status: Status) => void;
-}) => {
+}: Omit<Props, 'groups' | 'onMove'> & { group: TaskGroup }) => {
   const { t } = useTranslation('operation');
   const { setNodeRef, isOver } = useDroppable({ id: group.key });
   // An empty cancelled column folds to its header; it still takes drops.
-  const folded = group.type === STATUS_TYPES.cancelled && group.total === 0 && cards.length === 0;
+  const folded = group.type === STATUS_TYPES.cancelled && group.total === 0;
+  const query = useGroupTasks(filter, group.filter, { limit: PAGE, enabled: !folded });
+
+  const tasks = (query.data?.pages.flatMap((page) => page.items) ?? []).filter((task) =>
+    inGroup(task, group.filter),
+  );
+
+  const cardOf = useCards(tasks, teamId);
+  const sentinel = useLoadMore<HTMLLIElement>(query);
   const { status } = group;
 
   return (
@@ -94,20 +116,39 @@ const Column = ({
       </h2>
       {!folded && (
         <ul className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto hide-scroll p-2 pt-0">
-          {cards.map((card) => (
-            <BoardCard key={card.task.id} {...card} disabled={!canUpdate} />
+          {query.isPending &&
+            [0, 1, 2].map((key) => (
+              <li key={key} aria-hidden>
+                <Skeleton radius="lg" className="h-20" />
+              </li>
+            ))}
+          {tasks.map((task) => (
+            <BoardCard key={task.id} {...cardOf(task)} disabled={!canUpdate} />
           ))}
+          <li ref={sentinel} className="h-px shrink-0" aria-hidden />
+          {query.isFetchingNextPage && (
+            <li aria-hidden>
+              <Skeleton radius="lg" className="h-20" />
+            </li>
+          )}
         </ul>
       )}
     </section>
   );
 };
 
+/** The dragged card's copy under the pointer. */
+const DraggedCard = ({ task, teamId }: { task: Task; teamId: string | undefined }) => (
+  <div className="flex w-72 flex-col gap-2 rounded-lg border bg-background p-3 shadow-lg">
+    <CardBody {...useCards([task], teamId)(task)} />
+  </div>
+);
+
 /** Columns per status; dropping a card in one changes the task's status. */
-export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Props) => {
-  const tasks = groups.flatMap((group) => group.tasks);
-  const members = useMembers(tasks.map((task) => task.assigneeId));
-  const [dragging, setDragging] = useState<string | null>(null);
+export const BoardView = ({ groups, filter, teamId, canUpdate, onCreate, onMove }: Props) => {
+  const queryClient = useQueryClient();
+  const teams = useTeamsById();
+  const [dragging, setDragging] = useState<Task | null>(null);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -115,14 +156,10 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
     useSensor(KeyboardSensor, { coordinateGetter: byColumn }),
   );
 
-  const cardOf = (task: Task): CardProps => ({
-    task,
-    team: lookups.teams.get(task.teamId),
-    tags: task.tagIds.flatMap((id) => lookups.tagsById.get(id) ?? []),
-    assignee: task.assigneeId ? members.get(task.assigneeId) : undefined,
-  });
+  // Each column loads its own tasks: a card is found among every loaded list.
+  const taskOf = (id: unknown) =>
+    typeof id === 'string' ? loadedTasks(queryClient).get(id) : undefined;
 
-  const taskOf = (id: unknown) => tasks.find((task) => task.id === id);
   const groupOf = (id: unknown) => groups.find((group) => group.key === id);
 
   // dnd-kit numbers its screen-reader text from 0 in each copy of it, so web's own lists would
@@ -133,9 +170,7 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
   const accessibility = useSortAccessibility((id) => {
     const task = taskOf(id);
 
-    return task
-      ? taskRef(lookups.teams.get(task.teamId)?.key, task.number)
-      : (groupOf(id)?.name ?? '');
+    return task ? taskRef(teams.get(task.teamId)?.key, task.number) : (groupOf(id)?.name ?? '');
   });
 
   const drop = ({ active, over }: DragEndEvent) => {
@@ -144,17 +179,15 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
     const task = taskOf(active.id);
     const group = groupOf(over?.id);
 
-    if (task && group && !group.tasks.some((each) => each.id === task.id)) onMove(task, group);
+    if (task && group && !inGroup(task, group.filter)) onMove(task, group);
   };
-
-  const active = taskOf(dragging);
 
   return (
     <DndContext
       id={dndId}
       sensors={sensors}
       accessibility={accessibility}
-      onDragStart={({ active: start }) => setDragging(String(start.id))}
+      onDragStart={({ active: start }) => setDragging(taskOf(start.id) ?? null)}
       onDragCancel={() => setDragging(null)}
       onDragEnd={drop}
     >
@@ -163,19 +196,14 @@ export const BoardView = ({ groups, lookups, canUpdate, onCreate, onMove }: Prop
           <Column
             key={group.key}
             group={group}
-            cards={group.tasks.map(cardOf)}
+            filter={filter}
+            teamId={teamId}
             canUpdate={canUpdate}
             onCreate={onCreate}
           />
         ))}
       </div>
-      <DragOverlay>
-        {active && (
-          <div className="flex w-72 flex-col gap-2 rounded-lg border bg-background p-3 shadow-lg">
-            <CardBody {...cardOf(active)} />
-          </div>
-        )}
-      </DragOverlay>
+      <DragOverlay>{dragging && <DraggedCard task={dragging} teamId={teamId} />}</DragOverlay>
     </DndContext>
   );
 };

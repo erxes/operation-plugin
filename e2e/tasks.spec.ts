@@ -82,6 +82,38 @@ test('a board column counts every task in its status, not just those loaded', as
   await expect(todo.getByRole('heading')).toContainText('55');
 });
 
+test('each status shows its tasks from the start and loads more as it scrolls', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const statuses = await operation.statuses.list({ teamId: team.id });
+  const backlog = statuses.find((status) => status.type === 3);
+
+  await operation.tasks.import({
+    teamId: team.id,
+    rows: Array.from({ length: 55 }, (_, index) => ({ line: index + 1, name: `Load ${index}` })),
+  });
+  await operation.tasks.create({ teamId: team.id, name: 'Someday', statusId: backlog?.id });
+  await page.goto(teamPage(team.id, 'tasks'));
+
+  // 55 tasks in another status don't hide the backlog's.
+  await expect(row(page, 'Someday')).toBeVisible();
+
+  const todo = page.getByRole('region', { name: 'Todo', exact: true });
+
+  await expect(todo.locator('[data-record-row]')).toHaveCount(50);
+  await todo.locator('[data-record-row]').last().scrollIntoViewIfNeeded();
+  await expect(todo.locator('[data-record-row]')).toHaveCount(55);
+
+  await display(page, 'Board');
+  await expect(
+    page
+      .getByRole('region', { name: backlog?.name ?? 'Backlog', exact: true })
+      .getByText('Someday'),
+  ).toBeVisible();
+});
+
 test('a board card tells a screen reader how to move it, as erxes says it everywhere', async ({
   page,
   operation,

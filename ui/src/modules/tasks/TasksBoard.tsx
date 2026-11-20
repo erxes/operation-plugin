@@ -1,28 +1,35 @@
 import { IconChecklist } from '@tabler/icons-react';
-import { Button, toast, useFormat } from 'erxes-ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
-import type { Status, Task } from '~/lib/types.ts';
+import type { Status, Task, TaskFilter } from '~/lib/types.ts';
+import { orpc } from '~/orpc.ts';
 import { BoardView } from './BoardView.tsx';
-import { type TaskGroup, useGroups, useRowLookups } from './useRowLookups.ts';
+import { type TaskGroup, useGroups } from './useRowLookups.ts';
 import { useTaskUpdate } from './useTaskChanges.ts';
-import { countIn, totalOf, type useTasks } from './useTasks.ts';
+import { type TaskCounts, useTeamStatuses } from './useTasks.ts';
 
 /**
  * A card dropped in a column gets the column's status, or its team's first of
  * the column's type; shown before the API answers.
  */
-const useMove = (statuses: Map<string, Status[]>) => {
+const useMove = () => {
   const { t } = useTranslation('operation');
+  const queryClient = useQueryClient();
   const update = useTaskUpdate();
 
-  return (task: Task, group: TaskGroup) => {
-    const status =
-      group.status ?? statuses.get(task.teamId)?.find((each) => each.type === group.type);
+  return async (task: Task, group: TaskGroup) => {
+    const statuses = await queryClient.query({
+      ...orpc.statuses.list.queryOptions({ input: { teamId: task.teamId } }),
+      staleTime: 'static',
+    });
 
-    if (status) void update.change(task, { statusId: status.id }, { statusType: status.type });
+    const status = group.status ?? statuses.find((each) => each.type === group.type);
+
+    if (status) await update.change(task, { statusId: status.id }, { statusType: status.type });
     else {
       toast({
         variant: 'destructive',
@@ -32,73 +39,36 @@ const useMove = (statuses: Map<string, Status[]>) => {
   };
 };
 
-/** "12 of 80 tasks" and, while more pages wait, the button that loads the next: the board's and the list's. */
-export const TasksFooter = ({
-  query,
-  shown,
-}: {
-  query: ReturnType<typeof useTasks>;
-  shown: number;
-}) => {
-  const { t } = useTranslation('operation');
-  const format = useFormat();
-  const total = totalOf(query) ?? { count: 0, capped: false };
-
-  return (
-    <footer className="flex items-center justify-between gap-2 p-3 text-xs text-muted-foreground">
-      <span aria-live="polite">
-        {t('showing-tasks', '{{shown}} of {{total}} tasks', {
-          shown,
-          count: total.count,
-          total: format.count(total.count, total.capped),
-        })}
-      </span>
-      {query.hasNextPage && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          {query.isFetchingNextPage ? t('loading', 'Loading…') : t('load-more', 'Load more')}
-        </Button>
-      )}
-    </footer>
-  );
-};
-
-/** Columns per status (one team) or status type (several); cards move between them. */
+/** Columns per status (one team) or status type (several); each loads its cards as it scrolls. */
 export const TasksBoard = ({
-  query,
-  tasks,
+  counts,
+  filter,
   teamId,
   empty,
   onCreate,
 }: {
-  query: ReturnType<typeof useTasks>;
-  tasks: Task[];
+  counts: TaskCounts;
+  filter: TaskFilter;
   teamId: string | undefined;
   empty: ReactNode;
   onCreate?: (status: Status) => void;
 }) => {
   const me = useMe();
-  const lookups = useRowLookups(tasks, teamId);
-  const groups = useGroups(tasks, teamId ? lookups.statuses.get(teamId) : undefined, true);
-  const move = useMove(lookups.statuses);
+  const statuses = useTeamStatuses(teamId ? [teamId] : []);
+  const groups = useGroups(teamId ? statuses.get(teamId) : undefined, counts, true);
+  const move = useMove();
 
-  if (!query.isPending && !tasks.length) return <>{empty}</>;
+  if (counts && !counts.totalCount) return <>{empty}</>;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <BoardView
-        groups={groups.map((group) => ({ ...group, total: countIn(query, group) }))}
-        lookups={lookups}
-        canUpdate={me.can('task.update')}
-        onCreate={onCreate}
-        onMove={move}
-      />
-      <TasksFooter query={query} shown={tasks.length} />
-    </div>
+    <BoardView
+      groups={groups}
+      filter={filter}
+      teamId={teamId}
+      canUpdate={me.can('task.update')}
+      onCreate={onCreate}
+      onMove={(task, group) => void move(task, group)}
+    />
   );
 };
 
