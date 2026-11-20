@@ -247,7 +247,8 @@ export const tasks = table(
     }),
     uniqueIndex('operation_tasks_team_number_key').on(t.teamId, t.number),
     index('operation_tasks_org_updated_idx').on(t.orgId, t.updatedAt.desc(), t.id),
-    index('operation_tasks_status_idx').on(t.statusId),
+    // A board column or list group: one status's tasks, last updated first.
+    index('operation_tasks_status_updated_idx').on(t.statusId, t.updatedAt.desc(), t.id.desc()),
     index('operation_tasks_assignee_idx').on(t.orgId, t.assigneeId),
     index('operation_tasks_project_idx').on(t.projectId),
     index('operation_tasks_cycle_idx').on(t.cycleId),

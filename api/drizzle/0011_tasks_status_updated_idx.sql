@@ -1,0 +1,2 @@
+DROP INDEX "operation_tasks_status_idx";--> statement-breakpoint
+CREATE INDEX "operation_tasks_status_updated_idx" ON "operation_tasks" USING btree ("status_id","updated_at" DESC NULLS LAST,"id" DESC NULLS LAST);

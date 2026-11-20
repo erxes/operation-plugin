@@ -1251,6 +1251,16 @@
                     "maximum": 100,
                     "default": 50
                   },
+                  "statusId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "statusType": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   "sort": {
                     "enum": [
                       "status",
@@ -1499,6 +1509,96 @@
                     },
                     "totalCapped": {
                       "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "totalCount",
+                    "totalCapped"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/counts": {
+      "post": {
+        "operationId": "tasks.counts",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "cycleId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "mine": {
+                    "enum": [
+                      "assigned",
+                      "created"
+                    ],
+                    "type": "string"
+                  },
+                  "customerIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "companyIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "filter": {
+                    "type": "string"
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalCount": {
+                      "type": "number"
+                    },
+                    "totalCapped": {
+                      "type": "boolean"
                     },
                     "statusCounts": {
                       "type": "array",
@@ -1524,8 +1624,6 @@
                     }
                   },
                   "required": [
-                    "items",
-                    "nextCursor",
                     "totalCount",
                     "totalCapped",
                     "statusCounts"

@@ -89,23 +89,27 @@ const SORTS = {
   ],
 } satisfies Record<string, SortKey[]>;
 
+/** A list narrowed to one board column or list group: a status, or a status type across teams. */
+const GroupInput = z.object({
+  statusId: Id.optional(),
+  statusType: z.number().int().optional(),
+});
+
 const list = reads(PERMISSIONS.taskView)
   .input(
-    TaskFilter.extend(PageInput.shape).extend({
-      sort: z.enum(['status', 'updated', 'created']).default('status'),
-    }),
+    TaskFilter.extend(PageInput.shape)
+      .extend(GroupInput.shape)
+      .extend({ sort: z.enum(['status', 'updated', 'created']).default('status') }),
   )
-  .output(
-    CountedPage(Task).extend({
-      /** How many match in each status, for the board's columns. */
-      statusCounts: z.array(
-        z.object({ statusId: z.string(), statusType: z.number(), count: z.number() }),
-      ),
-    }),
-  )
+  .output(CountedPage(Task))
   .handler(async ({ input, context: { tx, member } }) => {
     const keys = SORTS[input.sort];
-    const where = taskConditions(member.userId, input);
+
+    const where = and(
+      taskConditions(member.userId, input),
+      input.statusId ? eq(tasks.statusId, input.statusId) : undefined,
+      input.statusType === undefined ? undefined : eq(tasks.statusType, input.statusType),
+    );
 
     const rows = await tx
       .select({
@@ -128,6 +132,26 @@ const list = reads(PERMISSIONS.taskView)
     return {
       items: page.items.map((row) => row.task),
       nextCursor: page.nextCursor,
+      ...(await countOf(tx, tasks, where)),
+    };
+  });
+
+/** How many tasks match, and how many in each status: the board's columns and the list's groups. */
+const counts = reads(PERMISSIONS.taskView)
+  .input(TaskFilter)
+  .output(
+    z.object({
+      totalCount: z.number(),
+      totalCapped: z.boolean(),
+      statusCounts: z.array(
+        z.object({ statusId: z.string(), statusType: z.number(), count: z.number() }),
+      ),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    const where = taskConditions(member.userId, input);
+
+    return {
       ...(await countOf(tx, tasks, where)),
       statusCounts: await tx
         .select({
@@ -222,6 +246,7 @@ const setProperties = writesThroughCore(PERMISSIONS.taskUpdate)
 
 export const taskProcedures = {
   list,
+  counts,
   get,
   create,
   update,

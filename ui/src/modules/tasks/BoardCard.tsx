@@ -1,17 +1,13 @@
-import { useDraggable } from '@dnd-kit/core';
 import { IconCalendar } from '@tabler/icons-react';
-import { Badge, cn, useFormat } from 'erxes-ui';
-import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Badge, Board, cn, useFormat } from 'erxes-ui';
 import { ColorMark } from '~/components/ColorMark.tsx';
 import { PriorityIcon } from '~/components/icons.tsx';
 import { MemberAvatar } from '~/components/MemberAvatar.tsx';
-import { paths } from '~/layout/paths.ts';
 import { taskRef } from '~/lib/format.ts';
 import type { Member } from '~/lib/members.ts';
 import type { Tag, Task, Team } from '~/lib/types.ts';
 import { overdue } from './TaskCells.tsx';
-import { plainClick, useOpenTask } from './useOpenTask.ts';
+import { useOpenTask } from './useOpenTask.ts';
 
 export type CardProps = {
   task: Task;
@@ -20,31 +16,22 @@ export type CardProps = {
   assignee: Member | undefined;
 };
 
-/** What a card shows; the dragged copy uses it too. */
-export const CardBody = ({ task, team, tags, assignee }: CardProps) => {
+/**
+ * A task on the board: its priority, reference and assignee, its name, tags and due date. Click
+ * it to open it beside the board; drag it (or Space, arrows, Space) to another column.
+ */
+export const BoardCard = ({ task, team, tags, assignee }: CardProps) => {
   const format = useFormat();
   const openTask = useOpenTask();
 
   return (
-    <>
+    <Board.Card id={task.id} title={task.name} onOpen={() => openTask(task.id)}>
       <span className="flex items-center gap-2 text-xs text-muted-foreground">
         <PriorityIcon priority={task.priority} />
         <span className="tabular-nums">{taskRef(team?.key, task.number)}</span>
         <MemberAvatar member={assignee} pending={Boolean(task.assigneeId)} className="ml-auto" />
       </span>
-      <Link
-        to={paths.task(task.id)}
-        className="line-clamp-2 text-sm font-medium hover:underline"
-        // A click opens the task beside the board; a drag starting on the title still moves the card.
-        draggable={false}
-        onClick={(event) => {
-          if (!plainClick(event)) return;
-          event.preventDefault();
-          openTask(task.id);
-        }}
-      >
-        {task.name}
-      </Link>
+      <span className="line-clamp-2 text-sm font-medium">{task.name}</span>
       {(tags.length > 0 || task.targetDate) && (
         <span className="flex flex-wrap items-center gap-1.5">
           {tags.slice(0, 3).map((tag) => (
@@ -68,32 +55,6 @@ export const CardBody = ({ task, team, tags, assignee }: CardProps) => {
           )}
         </span>
       )}
-    </>
-  );
-};
-
-/** A task on the board: drag it (or Space, arrows, Space) to another column. */
-export const BoardCard = ({ disabled, ...props }: CardProps & { disabled: boolean }) => {
-  const { t } = useTranslation('operation');
-
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: props.task.id,
-    disabled,
-    attributes: { roleDescription: t('movable-card', 'movable card') },
-  });
-
-  return (
-    <li
-      ref={setNodeRef}
-      data-task-card={props.task.id}
-      className={cn(
-        'flex flex-col gap-2 rounded-lg border bg-background p-3 shadow-xs outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring/70',
-        isDragging && 'opacity-50',
-      )}
-      {...attributes}
-      {...listeners}
-    >
-      <CardBody {...props} />
-    </li>
+    </Board.Card>
   );
 };
