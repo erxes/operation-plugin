@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MemberLink, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { memberName, useMemberSearch, useMembers } from '~/lib/members.ts';
+import { meFirst, memberName, useMeId, useMemberSearch, useMembers } from '~/lib/members.ts';
 import { orpc } from '~/orpc.ts';
 import { MemberAvatar } from './MemberAvatar.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
@@ -25,10 +25,14 @@ export const useTeamMemberOptions = (teamIds: string[] | undefined, keepId?: str
 
   const byId = useMembers([...(teamMembers.data ?? []).map((row) => row.memberId), keepId]);
   const found = useMemberSearch(search);
+  const meId = useMeId();
 
-  const members = inTeams
-    ? (teamMembers.data ?? []).flatMap((row) => byId.get(row.memberId) ?? [])
-    : (found.data ?? []);
+  const members = meFirst(
+    inTeams
+      ? (teamMembers.data ?? []).flatMap((row) => byId.get(row.memberId) ?? [])
+      : (found.data ?? []),
+    meId,
+  );
 
   return {
     current: keepId ? byId.get(keepId) : undefined,
@@ -160,10 +164,11 @@ export const MembersPicker = ({
   const [search, setSearch] = useState('');
   const found = useMemberSearch(search);
   const picked = useMembers(values);
+  const meId = useMeId();
 
   const options = [
     ...values.flatMap((id) => picked.get(id) ?? []),
-    ...(found.data ?? []).filter((member) => !values.includes(member.id)),
+    ...meFirst(found.data ?? [], meId).filter((member) => !values.includes(member.id)),
   ].map((member) => ({
     value: member.id,
     label: memberName(member),
