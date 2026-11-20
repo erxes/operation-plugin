@@ -2,7 +2,6 @@ import { IconCircleCheck, IconMessage, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Alert,
-  Button,
   PanelFormLayout,
   PanelFormRow,
   Textarea,
@@ -183,7 +182,6 @@ const useReview = (triage: Triage) => {
 
   return {
     form: allowed ? mode : null,
-    start: (next: 'accept' | 'decline') => setReview({ id: triage.id, mode: next }),
     done: () => setReview(null),
   };
 };
@@ -199,38 +197,19 @@ export const TriageReview = ({ triage, children }: { triage: Triage; children: R
   return <>{children}</>;
 };
 
-/** The top of a request's Detail tab: why it was declined, then Accept and Decline. */
+/** The top of a request's Detail tab: why it was declined. Accept and Decline sit in the header. */
 export const TriageReviewBar = ({ triage }: { triage: Triage }) => {
   const { t } = useTranslation('operation');
-  const me = useMe();
-  const { start } = useReview(triage);
-  const declined = triage.status === DECLINED;
+
+  if (triage.status !== DECLINED) return null;
 
   return (
-    <>
-      {declined && (
-        <Alert variant="warning">
-          <IconX />
-          <Alert.Title>{t('declined', 'Declined')}</Alert.Title>
-          <Alert.Description>
-            {triage.declineReason || t('no-reason', 'No reason was given.')}
-          </Alert.Description>
-        </Alert>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {me.can('triage.convert') && (
-          <Button size="sm" onClick={() => start('accept')}>
-            <IconCircleCheck />
-            {t('accept', 'Accept')}
-          </Button>
-        )}
-        {!declined && me.can('triage.update') && (
-          <Button size="sm" variant="outline" onClick={() => start('decline')}>
-            <IconX />
-            {t('decline', 'Decline')}
-          </Button>
-        )}
-      </div>
-    </>
+    <Alert variant="warning">
+      <IconX />
+      <Alert.Title>{t('declined', 'Declined')}</Alert.Title>
+      <Alert.Description>
+        {triage.declineReason || t('no-reason', 'No reason was given.')}
+      </Alert.Description>
+    </Alert>
   );
 };

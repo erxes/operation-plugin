@@ -1,5 +1,5 @@
 import { IconCircleCheck, IconCopy, IconLink, IconX } from '@tabler/icons-react';
-import { Command, Skeleton, TextField, type TRecordSlotProps, useRecordPanel } from 'erxes-ui';
+import { Button, Command, Skeleton, TextField, type TRecordSlotProps, useRecordPanel } from 'erxes-ui';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { RecordMenu } from '~/components/RecordMenu.tsx';
@@ -32,7 +32,7 @@ export const TriageTitle = ({ contentId }: TRecordSlotProps) => {
   );
 };
 
-/** The header's menu: copy the link or the ID, accept or decline (their forms open on Detail). */
+/** The header's actions: Accept and Decline (their forms open on Detail), then copy link or ID. */
 export const TriageActions = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
@@ -48,32 +48,43 @@ export const TriageActions = ({ contentId }: TRecordSlotProps) => {
     panel?.setTab('detail');
   };
 
+  const canAccept = me.can('triage.convert');
+  const canDecline = triage.status !== DECLINED && me.can('triage.update');
+
   return (
-    <RecordMenu label={t('request-actions', 'Request actions')}>
-      {(run) => (
-        <>
-          <Command.Item onSelect={run(() => void clipboard(linkTo(triagePath(triage.id))))}>
-            <IconLink />
-            {t('copy-link', 'Copy link')}
-          </Command.Item>
-          <Command.Item onSelect={run(() => void clipboard(taskRef(team.key, triage.number)))}>
-            <IconCopy />
-            {t('copy-id', 'Copy ID')}
-          </Command.Item>
-          {me.can('triage.convert') && (
-            <Command.Item onSelect={run(review('accept'))}>
-              <IconCircleCheck />
-              {t('accept-triage', 'Accept as a task')}
-            </Command.Item>
-          )}
-          {triage.status !== DECLINED && me.can('triage.update') && (
-            <Command.Item onSelect={run(review('decline'))}>
-              <IconX />
-              {t('decline-request', 'Decline request')}
-            </Command.Item>
-          )}
-        </>
+    <div className="flex items-center gap-1">
+      {canAccept && (
+        <Button size="sm" className="h-7" onClick={review('accept')}>
+          <IconCircleCheck />
+          {t('accept', 'Accept')}
+        </Button>
       )}
-    </RecordMenu>
+      {canDecline && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7"
+          title={t('decline-request', 'Decline request')}
+          onClick={review('decline')}
+        >
+          <IconX />
+          {t('decline', 'Decline')}
+        </Button>
+      )}
+      <RecordMenu label={t('request-actions', 'Request actions')}>
+        {(run) => (
+          <>
+            <Command.Item onSelect={run(() => void clipboard(linkTo(triagePath(triage.id))))}>
+              <IconLink />
+              {t('copy-link', 'Copy link')}
+            </Command.Item>
+            <Command.Item onSelect={run(() => void clipboard(taskRef(team.key, triage.number)))}>
+              <IconCopy />
+              {t('copy-id', 'Copy ID')}
+            </Command.Item>
+          </>
+        )}
+      </RecordMenu>
+    </div>
   );
 };

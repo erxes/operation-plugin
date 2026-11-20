@@ -105,7 +105,7 @@ const ContactRows = ({ triage, save, disabled }: RowsProps) => {
 };
 
 /**
- * The Detail tab: Accept and Decline, then the request's fields as core draws a customer's. A
+ * The Detail tab: a declined request's reason, then the request's fields as core draws a customer's. A
  * started Accept or Decline takes the tab's place until it is done or cancelled.
  */
 export const TriageDetail = ({ contentId }: TRecordSlotProps) => {
