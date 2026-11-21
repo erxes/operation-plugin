@@ -1,5 +1,12 @@
 import { IconCircleCheck, IconCopy, IconLink, IconX } from '@tabler/icons-react';
-import { Button, Command, Skeleton, TextField, type TRecordSlotProps, useRecordPanel } from 'erxes-ui';
+import {
+  Button,
+  Command,
+  Skeleton,
+  TextField,
+  type TRecordSlotProps,
+  useRecordPanel,
+} from 'erxes-ui';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { RecordMenu } from '~/components/RecordMenu.tsx';

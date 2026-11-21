@@ -1,13 +1,6 @@
 import { IconCircleCheck, IconMessage, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Alert,
-  PanelFormLayout,
-  PanelFormRow,
-  Textarea,
-  toast,
-  useRecordPanel,
-} from 'erxes-ui';
+import { Alert, PanelFormLayout, PanelFormRow, Textarea, toast, useRecordPanel } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
