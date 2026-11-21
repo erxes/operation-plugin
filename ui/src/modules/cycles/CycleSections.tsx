@@ -18,7 +18,8 @@ const CycleRow = ({
   wide,
 }: {
   cycle: Cycle;
-  scope: CycleSummary | undefined;
+  /** Its scope; `null` without tasks, `undefined` until the summaries load. */
+  scope: CycleSummary | null | undefined;
   wide: boolean;
 }) => {
   const { t } = useTranslation('operation');
@@ -52,16 +53,20 @@ const CycleRow = ({
           <CycleTiming cycle={cycle} />
         </span>
         <span className={wide ? 'flex w-56 items-center gap-3' : 'flex w-full items-center gap-3'}>
-          <ProgressBar
-            progress={{
-              totalScope: total,
-              totalStartedScope: scope?.startedScope ?? 0,
-              totalCompletedScope: scope?.completedScope ?? 0,
-            }}
-          />
-          <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-            {t('cycle-done', '{{done}}% of {{scope}} points', { done, scope: total })}
-          </span>
+          {scope !== undefined && (
+            <>
+              <ProgressBar
+                progress={{
+                  totalScope: total,
+                  totalStartedScope: scope?.startedScope ?? 0,
+                  totalCompletedScope: scope?.completedScope ?? 0,
+                }}
+              />
+              <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                {t('cycle-done', '{{done}}% of {{scope}} points', { done, scope: total })}
+              </span>
+            </>
+          )}
         </span>
       </Link>
     </li>
@@ -77,7 +82,7 @@ const Section = ({
 }: {
   title: string;
   cycles: Cycle[];
-  scopeOf: Map<string, CycleSummary>;
+  scopeOf: Map<string, CycleSummary> | undefined;
 }) => {
   const wide = useWide();
 
@@ -91,7 +96,12 @@ const Section = ({
       </h2>
       <ul>
         {cycles.map((cycle) => (
-          <CycleRow key={cycle.id} cycle={cycle} scope={scopeOf.get(cycle.id)} wide={wide} />
+          <CycleRow
+            key={cycle.id}
+            cycle={cycle}
+            scope={scopeOf && (scopeOf.get(cycle.id) ?? null)}
+            wide={wide}
+          />
         ))}
       </ul>
     </section>
@@ -104,7 +114,7 @@ export const CycleSections = ({
   scopeOf,
 }: {
   cycles: Cycle[];
-  scopeOf: Map<string, CycleSummary>;
+  scopeOf: Map<string, CycleSummary> | undefined;
 }) => {
   const { t } = useTranslation('operation');
 

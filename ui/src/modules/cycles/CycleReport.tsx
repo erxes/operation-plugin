@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MemberLabel } from '~/components/MemberAvatar.tsx';
 import { ProgressBreakdown, ProgressChart, ProgressSummary } from '~/components/Progress.tsx';
-import { ErrorState } from '~/components/States.tsx';
+import { ErrorState, RowError } from '~/components/States.tsx';
 import { memberName, useMembers } from '~/lib/members.ts';
 import type { Cycle, CycleProgress } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -116,7 +116,11 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
   return (
     <div className="flex flex-col gap-4 p-4">
       {focus && <FocusBar name={focusName || '…'} onClear={() => setFocus(null)} />}
-      <Shown statistics={shown} />
+      {focus !== null && focused.error ? (
+        <RowError error={focused.error} retry={() => void focused.refetch()} />
+      ) : (
+        <Shown statistics={shown} />
+      )}
       <Tabs defaultValue="assignees">
         <Tabs.List variant="underline">
           <Tabs.Trigger value="assignees" variant="underline">

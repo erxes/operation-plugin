@@ -1,5 +1,5 @@
 import { IconLink, IconPlayerPlay, IconPlayerStop, IconTrash } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Command,
   Skeleton,
@@ -102,6 +102,14 @@ const CycleMenuItems = ({
   const actions = useCycleActions(cycle);
   const upcoming = !cycle.isActive && !cycle.isCompleted;
 
+  // A team runs one cycle at a time: another active one has to end first.
+  const openCycles = useQuery({
+    ...orpc.cycles.open.queryOptions({ input: { teamId: cycle.teamId } }),
+    enabled: upcoming,
+  });
+
+  const otherActive = openCycles.data?.some((other) => other.isActive && other.id !== cycle.id);
+
   return (
     <>
       <Command.Item onSelect={run(() => void clipboard(linkTo(cyclePath(cycle.id))))}>
@@ -109,9 +117,14 @@ const CycleMenuItems = ({
         {t('copy-link', 'Copy link')}
       </Command.Item>
       {upcoming && me.can('cycle.manage') && (
-        <Command.Item disabled={actions.pending} onSelect={run(actions.start)}>
+        <Command.Item
+          disabled={actions.pending || !openCycles.data || otherActive}
+          onSelect={run(actions.start)}
+        >
           <IconPlayerPlay />
-          {t('start-cycle', 'Start now')}
+          {otherActive
+            ? t('start-cycle-blocked', 'Start now: end the active cycle first')
+            : t('start-cycle', 'Start now')}
         </Command.Item>
       )}
       {cycle.isActive && me.can('cycle.end') && (
