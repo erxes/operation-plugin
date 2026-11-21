@@ -7,7 +7,7 @@ import {
   invalidFilter,
   list,
 } from '@erxes/plugin-sdk/filter';
-import { and, eq, isNull, not, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { orgDay } from '#/db/orgDay.ts';
 import { cycles, STATUS_TYPES, tasks } from '#/db/schema.ts';
@@ -80,6 +80,10 @@ const Windows = z.array(z.enum(CYCLE_WINDOWS)).min(1);
 
 /** In any of the cycle windows (the current cycle, no cycle …), or in none of them. */
 const inCycle = (rule: ConditionRule, teamId: string | undefined) => {
+  if (rule.op === 'exists') return isNotNull(tasks.cycleId);
+
+  if (rule.op === 'not_exists') return isNull(tasks.cycleId);
+
   const values = rule.op === 'in' || rule.op === 'not_in' ? list(rule.value) : [rule.value];
   const windows = Windows.safeParse(values).data;
 
@@ -91,7 +95,8 @@ const inCycle = (rule: ConditionRule, teamId: string | undefined) => {
 
   if (rule.op === 'in' || rule.op === 'eq') return any;
 
-  if (rule.op === 'not_in' || rule.op === 'neq') return not(any);
+  // A task without a cycle is in none of them: `in` on its null cycle answers null, not false.
+  if (rule.op === 'not_in' || rule.op === 'neq') return not(sql`coalesce(${any}, false)`);
 
   throw invalidFilter(`“Cycle” can't use “${rule.op}”`);
 };
