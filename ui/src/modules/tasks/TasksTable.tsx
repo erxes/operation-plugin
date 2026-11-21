@@ -6,6 +6,7 @@ import { TasksCommandBar } from './TasksCommandBar.tsx';
 import { useRowKeys } from './useTaskKeys.ts';
 import type { useTasks } from './useTasks.ts';
 import { PagedTable } from '~/components/PagedTable.tsx';
+import { RowError } from '~/components/States.tsx';
 
 /** The table's selection: its keys and the command bar. */
 const TableSelection = ({ rows }: { rows: Task[] }) => {
@@ -36,7 +37,11 @@ export const TasksTable = ({
     tableId="operation_tasks"
   >
     <PagedTable pages={query} count={tasks.length} pending={query.isPending} />
-    {!query.isPending && !tasks.length && empty}
+    {query.error ? (
+      <RowError error={query.error} retry={() => void query.refetch()} />
+    ) : (
+      !query.isPending && !tasks.length && empty
+    )}
     <TableSelection rows={tasks} />
   </RecordTable.Provider>
 );

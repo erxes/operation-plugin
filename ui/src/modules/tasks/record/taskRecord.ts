@@ -49,7 +49,7 @@ export const useTask = (id: string) => {
     team: team.data,
     error: task.error ?? team.error,
     pending: task.isPending || (Boolean(task.data) && team.isPending),
-    retry: () => void task.refetch(),
+    retry: () => void (task.error ? task.refetch() : team.refetch()),
   };
 };
 
