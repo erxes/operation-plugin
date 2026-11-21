@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 /**
  * `onSuccess` refetches `keys`; `onError` shows the API's message (a missing
- * permission, a conflict) in a toast.
+ * permission, a conflict) in a toast and refetches `keys` too, so a change shown
+ * before the answer (a drag, an inline edit) goes back to what was saved.
  */
 export const useMutationHandlers = (keys: QueryKey[], onDone?: () => void) => {
   const queryClient = useQueryClient();
@@ -16,6 +17,7 @@ export const useMutationHandlers = (keys: QueryKey[], onDone?: () => void) => {
       onDone?.();
     },
     onError: (error: Error) => {
+      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
       toast({
         variant: 'destructive',
         title: t('save-failed', 'Could not save'),
