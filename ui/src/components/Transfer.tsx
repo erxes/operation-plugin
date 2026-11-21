@@ -78,7 +78,7 @@ export const ExportButton = ({
 };
 
 /** Sends the rows 100 at a time, then reports; the rows that fail come back as a file. */
-const useImport = <T,>({
+const useImport = <T extends { line: number }>({
   name,
   send,
   invalidate,
@@ -135,7 +135,7 @@ const useImport = <T,>({
  * "Import": reads a CSV file into rows (`read`; ones it can't use come back as `skipped`),
  * asks, then sends them (`useImport`).
  */
-export const ImportButton = <T,>({
+export const ImportButton = <T extends { line: number }>({
   name,
   read,
   send,

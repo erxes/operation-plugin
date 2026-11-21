@@ -34,18 +34,31 @@ export const listOf = (text: string | undefined) =>
     .map((part) => part.trim())
     .filter(Boolean);
 
-/** A cell's date, or undefined when it isn't one. */
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * A cell's date, or undefined when it isn't one. `YYYY-MM-DD` is that day's local midnight, as the
+ * date pickers save it, so a file exported here imports to the same days.
+ */
 export const dateOf = (text: string | undefined) => {
   if (!text) return undefined;
 
-  const date = new Date(text);
+  const day = DAY.exec(text);
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(text);
 
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
-/** `YYYY-MM-DD`, or empty. */
-export const dayOf = (date: Date | string | null) =>
-  date ? new Date(date).toISOString().slice(0, 10) : '';
+const two = (part: number) => String(part).padStart(2, '0');
+
+/** The local day as `YYYY-MM-DD`, the day the page shows, or empty. */
+export const dayOf = (value: Date | string | null) => {
+  if (!value) return '';
+
+  const date = new Date(value);
+
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+};
 
 /** A priority by its English label or number (`Urgent`, `1`). */
 export const priorityOf = (text: string | undefined) => {
@@ -106,8 +119,12 @@ export const download = (name: string, text: string) => {
   URL.revokeObjectURL(url);
 };
 
-/** Sends batches one after another, adding up what each created and the rows it refused. */
-export const inBatches = async <T>(
+/**
+ * Sends batches one after another, adding up what each created and the rows it refused. A batch
+ * the API refuses whole counts as refused rows, so the batches before it still report what they
+ * created and the ones after it still go.
+ */
+export const inBatches = async <T extends { line: number }>(
   batches: T[][],
   send: (batch: T[]) => Promise<{ created: number; errors: { line: number; message: string }[] }>,
   done = { created: 0, errors: [] as { line: number; message: string }[] },
@@ -116,7 +133,13 @@ export const inBatches = async <T>(
 
   if (!batch) return done;
 
-  const result = await send(batch);
+  const result = await send(batch).catch((error: unknown) => ({
+    created: 0,
+    errors: batch.map(({ line }) => ({
+      line,
+      message: error instanceof Error ? error.message : String(error),
+    })),
+  }));
 
   return inBatches(rest, send, {
     created: done.created + result.created,
