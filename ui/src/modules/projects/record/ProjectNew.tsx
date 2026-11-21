@@ -3,21 +3,17 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input, PanelFormLayout, PanelFormRow, type TRecordDraftProps } from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { MultiPicker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
 import { picker } from '@/tasks/record/TaskDraftRows.tsx';
-import { AboutRows, blankProject, type ProjectDraft, StateRows } from './ProjectDraftRows.tsx';
-
-/** What an opener may start a project with: a team's list, or a customer's or company's tab. */
-const Defaults = z
-  .object({
-    teamId: z.string(),
-    customerId: z.string().nullable(),
-    companyId: z.string().nullable(),
-  })
-  .partial();
+import {
+  AboutRows,
+  blankProject,
+  Defaults,
+  type ProjectDraft,
+  StateRows,
+} from './ProjectDraftRows.tsx';
 
 /** The teams the project belongs to: at least one, from the member's own. */
 const TeamsRow = ({

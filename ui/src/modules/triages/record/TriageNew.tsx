@@ -17,6 +17,7 @@ import { Picker } from '~/components/Picker.tsx';
 import { PriorityPicker, TagsPicker } from '~/components/pickers.tsx';
 import { textOrNull } from '~/lib/format.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
+import type { Triage } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /** What an opener may start a request with: the triage page's team, or a contact. */
@@ -30,14 +31,10 @@ const Defaults = z
 
 const picker = { variant: 'outline' as const, className: 'w-full' };
 
-type Draft = {
-  name: string;
-  priority: number;
-  tagIds: string[];
-  customerId: string | null;
-  companyId: string | null;
-  description: string | null;
-};
+type Draft = Pick<
+  Triage,
+  'name' | 'priority' | 'tagIds' | 'customerId' | 'companyId' | 'description'
+>;
 
 /** The teams that take requests: where a new one may go. */
 const useTriageTeams = () => {

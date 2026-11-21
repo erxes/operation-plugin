@@ -1,7 +1,7 @@
 import { and, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
-import { githubLinks, githubPulls, githubRepos } from '#/db/github.ts';
+import { type GITHUB_STATES, githubLinks, githubPulls, githubRepos } from '#/db/github.ts';
 import { STATUS_TYPES, tasks, teams } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { firstStatusOf } from '#/modules/statuses/statuses.ts';
@@ -67,7 +67,7 @@ const namedTasks = async (tx: Tx, refs: PullRefs, repoId: number): Promise<Named
   }));
 };
 
-type PullState = 'open' | 'closed' | 'merged';
+type PullState = (typeof GITHUB_STATES)[number];
 
 /** The status type the pull request moves a task to, or null to leave it. */
 const moveFor = (state: PullState, task: Named, action: string) => {

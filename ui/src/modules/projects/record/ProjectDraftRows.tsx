@@ -12,35 +12,42 @@ import {
 } from '@tabler/icons-react';
 import { Editor, PanelFormRow } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { DateField } from '~/components/DateField.tsx';
 import { MemberPicker, MembersPicker } from '~/components/MemberPicker.tsx';
 import { PriorityPicker, ProjectStatusPicker, TagsPicker } from '~/components/pickers.tsx';
-import { STATUS_TYPES } from '~/lib/types.ts';
+import { type Project, STATUS_TYPES } from '~/lib/types.ts';
 import { picker } from '@/tasks/record/TaskDraftRows.tsx';
 
 // The new-project form's rows after the name and teams, as core's draft rows.
 
-export type ProjectDraft = {
-  name: string;
-  teamIds: string[];
-  status: number;
-  priority: number;
-  leadId: string | null;
-  memberIds: string[];
-  startDate: Date | null;
-  targetDate: Date | null;
-  tagIds: string[];
-  customerId: string | null;
-  companyId: string | null;
-  description: string | null;
-};
+export type ProjectDraft = Pick<
+  Project,
+  | 'name'
+  | 'teamIds'
+  | 'status'
+  | 'priority'
+  | 'leadId'
+  | 'memberIds'
+  | 'startDate'
+  | 'targetDate'
+  | 'tagIds'
+  | 'customerId'
+  | 'companyId'
+  | 'description'
+>;
 
-export const blankProject = (start: {
-  teamId?: string;
-  customerId?: string | null;
-  companyId?: string | null;
-}): ProjectDraft => ({
+/** What an opener may start a project with: a team's list, or a customer's or company's tab. */
+export const Defaults = z
+  .object({
+    teamId: z.string(),
+    customerId: z.string().nullable(),
+    companyId: z.string().nullable(),
+  })
+  .partial();
+
+export const blankProject = (start: z.infer<typeof Defaults>): ProjectDraft => ({
   name: '',
   teamIds: start.teamId ? [start.teamId] : [],
   status: STATUS_TYPES.backlog,
