@@ -1,13 +1,17 @@
 import { orpc as core } from '@erxes/core-contract/client';
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQueries, useQuery } from '@tanstack/react-query';
+import { chunks } from './chunks.ts';
 
 // Team members live in core; the member's own session reads them.
 
 type Lookup = { ids: string[] } | { search: string };
 
+/** Most ids core's member list takes at once. */
+const IDS_PER_READ = 100;
+
 const coreInput = (lookup: Lookup) =>
   'ids' in lookup
-    ? { ids: lookup.ids.join(','), limit: 100 }
+    ? { ids: lookup.ids.join(','), limit: IDS_PER_READ }
     : { isActive: true, limit: 30, ...(lookup.search ? { search: lookup.search } : {}) };
 
 const memberList = (lookup: Lookup) =>
@@ -21,17 +25,18 @@ export type Member = Awaited<ReturnType<typeof core.users.list.call>>['data'][nu
 export const memberName = (member: Member | undefined) =>
   member?.fullName?.trim() || member?.email || '';
 
-/** The members with these ids, by id. Ids core doesn't know are left out. */
+/** The members with these ids, by id, read 100 at a time. Ids core doesn't know are left out. */
 export const useMembers = (ids: (string | null | undefined)[]) => {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))].toSorted();
 
-  const { data } = useQuery({
-    ...memberList({ ids: wanted }),
-    enabled: wanted.length > 0,
-    staleTime: 5 * 60_000,
+  return useQueries({
+    queries: chunks(wanted, IDS_PER_READ).map((page) => ({
+      ...memberList({ ids: page }),
+      staleTime: 5 * 60_000,
+    })),
+    combine: (reads) =>
+      new Map(reads.flatMap((read) => read.data ?? []).map((member) => [member.id, member])),
   });
-
-  return new Map((data ?? []).map((member) => [member.id, member]));
 };
 
 /** The signed-in member's id: web's session query, so it costs no request. */

@@ -7,6 +7,7 @@ import {
 import { toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { chunks } from '~/lib/chunks.ts';
 import type { BulkTaskChanges, Task, TaskChanges, TaskPage } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { inGroup, loadedTasks, type TaskCounts } from './useTasks.ts';
@@ -168,11 +169,8 @@ export const useTaskUpdate = () => {
 /** Some tasks and the change they get; `shown` as for `useTaskUpdate`. */
 export type BulkJob = { ids: string[]; changes: BulkTaskChanges; shown?: Partial<Task> };
 
-/** The API takes up to 200 tasks a call to change, 100 to delete. */
-export const chunks = (ids: string[], size = 200) =>
-  Array.from({ length: Math.ceil(ids.length / size) }, (_, index) =>
-    ids.slice(index * size, (index + 1) * size),
-  );
+/** The API changes up to 200 tasks a call. */
+const TASKS_PER_CHANGE = 200;
 
 /**
  * Changes to the selection: one job per team when a status differs by team.
@@ -193,7 +191,9 @@ export const useBulkUpdate = () => {
 
       const saved = await Promise.all(
         jobs.flatMap((job) =>
-          chunks(job.ids).map((ids) => mutation.mutateAsync({ ids, changes: job.changes })),
+          chunks(job.ids, TASKS_PER_CHANGE).map((ids) =>
+            mutation.mutateAsync({ ids, changes: job.changes }),
+          ),
         ),
       );
 

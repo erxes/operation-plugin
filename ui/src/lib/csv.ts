@@ -106,12 +106,6 @@ export const download = (name: string, text: string) => {
   URL.revokeObjectURL(url);
 };
 
-/** Groups of `size`. */
-export const chunks = <T>(items: T[], size: number) =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, index * size + size),
-  );
-
 /** Sends batches one after another, adding up what each created and the rows it refused. */
 export const inBatches = async <T>(
   batches: T[][],
