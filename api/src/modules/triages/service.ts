@@ -8,15 +8,10 @@ import { getTeam, lockTeam, teamMemberIds } from '#/modules/teams/service.ts';
 import type { TimelineActor } from '#/modules/timeline.ts';
 import { publishTriageCreated } from './events.ts';
 
-export type NewTriage = {
-  teamId: string;
-  name: string;
-  description?: string | null;
-  priority?: number;
-  tagIds?: string[];
-  customerId?: string | null;
-  companyId?: string | null;
-};
+type NewTriage = Pick<
+  typeof triages.$inferInsert,
+  'teamId' | 'name' | 'description' | 'priority' | 'tagIds' | 'customerId' | 'companyId'
+>;
 
 /**
  * A request to a team taking triage; the team's other members are notified. Without a member

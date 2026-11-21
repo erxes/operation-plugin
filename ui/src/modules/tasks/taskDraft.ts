@@ -1,22 +1,23 @@
-import type { Template } from '~/lib/types.ts';
+import type { Task, Template } from '~/lib/types.ts';
 
-export type Draft = {
-  teamId: string;
-  name: string;
-  description: string | null;
-  statusId: string | null;
-  priority: number;
-  assigneeId: string | null;
-  projectId: string | null;
-  targetDate: Date | null;
-  startDate: Date | null;
-  milestoneId: string | null;
-  cycleId: string | null;
-  estimatePoint: number | null;
-  tagIds: string[];
-  customerId: string | null;
-  companyId: string | null;
-};
+/** A new task's fields; without a status the team's first to-do status takes it. */
+export type Draft = Pick<
+  Task,
+  | 'teamId'
+  | 'name'
+  | 'description'
+  | 'priority'
+  | 'assigneeId'
+  | 'projectId'
+  | 'targetDate'
+  | 'startDate'
+  | 'milestoneId'
+  | 'cycleId'
+  | 'estimatePoint'
+  | 'tagIds'
+  | 'customerId'
+  | 'companyId'
+> & { statusId: string | null };
 
 export const blank = (teamId: string, projectId?: string): Draft => ({
   teamId,
