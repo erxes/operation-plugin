@@ -50,7 +50,10 @@ export type GroupFilter = { statusId: string } | { statusType: number };
 export const inGroup = (task: Task, group: GroupFilter) =>
   'statusId' in group ? task.statusId === group.statusId : task.statusType === group.statusType;
 
-/** A group's tasks, last updated first, `limit` at a time; the page's live signal refetches them. */
+/**
+ * A group's tasks, newest first when the page orders by Newest and last updated first otherwise,
+ * `limit` at a time; the page's live signal refetches them.
+ */
 export const useGroupTasks = (
   filter: TaskFilter,
   group: GroupFilter,
@@ -58,7 +61,13 @@ export const useGroupTasks = (
 ) =>
   useInfiniteQuery({
     ...orpc.tasks.list.infiniteOptions({
-      input: (cursor) => ({ ...filter, ...group, sort: 'updated' as const, cursor, limit }),
+      input: (cursor) => ({
+        ...filter,
+        ...group,
+        sort: filter.sort === 'created' ? ('created' as const) : ('updated' as const),
+        cursor,
+        limit,
+      }),
       initialPageParam: noCursor(),
       getNextPageParam: (page) => page.nextCursor ?? undefined,
     }),
