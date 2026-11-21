@@ -243,6 +243,13 @@ export const TaskBoard = (props: BoardProps) => {
           >
             <SortMenu />
             <DisplayMenu list={LIST} displays={DISPLAYS} />
+            {/* Embedded in a project or cycle page there is no page header with Add task. */}
+            {!title && create && (
+              <Button size="sm" variant="secondary" onClick={() => create()}>
+                <IconPlus />
+                {t('add-task', 'Add task')}
+              </Button>
+            )}
           </ListFilter>
         </ViewBar>
         {counts.error ? (

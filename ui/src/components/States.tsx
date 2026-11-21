@@ -32,6 +32,23 @@ export const ErrorState = ({ error, retry }: { error: Error; retry?: () => void 
   );
 };
 
+/** A part of a list that did not load, as one row: what went wrong and Try again. */
+export const RowError = ({ error, retry }: { error: Error; retry: () => void }) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <div role="alert" className="flex items-center gap-2 px-3 py-2 text-sm">
+      <IconAlertTriangle className="size-4 shrink-0 text-destructive" />
+      <span className="min-w-0 flex-1 truncate">
+        {t('load-failed', 'This did not load')}: {error.message}
+      </span>
+      <Button variant="outline" size="sm" onClick={retry}>
+        {t('retry', 'Try again')}
+      </Button>
+    </div>
+  );
+};
+
 export const EmptyState = ({
   icon,
   title,

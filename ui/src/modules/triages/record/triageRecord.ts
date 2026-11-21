@@ -60,7 +60,7 @@ export const useTriage = (id: string) => {
     triage: triage.data,
     team: team.data,
     error: triage.error ?? team.error,
-    retry: () => void triage.refetch(),
+    retry: () => void (triage.error ? triage.refetch() : team.refetch()),
   };
 };
 

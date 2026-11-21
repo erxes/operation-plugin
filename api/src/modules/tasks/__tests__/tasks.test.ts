@@ -112,6 +112,38 @@ describe('tasks', () => {
     });
   });
 
+  it('filters by cycle: in one, in none, and not in the next one', async () => {
+    const { lead, team } = await setup();
+
+    await call(router.teams.update, { id: team.id, cycleEnabled: true }, as(lead));
+    const start = new Date(Date.now() + 86_400_000);
+
+    const cycle = await call(
+      router.cycles.create,
+      { teamId: team.id, startDate: start, endDate: new Date(start.getTime() + 7 * 86_400_000) },
+      as(lead),
+    );
+
+    const planned = await call(
+      router.tasks.create,
+      { teamId: team.id, name: 'Planned', cycleId: cycle.id },
+      as(lead),
+    );
+
+    const loose = await call(router.tasks.create, { teamId: team.id, name: 'Loose' }, as(lead));
+
+    const ids = async (rule: { path: string; op: string; value?: unknown }) =>
+      (await call(router.tasks.list, { teamId: team.id, filter: rules(rule) }, as(lead))).items
+        .map((task) => task.id)
+        .toSorted();
+
+    expect(await ids({ path: 'subject.cycle', op: 'exists' })).toEqual([planned.id]);
+    expect(await ids({ path: 'subject.cycle', op: 'not_exists' })).toEqual([loose.id]);
+    expect(await ids({ path: 'subject.cycle', op: 'not_in', value: ['upcoming'] })).toEqual([
+      loose.id,
+    ]);
+  });
+
   it('puts a task in the open cycle its due date falls in', async () => {
     const { lead, team } = await setup();
 

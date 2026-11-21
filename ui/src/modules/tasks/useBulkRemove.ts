@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
 import { TASK_TYPE } from './record/taskRecord.ts';
-import { chunks } from './useTaskChanges.ts';
+import { chunks } from '~/lib/chunks.ts';
 
 /**
  * Deletes the selected tasks, 100 a call, after the member confirms; then clears the selection

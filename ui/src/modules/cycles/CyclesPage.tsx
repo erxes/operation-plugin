@@ -27,7 +27,8 @@ const useTeamCycles = (teamId: string) => {
   return {
     cycles,
     list: cycles.data?.pages.flatMap((page) => page.items) ?? [],
-    scopeOf: new Map((summaries.data ?? []).map((row) => [row.id, row])),
+    // Until the summaries load, rows show no progress rather than a false 0%.
+    scopeOf: summaries.data && new Map(summaries.data.map((row) => [row.id, row])),
   };
 };
 

@@ -15,14 +15,17 @@ const SwitchLabel = ({
   label,
   checked,
   disabled,
+  hint,
   onChange,
 }: {
   label: string;
   checked: boolean;
   disabled: boolean;
+  /** Why the switch is off limits, shown on hover. */
+  hint?: string;
   onChange: (checked: boolean) => void;
 }) => (
-  <label className="flex items-center gap-2 text-sm">
+  <label className="flex items-center gap-2 text-sm" title={hint}>
     <Switch size="sm" checked={checked} disabled={disabled} onCheckedChange={onChange} />
     {label}
   </label>
@@ -33,11 +36,14 @@ const RepoRow = ({
   teams,
   web,
   canManage,
+  issuesIn,
 }: {
   repo: GitHubRepo;
   teams: PickerOption[];
   web: string;
   canManage: boolean;
+  /** The other repository the team opens issues in: a team opens them in one only. */
+  issuesIn: GitHubRepo | undefined;
 }) => {
   const { t } = useTranslation('operation');
   const { confirm } = useConfirm();
@@ -75,7 +81,11 @@ const RepoRow = ({
       <SwitchLabel
         label={t('github-create-issues', 'Open issues')}
         checked={repo.createIssues}
-        disabled={!canManage}
+        disabled={!canManage || Boolean(issuesIn)}
+        hint={
+          issuesIn &&
+          t('github-issues-in', 'The team opens issues in {{name}}', { name: issuesIn.fullName })
+        }
         onChange={(createIssues) => update.mutate({ id: repo.id, createIssues })}
       />
       {canManage && (
@@ -200,7 +210,17 @@ export const ReposSection = ({
       ) : (
         <ul className="divide-y rounded-lg border">
           {settings.repos.map((repo) => (
-            <RepoRow key={repo.id} repo={repo} teams={options} web={web} canManage={canManage} />
+            <RepoRow
+              key={repo.id}
+              repo={repo}
+              teams={options}
+              web={web}
+              canManage={canManage}
+              issuesIn={settings.repos.find(
+                (other) =>
+                  other.id !== repo.id && other.teamId === repo.teamId && other.createIssues,
+              )}
+            />
           ))}
         </ul>
       )}

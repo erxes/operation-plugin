@@ -4,17 +4,27 @@ import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-quer
 import { Button, toast, useConfirm } from 'erxes-ui';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { chunks, download, inBatches, toCsv } from '~/lib/csv.ts';
-import { memberName } from '~/lib/members.ts';
+import { chunks } from '~/lib/chunks.ts';
+import { download, inBatches, toCsv } from '~/lib/csv.ts';
+import { type Member, memberName } from '~/lib/members.ts';
 
 type Problem = { line: number; message: string };
 
+/** Every active team member, a page of 100 at a time. */
+const activeMembers = async (cursor?: string): Promise<Member[]> => {
+  const { data, pageInfo } = await core.users.list.call({ isActive: true, limit: 100, cursor });
+
+  return pageInfo.hasNextPage && pageInfo.endCursor
+    ? [...data, ...(await activeMembers(pageInfo.endCursor))]
+    : data;
+};
+
 /** Active team members by lower-case email and name, for a file's people columns. */
 export const membersByEmailAndName = async () => {
-  const { data } = await core.users.list.call({ isActive: true, limit: 100 });
+  const members = await activeMembers();
 
   return new Map(
-    data.flatMap((member) => [
+    members.flatMap((member) => [
       ...(member.email ? [[member.email.toLowerCase(), member.id] as const] : []),
       ...(memberName(member) ? [[memberName(member).toLowerCase(), member.id] as const] : []),
     ]),
@@ -68,7 +78,7 @@ export const ExportButton = ({
 };
 
 /** Sends the rows 100 at a time, then reports; the rows that fail come back as a file. */
-const useImport = <T,>({
+const useImport = <T extends { line: number }>({
   name,
   send,
   invalidate,
@@ -125,7 +135,7 @@ const useImport = <T,>({
  * "Import": reads a CSV file into rows (`read`; ones it can't use come back as `skipped`),
  * asks, then sends them (`useImport`).
  */
-export const ImportButton = <T,>({
+export const ImportButton = <T extends { line: number }>({
   name,
   read,
   send,

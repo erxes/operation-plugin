@@ -11,7 +11,8 @@ import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 
-const ZONES = Intl.supportedValuesOf('timeZone').map((zone) => ({
+// `UTC`, the organisation's default, is not in the browser's list of zones.
+const ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone')].map((zone) => ({
   value: zone,
   label: zone.replaceAll('_', ' '),
 }));

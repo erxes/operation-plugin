@@ -54,7 +54,9 @@ const TagRow = ({ tag, canManage }: { tag: Tag; canManage: boolean }) => {
         onChange={(event) => setName(event.target.value)}
         onBlur={() => {
           if (!name.trim()) setName(tag.name);
-          else if (name.trim() !== tag.name) update.mutate({ id: tag.id, name: name.trim() });
+          else if (name.trim() !== tag.name) {
+            update.mutate({ id: tag.id, name: name.trim() }, { onError: () => setName(tag.name) });
+          }
         }}
       />
       {canManage && (

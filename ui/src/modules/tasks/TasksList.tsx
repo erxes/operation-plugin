@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
+import { RowError } from '~/components/States.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Status, Task, TaskFilter } from '~/lib/types.ts';
@@ -105,10 +106,15 @@ const More = ({
   query,
   pending,
 }: {
-  query: Parameters<typeof useLoadMore>[0];
+  query: Parameters<typeof useLoadMore>[0] & {
+    error: Error | null;
+    refetch: () => Promise<unknown>;
+  };
   pending: boolean;
 }) => {
   const sentinel = useLoadMore(query);
+
+  if (query.error) return <RowError error={query.error} retry={() => void query.refetch()} />;
 
   return (
     <>

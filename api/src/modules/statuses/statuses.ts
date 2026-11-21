@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
-import { statuses, tasks } from '#/db/schema.ts';
+import { statuses, tasks, templates } from '#/db/schema.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
 import { getTeam } from '#/modules/teams/service.ts';
 import { Id, Removed, changesOf } from '#/modules/shared.ts';
@@ -198,6 +198,16 @@ const remove = writes(PERMISSIONS.statusManage)
     await keepOneOfType(tx, status);
 
     await tx.delete(statuses).where(eq(statuses.id, input.id));
+    // Templates name statuses in their defaults; a deleted one would fail every task made from them.
+    await tx
+      .update(templates)
+      .set({ defaults: sql`${templates.defaults} - 'statusId'` })
+      .where(
+        and(
+          eq(templates.teamId, status.teamId),
+          sql`${templates.defaults}->>'statusId' = ${input.id}`,
+        ),
+      );
     await recordAudit(tx, member, AUDIT.statusRemoved, {
       type: 'status',
       id: status.id,
