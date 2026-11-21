@@ -123,8 +123,17 @@ const RemoveStatus = ({ status }: { status: Status }) => {
   );
 };
 
-/** One status: drag handle, colour, name, description and delete. */
-export const StatusRow = ({ status, canManage }: { status: Status; canManage: boolean }) => {
+/** One status: drag handle, colour, name, description and, unless it is the last of its type, delete. */
+export const StatusRow = ({
+  status,
+  canManage,
+  removable,
+}: {
+  status: Status;
+  canManage: boolean;
+  /** False for the last status of its type: the team keeps one of each. */
+  removable: boolean;
+}) => {
   const { t } = useTranslation('operation');
 
   const update = useMutation(
@@ -173,7 +182,7 @@ export const StatusRow = ({ status, canManage }: { status: Status; canManage: bo
           onSave={(description) => update.mutate({ id: status.id, description })}
         />
       </div>
-      {canManage && <RemoveStatus status={status} />}
+      {canManage && removable && <RemoveStatus status={status} />}
     </li>
   );
 };

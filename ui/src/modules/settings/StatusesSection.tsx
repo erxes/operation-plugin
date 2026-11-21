@@ -135,7 +135,12 @@ const StatusGroup = ({
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
             <ul className="divide-y">
               {statuses.map((status) => (
-                <StatusRow key={status.id} status={status} canManage={canManage} />
+                <StatusRow
+                  key={status.id}
+                  status={status}
+                  canManage={canManage}
+                  removable={statuses.length > 1}
+                />
               ))}
             </ul>
           </SortableContext>
@@ -173,7 +178,7 @@ export const StatusesSection = ({ teamId }: { teamId: string }) => {
         <p className="text-sm text-muted-foreground">
           {t(
             'statuses-hint',
-            'Drag a status to reorder it within its type. Task lists and pickers follow this order.',
+            'Drag a status to reorder it within its type. Task lists and pickers follow this order. Each type keeps at least one status.',
           )}
         </p>
       )}

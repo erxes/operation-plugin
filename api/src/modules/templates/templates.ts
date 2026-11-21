@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { JsonObject } from '#/db/columns.ts';
 import { templates } from '#/db/schema.ts';
 import { found, notFound, reads, writes } from '#/orpc.ts';
-import { Id, Removed, changesOf } from '#/modules/shared.ts';
+import { Id, Removed, changesOf, checkDates } from '#/modules/shared.ts';
 import { TaskFields } from '#/modules/tasks/service.ts';
 import { getTeam } from '#/modules/teams/service.ts';
 
@@ -46,6 +46,7 @@ const create = writes(PERMISSIONS.taskCreate)
   .input(z.object({ teamId: Id, name: z.string().trim().min(1).max(200), defaults: Defaults }))
   .output(Template)
   .handler(async ({ input, context: { tx, member } }) => {
+    checkDates(input.defaults.startDate, input.defaults.targetDate);
     await getTeam(tx, input.teamId);
 
     const [template] = await tx
@@ -66,6 +67,7 @@ const update = writes(PERMISSIONS.taskUpdate)
   )
   .output(Template)
   .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
+    checkDates(fields.defaults?.startDate, fields.defaults?.targetDate);
     await getTemplate(tx, id);
 
     const [template] = await tx
