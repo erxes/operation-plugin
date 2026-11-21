@@ -1,13 +1,6 @@
 import { IconCircleCheck, IconMessage, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Alert,
-  PanelFormLayout,
-  PanelFormRow,
-  Textarea,
-  toast,
-  useRecordPanel,
-} from 'erxes-ui';
+import { Alert, PanelFormLayout, PanelFormRow, Textarea, toast, useRecordPanel } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -81,19 +74,23 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
       saveLabel={t('accept', 'Accept')}
       saving={accept.isPending}
       onCancel={onDone}
-      onSubmit={() =>
+      onSubmit={() => {
+        // Before sending: the live signal of the accept can arrive before its answer, and must
+        // not refetch the request it removed.
+        const undo = markAccepted(triage.id);
+
         accept.mutate(
           { id: triage.id, statusId, reason: note.trim() || undefined },
           {
             onSuccess: (task) => {
-              markAccepted(triage.id);
               toast({ variant: 'success', title: t('request-accepted', 'Accepted as a task') });
               onDone();
               panel?.replace({ contentType: TASK_TYPE, contentId: task.id });
             },
+            onError: undo,
           },
-        )
-      }
+        );
+      }}
     >
       <PanelFormRow label={t('starts-in', 'Starts in')} icon={IconCircleCheck} required>
         <StatusPicker

@@ -150,6 +150,36 @@ test('the table shows the team’s tasks, and a status picked in it is saved', a
     .toBe(1);
 });
 
+test('the table lists the newest task first until another order is picked', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const started = (await operation.statuses.list({ teamId: team.id })).find(
+    (status) => status.type === 1,
+  );
+
+  // By status, the started task comes first; by date, the one made last does.
+  await operation.tasks.create({ teamId: team.id, name: 'Made first', statusId: started?.id });
+  await operation.tasks.create({ teamId: team.id, name: 'Made last' });
+  await page.goto(teamPage(team.id, 'tasks'));
+  await display(page, 'Table');
+
+  const order = () =>
+    page
+      .getByRole('row')
+      .filter({ hasText: /Made (first|last)/ })
+      .allTextContents()
+      .then((rows) => rows.map((text) => (text.includes('Made first') ? 'first' : 'last')));
+
+  await expect.poll(order).toEqual(['last', 'first']);
+
+  await page.getByRole('button', { name: 'Ordering', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Status' }).click();
+
+  await expect.poll(order).toEqual(['first', 'last']);
+});
+
 test('a task’s panel saves a change and the list row shows it', async ({
   page,
   operation,

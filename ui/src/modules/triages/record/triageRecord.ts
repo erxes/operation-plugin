@@ -32,9 +32,11 @@ export const reviewAtom = atom<{ id: string; mode: 'accept' | 'decline' } | null
  */
 const accepted = new Set<string>();
 
-/** Marks `id` accepted: see `accepted`. */
+/** Marks `id` accepted: see `accepted`. Returns the undo, for an accept that failed. */
 export const markAccepted = (id: string) => {
   accepted.add(id);
+
+  return () => void accepted.delete(id);
 };
 
 /** A query's `enabled` for request `id`: off once it is accepted. */

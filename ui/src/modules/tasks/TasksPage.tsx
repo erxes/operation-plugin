@@ -40,20 +40,36 @@ const LIST = 'operation-tasks';
 
 const DISPLAYS = ['list', 'board', 'table'] as const;
 
+type Sort = NonNullable<TaskFilter['sort']>;
+
+/**
+ * The order and its setter. With none in the address, a table shows the newest first, and a
+ * list or board groups by status; picking that default clears the address's key.
+ */
+const useSort = () => {
+  const [view] = useListDisplay(LIST, DISPLAYS);
+  const [search, set] = useTaskSearch();
+  const fallback: Sort = view === 'table' ? 'created' : 'status';
+
+  const change = (sort: Sort) => void set({ sort: sort === fallback ? null : sort });
+
+  return [search.sort ?? fallback, change] as const;
+};
+
 /** The order, before the Display menu: by status (grouped), last updated or newest. */
 const SortMenu = () => {
   const { t } = useTranslation('operation');
-  const [search, set] = useTaskSearch();
+  const [sort, setSort] = useSort();
 
   return (
     <OrderMenu
-      value={search.sort ?? 'status'}
+      value={sort}
       options={[
         { value: 'status', label: t('sort-status', 'Status') },
         { value: 'updated', label: t('sort-updated', 'Last updated') },
         { value: 'created', label: t('sort-created', 'Newest') },
       ]}
-      onChange={(sort) => void set({ sort: sort === 'status' ? null : sort })}
+      onChange={setSort}
     />
   );
 };
@@ -125,6 +141,7 @@ const TaskView = ({
 /** What the page fixes (its team, project or cycle; "My tasks"), then the bar's filter. */
 const useBoardFilter = ({ mine, teamId, projectId, cycleId }: BoardProps) => {
   const [search] = useTaskSearch();
+  const [sort] = useSort();
   const bar = useListFilterParams();
 
   const scope: TaskScope = {
@@ -138,7 +155,7 @@ const useBoardFilter = ({ mine, teamId, projectId, cycleId }: BoardProps) => {
     ...scope,
     ...(bar.filter && { filter: bar.filter }),
     ...(bar.search && { search: bar.search }),
-    sort: search.sort ?? 'status',
+    sort,
   };
 
   return { scope, filter, filtered: Boolean(bar.filter || bar.search) };
@@ -182,7 +199,6 @@ export const TaskBoard = (props: BoardProps) => {
   const { teamId, projectId, projectTeamIds, cycleId, title } = props;
   const me = useMe();
   const [view] = useListDisplay(LIST, DISPLAYS);
-  const [search] = useTaskSearch();
   const { scope, filter, filtered } = useBoardFilter(props);
   const fields = useTaskFields(scope);
   const { openNew } = useOpenRecord();
@@ -237,7 +253,7 @@ export const TaskBoard = (props: BoardProps) => {
             counts={counts.data}
             filter={filter}
             teamId={teamId}
-            grouped={(search.sort ?? 'status') === 'status'}
+            grouped={filter.sort === 'status'}
             showProject={!projectId}
             empty={empty}
             onCreate={teamId ? create : undefined}
