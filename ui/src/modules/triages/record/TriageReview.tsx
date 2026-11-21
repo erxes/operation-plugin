@@ -74,19 +74,23 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
       saveLabel={t('accept', 'Accept')}
       saving={accept.isPending}
       onCancel={onDone}
-      onSubmit={() =>
+      onSubmit={() => {
+        // Before sending: the live signal of the accept can arrive before its answer, and must
+        // not refetch the request it removed.
+        const undo = markAccepted(triage.id);
+
         accept.mutate(
           { id: triage.id, statusId, reason: note.trim() || undefined },
           {
             onSuccess: (task) => {
-              markAccepted(triage.id);
               toast({ variant: 'success', title: t('request-accepted', 'Accepted as a task') });
               onDone();
               panel?.replace({ contentType: TASK_TYPE, contentId: task.id });
             },
+            onError: undo,
           },
-        )
-      }
+        );
+      }}
     >
       <PanelFormRow label={t('starts-in', 'Starts in')} icon={IconCircleCheck} required>
         <StatusPicker
