@@ -9,6 +9,7 @@ import {
 } from '@erxes/plugin-sdk/filter';
 import { and, eq, isNull, not, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { orgDay } from '#/db/orgDay.ts';
 import { cycles, STATUS_TYPES, tasks } from '#/db/schema.ts';
 
 /** Who is asking (`me` in a member rule) and the page's team (a cycle window is that team's). */
@@ -30,12 +31,14 @@ const FIELDS = new Map<string, FilterColumn>(
     'subject.milestoneId': { type: 'select', expr: tasks.milestoneId },
     'subject.tagIds': { type: 'tags', expr: tasks.tagIds },
     'subject.estimatePoint': { type: 'number', expr: tasks.estimatePoint },
-    'subject.startDate': { type: 'date', expr: tasks.startDate, dateOnly: true },
-    'subject.targetDate': { type: 'date', expr: tasks.targetDate, dateOnly: true },
-    'subject.createdAt': { type: 'date', expr: tasks.createdAt },
+    'subject.startDate': { type: 'date', expr: orgDay(tasks.startDate), dateOnly: true },
+    'subject.targetDate': { type: 'date', expr: orgDay(tasks.targetDate), dateOnly: true },
+    'subject.createdAt': { type: 'date', expr: orgDay(tasks.createdAt), dateOnly: true },
     'subject.completedAt': {
       type: 'date',
-      expr: sql`case when ${tasks.statusType} = ${STATUS_TYPES.completed} then ${tasks.statusChangedAt} end`,
+      expr: orgDay(
+        sql`case when ${tasks.statusType} = ${STATUS_TYPES.completed} then ${tasks.statusChangedAt} end`,
+      ),
       dateOnly: true,
     },
   } satisfies FilterFields),

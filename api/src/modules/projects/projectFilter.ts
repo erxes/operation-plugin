@@ -1,5 +1,6 @@
 import type { FilterFields } from '@erxes/plugin-sdk/filter';
 import { sql } from 'drizzle-orm';
+import { orgDay } from '#/db/orgDay.ts';
 import { projects } from '#/db/schema.ts';
 
 /**
@@ -16,8 +17,8 @@ export const PROJECT_FILTER_FIELDS = {
   'subject.tagIds': { type: 'tags', expr: projects.tagIds },
   'subject.customerId': { type: 'customer', expr: projects.customerId },
   'subject.companyId': { type: 'company', expr: projects.companyId },
-  'subject.startDate': { type: 'date', expr: projects.startDate, dateOnly: true },
-  'subject.targetDate': { type: 'date', expr: projects.targetDate, dateOnly: true },
-  'subject.createdAt': { type: 'date', expr: projects.createdAt },
-  'subject.updatedAt': { type: 'date', expr: projects.updatedAt },
+  'subject.startDate': { type: 'date', expr: orgDay(projects.startDate), dateOnly: true },
+  'subject.targetDate': { type: 'date', expr: orgDay(projects.targetDate), dateOnly: true },
+  'subject.createdAt': { type: 'date', expr: orgDay(projects.createdAt), dateOnly: true },
+  'subject.updatedAt': { type: 'date', expr: orgDay(projects.updatedAt), dateOnly: true },
 } satisfies FilterFields;

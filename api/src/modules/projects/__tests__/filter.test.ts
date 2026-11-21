@@ -103,6 +103,24 @@ describe('project list filter', () => {
     ).toEqual([launch.id, docs.id].toSorted());
   });
 
+  it("filters dates by the day they fall on in the organisation's time zone", async () => {
+    const { lead, web, ids } = await setup();
+
+    await call(router.settings.update, { timezone: 'Asia/Ulaanbaatar' }, as(lead));
+
+    // 21 November picked in Ulaanbaatar is saved as its midnight there: 16:00 UTC the day before.
+    const due = await call(
+      router.projects.create,
+      { name: 'Due 21 Nov', teamIds: [web.id], targetDate: new Date('2026-11-20T16:00:00Z') },
+      as(lead),
+    );
+
+    expect(await ids([{ path: 'subject.targetDate', op: 'eq', value: '2026-11-21' }])).toEqual([
+      due.id,
+    ]);
+    expect(await ids([{ path: 'subject.targetDate', op: 'eq', value: '2026-11-20' }])).toEqual([]);
+  });
+
   it('reads "me" as the member asking', async () => {
     const { lead, dev, launch, docs, ids } = await setup();
 
