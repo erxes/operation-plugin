@@ -2,13 +2,15 @@ import {
   IconAlertTriangle,
   IconCaretLeftRight,
   IconCaretRightFilled,
+  IconCircleDot,
   IconChecklist,
   IconClipboard,
   IconDotsVertical,
-  IconLink,
   IconRestore,
   IconSettings,
+  IconTemplate,
   IconUserFilled,
+  IconUsers,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -20,7 +22,6 @@ import {
   Sidebar,
   Skeleton,
   stored,
-  toast,
 } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
@@ -39,23 +40,18 @@ const openTeamsState = stored({
   initial: {},
 });
 
-/** Team settings, and the team's task list copied as a link. */
+/** The team's settings, and each of their sections straight away. */
 const TeamActions = ({ team }: { team: Team }) => {
   const { t } = useTranslation('operation');
   const navigate = useNavigate();
+  const settings = paths.settingsTeam(team.id);
 
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${paths.teamTasks(team.id)}`);
-      toast({ title: t('link-copied-to-clipboard', 'Link copied to clipboard') });
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: t('failed-to-copy-link', 'Could not copy the link'),
-        description: error instanceof Error ? error.message : String(error),
-      });
-    }
-  };
+  const sections = [
+    { to: settings, label: t('go-to-team-settings', 'Go to team settings'), icon: IconSettings },
+    { to: `${settings}/members`, label: t('members', 'Members'), icon: IconUsers },
+    { to: `${settings}/statuses`, label: t('statuses', 'Statuses'), icon: IconCircleDot },
+    { to: `${settings}/templates`, label: t('templates', 'Templates'), icon: IconTemplate },
+  ];
 
   return (
     <DropdownMenu>
@@ -65,14 +61,12 @@ const TeamActions = ({ team }: { team: Team }) => {
         <IconDotsVertical />
       </DropdownMenu.Trigger>
       <DropdownMenu.Content side="right" align="start" className="w-60">
-        <DropdownMenu.Item onClick={() => void navigate(paths.settingsTeam(team.id))}>
-          <IconSettings />
-          {t('go-to-team-settings', 'Go to team settings')}
-        </DropdownMenu.Item>
-        <DropdownMenu.Item onClick={() => void copyLink()}>
-          <IconLink />
-          {t('copy-link', 'Copy link')}
-        </DropdownMenu.Item>
+        {sections.map(({ to, label, icon: Icon }) => (
+          <DropdownMenu.Item key={to} onClick={() => void navigate(to)}>
+            <Icon />
+            {label}
+          </DropdownMenu.Item>
+        ))}
       </DropdownMenu.Content>
     </DropdownMenu>
   );
