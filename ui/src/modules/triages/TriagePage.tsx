@@ -1,6 +1,7 @@
 import { IconInbox, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AppBreadcrumb,
   Button,
   DisplayMenu,
   ListFilter,
@@ -18,7 +19,6 @@ import { useSetAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { PageTitle } from '~/components/PageTitle.tsx';
 import { EmptyState } from '~/components/States.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
@@ -89,7 +89,7 @@ const TriageHeader = ({
   return (
     <PageHeader>
       <PageHeader.Start>
-        <PageTitle
+        <AppBreadcrumb
           items={[
             {
               label: teamName

@@ -4,6 +4,7 @@ import { buttonVariants, Skeleton } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorState } from '~/components/States.tsx';
+import { teamIcon } from '~/components/teamIcon.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
 import { orpc } from '~/orpc.ts';
@@ -38,7 +39,13 @@ export const TeamSettingsPage = () => {
       crumbs={[
         { label: t('teams', 'Teams'), to: paths.settingsTeams, icon: IconUsersGroup },
         ...(team.data
-          ? [{ label: team.data.name, to: paths.settingsTeam(teamId), iconName: team.data.icon }]
+          ? [
+              {
+                label: team.data.name,
+                to: paths.settingsTeam(teamId),
+                icon: teamIcon(team.data.icon),
+              },
+            ]
           : []),
       ]}
     >

@@ -4,6 +4,7 @@ import { Skeleton } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { ErrorState } from '~/components/States.tsx';
+import { teamIcon } from '~/components/teamIcon.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useMe } from '~/lib/me.ts';
 import { orpc } from '~/orpc.ts';
@@ -23,14 +24,20 @@ export const TemplatePage = () => {
   );
 
   const error = team.error ?? template.error;
-  const title = isNew ? t('new-template', 'New template') : (template.data?.name ?? '');
+  const title = isNew ? t('new-template', 'New template') : (template.data?.name ?? '…');
 
   return (
     <SettingsPage
       crumbs={[
         { label: t('teams', 'Teams'), to: paths.settingsTeams, icon: IconUsersGroup },
         ...(team.data
-          ? [{ label: team.data.name, to: paths.settingsTeam(teamId), iconName: team.data.icon }]
+          ? [
+              {
+                label: team.data.name,
+                to: paths.settingsTeam(teamId),
+                icon: teamIcon(team.data.icon),
+              },
+            ]
           : []),
         { label: t('templates', 'Templates'), to: paths.settingsTemplates(teamId) },
         { label: title, to: paths.settingsTemplate(teamId, templateId) },

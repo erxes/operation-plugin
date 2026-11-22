@@ -1,6 +1,7 @@
 import { IconBriefcase, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AppBreadcrumb,
   Button,
   DisplayMenu,
   ListFilter,
@@ -15,7 +16,6 @@ import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderMenu } from '~/components/OrderMenu.tsx';
-import { PageTitle } from '~/components/PageTitle.tsx';
 import { EmptyState, ErrorState } from '~/components/States.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
@@ -132,7 +132,7 @@ const ProjectsTitle = ({ teamId }: { teamId?: string }) => {
   });
 
   return (
-    <PageTitle
+    <AppBreadcrumb
       items={[
         {
           label:

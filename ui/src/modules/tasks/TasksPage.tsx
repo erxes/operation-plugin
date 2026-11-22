@@ -1,6 +1,7 @@
 import { IconChecklist, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AppBreadcrumb,
   Button,
   DisplayMenu,
   Kbd,
@@ -19,7 +20,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderMenu } from '~/components/OrderMenu.tsx';
 import { ErrorState } from '~/components/States.tsx';
-import { PageTitle } from '~/components/PageTitle.tsx';
+import { teamIcon } from '~/components/teamIcon.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useMe } from '~/lib/me.ts';
 import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
@@ -287,14 +288,14 @@ const TasksTitle = ({ teamId }: { teamId?: string }) => {
   };
 
   return (
-    <PageTitle
+    <AppBreadcrumb
       items={
         teamId
           ? [
               {
-                label: team.data?.name ?? '',
+                label: team.data?.name ?? '…',
                 to: paths.teamTasks(teamId),
-                iconName: team.data?.icon,
+                icon: teamIcon(team.data?.icon),
               },
               tasks,
             ]

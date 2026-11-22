@@ -1,9 +1,15 @@
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Button, PageContainer, PageHeader, Skeleton, useOpenRecord } from 'erxes-ui';
+import {
+  AppBreadcrumb,
+  Button,
+  PageContainer,
+  PageHeader,
+  Skeleton,
+  useOpenRecord,
+} from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { PageTitle } from '~/components/PageTitle.tsx';
 import { EmptyState, ErrorState } from '~/components/States.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
@@ -55,7 +61,7 @@ export const CyclesPage = () => {
     <PageContainer>
       <PageHeader>
         <PageHeader.Start>
-          <PageTitle
+          <AppBreadcrumb
             items={[
               {
                 label: team.data

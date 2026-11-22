@@ -176,8 +176,8 @@ importers:
         specifier: ^5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
       erxes-ui:
-        specifier: npm:@erxes/ui@4.0.0-v2.30
-        version: '@erxes/ui@4.0.0-v2.30(756c90a57596f238a4255b3f978239bd)'
+        specifier: npm:@erxes/ui@4.0.0-v2.34
+        version: '@erxes/ui@4.0.0-v2.34(756c90a57596f238a4255b3f978239bd)'
       i18next:
         specifier: ^27.1.1
         version: 27.1.1(typescript@7.0.2)
@@ -562,8 +562,8 @@ packages:
     peerDependencies:
       drizzle-orm: 0.45.4
 
-  '@erxes/ui@4.0.0-v2.30':
-    resolution: {integrity: sha512-Usn4hEKBoMBtYTGWoFrjBKZofx3+pqJhFPAt47HU5OTnlbetX3d8v3ugf5Iv1S0nw3lWJIrIDTnIfxkDqxoRhA==}
+  '@erxes/ui@4.0.0-v2.34':
+    resolution: {integrity: sha512-ciJjSfYZC9G9GtSZdlkZLLWF+v15QVaJJDCBdhBMrV3RYWvKv9cvUNAFU/e27YPwSQLN4ScCrQ0x6sSCUDetSg==}
     peerDependencies:
       '@tanstack/react-query': ^5.107.1
       jotai: ^3.0.2
@@ -6311,7 +6311,7 @@ snapshots:
       - sqlite3
       - ws
 
-  '@erxes/ui@4.0.0-v2.30(756c90a57596f238a4255b3f978239bd)':
+  '@erxes/ui@4.0.0-v2.34(756c90a57596f238a4255b3f978239bd)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@blocknote/core': 0.57.0(@types/hast@3.0.5)(y-prosemirror@1.3.7(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.9)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)

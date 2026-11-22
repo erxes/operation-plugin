@@ -1,6 +1,5 @@
-import { PageContainer, PageHeader, ScrollArea } from 'erxes-ui';
-import type { ComponentProps, ReactNode } from 'react';
-import { PageTitle } from '~/components/PageTitle.tsx';
+import { AppBreadcrumb, PageContainer, PageHeader, ScrollArea, type Crumb } from 'erxes-ui';
+import type { ReactNode } from 'react';
 
 /**
  * A settings page as core lays out Profile: the breadcrumb, then cards in one
@@ -11,7 +10,7 @@ export const SettingsPage = ({
   actions,
   children,
 }: {
-  crumbs: ComponentProps<typeof PageTitle>['items'];
+  crumbs: Crumb[];
   /** Buttons at the right of the header. */
   actions?: ReactNode;
   children: ReactNode;
@@ -19,7 +18,7 @@ export const SettingsPage = ({
   <PageContainer>
     <PageHeader>
       <PageHeader.Start>
-        <PageTitle items={crumbs} />
+        <AppBreadcrumb items={crumbs} />
       </PageHeader.Start>
       {actions && <PageHeader.End>{actions}</PageHeader.End>}
     </PageHeader>
