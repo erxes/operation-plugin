@@ -1,8 +1,15 @@
+import { IconCalendar } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { IconComponent, Input, Popover, RecordTableInlineCell, toIsoDay } from 'erxes-ui';
+import {
+  DateField,
+  IconComponent,
+  Input,
+  Popover,
+  RecordTableInlineCell,
+  toIsoDay,
+} from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import {
@@ -14,6 +21,7 @@ import {
   StatusPicker,
   TagsPicker,
 } from '~/components/pickers.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { ESTIMATE_TYPES, STATUS_TYPES, type Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -263,15 +271,19 @@ export const DateCell = ({ task, field }: CellProps & { field: 'startDate' | 'ta
 
   return (
     <DateField
-      label={field === 'startDate' ? t('start-date', 'Start date') : t('due-date', 'Due date')}
+      aria-label={field === 'startDate' ? t('start-date', 'Start date') : t('due-date', 'Due date')}
       variant="cell"
       disabled={disabled}
-      value={value ? new Date(value) : null}
-      late={field === 'targetDate' && overdue(task)}
+      value={isoDayOf(value)}
       placeholder={
         field === 'startDate' ? t('start-date', 'Start date') : t('due-date', 'Due date')
       }
-      onChange={(date) => change({ [field]: date })}
-    />
+      onSave={(day) => change({ [field]: fromIsoDay(day) })}
+    >
+      <IconCalendar
+        aria-hidden
+        className={field === 'targetDate' && overdue(task) ? 'text-destructive' : undefined}
+      />
+    </DateField>
   );
 };

@@ -13,10 +13,9 @@ import {
   IconUser,
   IconUsers,
 } from '@tabler/icons-react';
-import { Editor, PanelFormRow } from 'erxes-ui';
+import { DateField, Editor, PanelFormRow } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import {
   CyclePicker,
@@ -27,6 +26,7 @@ import {
   StatusPicker,
   TagsPicker,
 } from '~/components/pickers.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { ESTIMATE_TYPES, type Team } from '~/lib/types.ts';
 import type { Draft } from '@/tasks/taskDraft.ts';
 
@@ -68,19 +68,17 @@ export const StateRows = ({ teamId, draft, set }: { teamId: string; draft: Draft
       </PanelFormRow>
       <PanelFormRow label={t('start-date', 'Start date')} icon={IconCalendar}>
         <DateField
-          label={t('start-date', 'Start date')}
-          {...picker}
-          value={draft.startDate}
-          onChange={(startDate) => set({ startDate })}
+          aria-label={t('start-date', 'Start date')}
+          value={isoDayOf(draft.startDate)}
+          onSave={(day) => set({ startDate: fromIsoDay(day) })}
           placeholder={t('none', 'None')}
         />
       </PanelFormRow>
       <PanelFormRow label={t('due-date', 'Due date')} icon={IconCalendarDue}>
         <DateField
-          label={t('due-date', 'Due date')}
-          {...picker}
-          value={draft.targetDate}
-          onChange={(targetDate) => set({ targetDate })}
+          aria-label={t('due-date', 'Due date')}
+          value={isoDayOf(draft.targetDate)}
+          onSave={(day) => set({ targetDate: fromIsoDay(day) })}
           placeholder={t('none', 'None')}
         />
       </PanelFormRow>

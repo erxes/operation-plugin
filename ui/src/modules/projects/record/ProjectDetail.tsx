@@ -12,6 +12,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  DateField,
   PanelDescriptionField,
   PanelField,
   PanelSection,
@@ -20,12 +21,12 @@ import {
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberField, MembersPicker } from '~/components/MemberPicker.tsx';
 import { MultiPicker } from '~/components/Picker.tsx';
 import { PriorityPicker, ProjectStatusPicker, TagsPicker } from '~/components/pickers.tsx';
 import { RecordMeta } from '~/components/RecordMeta.tsx';
 import { ErrorState } from '~/components/States.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Project, ProjectChanges } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -73,21 +74,21 @@ const StateRows = ({ project, save, disabled }: RowsProps) => {
       </PanelField>
       <PanelField label={t('start-date', 'Start date')} icon={IconCalendar}>
         <DateField
-          label={t('start-date', 'Start date')}
+          aria-label={t('start-date', 'Start date')}
           variant="cell"
           disabled={disabled}
-          value={project.startDate ? new Date(project.startDate) : null}
-          onChange={(startDate) => save({ startDate })}
+          value={isoDayOf(project.startDate)}
+          onSave={(day) => save({ startDate: fromIsoDay(day) })}
           placeholder={t('set-date', 'Set date')}
         />
       </PanelField>
       <PanelField label={t('target-date', 'Target date')} icon={IconCalendarDue}>
         <DateField
-          label={t('target-date', 'Target date')}
+          aria-label={t('target-date', 'Target date')}
           variant="cell"
           disabled={disabled}
-          value={project.targetDate ? new Date(project.targetDate) : null}
-          onChange={(targetDate) => save({ targetDate })}
+          value={isoDayOf(project.targetDate)}
+          onSave={(day) => save({ targetDate: fromIsoDay(day) })}
           placeholder={t('set-date', 'Set date')}
         />
       </PanelField>

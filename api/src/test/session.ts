@@ -55,7 +55,15 @@ export const fakeCore = async () => {
 
   const session = (orgId: string, userId: string, permissions: string[]) =>
     sign(
-      { org: orgId, role: 'member', permissions, tier: 'pro', access: 'full' },
+      {
+        org: orgId,
+        role: 'member',
+        permissions,
+        tier: 'pro',
+        access: 'full',
+        saas: false,
+        bundles: [],
+      },
       'erxes-plugin-session+jwt',
     )
       .setSubject(userId)

@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  DateField,
   PanelDescriptionField,
   PanelField,
   PanelSection,
@@ -15,10 +16,9 @@ import {
   type TRecordSlotProps,
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { DateField } from '~/components/DateField.tsx';
 import { RecordMeta } from '~/components/RecordMeta.tsx';
 import { ErrorState } from '~/components/States.tsx';
-import { textOrNull } from '~/lib/format.ts';
+import { fromIsoDay, isoDayOf, textOrNull } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Cycle } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -83,21 +83,21 @@ const CycleRows = ({
       </PanelField>
       <PanelField label={t('starts', 'Starts')} icon={IconCalendar}>
         <DateField
-          label={t('start-date', 'Start date')}
+          aria-label={t('start-date', 'Start date')}
           variant="cell"
           disabled={disabled}
-          value={savedStart}
-          onChange={(startDate) => move({ startDate, endDate: savedEnd })}
+          value={isoDayOf(savedStart)}
+          onSave={(day) => move({ startDate: fromIsoDay(day), endDate: savedEnd })}
           placeholder={t('start-date', 'Start date')}
         />
       </PanelField>
       <PanelField label={t('ends', 'Ends')} icon={IconCalendarDue}>
         <DateField
-          label={t('end-date', 'End date')}
+          aria-label={t('end-date', 'End date')}
           variant="cell"
           disabled={disabled}
-          value={savedEnd}
-          onChange={(endDate) => move({ startDate: savedStart, endDate })}
+          value={isoDayOf(savedEnd)}
+          onSave={(day) => move({ startDate: savedStart, endDate: fromIsoDay(day) })}
           placeholder={t('end-date', 'End date')}
         />
       </PanelField>

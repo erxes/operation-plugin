@@ -1,14 +1,14 @@
+import { IconCalendar } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { cn, toast, useOpenRecord } from 'erxes-ui';
+import { cn, DateField, toast, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberAvatar } from '~/components/MemberAvatar.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import { PriorityPicker, ProjectStatusPicker } from '~/components/pickers.tsx';
 import { ProgressBar } from '~/components/Progress.tsx';
 import { paths } from '~/layout/paths.ts';
-import { percent } from '~/lib/format.ts';
+import { fromIsoDay, isoDayOf, percent } from '~/lib/format.ts';
 import type { Member } from '~/lib/members.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { Progress, ProjectChanges, ProjectSummary } from '~/lib/types.ts';
@@ -140,12 +140,15 @@ export const ProjectRow = ({
       {wide && (
         <span className={COLUMNS.targetDate}>
           <DateField
-            label={t('target-date', 'Target date')}
+            aria-label={t('target-date', 'Target date')}
+            variant="field"
             disabled={!canEdit}
-            value={project.targetDate ? new Date(project.targetDate) : null}
-            onChange={(targetDate) => change({ targetDate })}
+            value={isoDayOf(project.targetDate)}
+            onSave={(day) => change({ targetDate: fromIsoDay(day) })}
             placeholder={t('target-date', 'Target date')}
-          />
+          >
+            <IconCalendar aria-hidden />
+          </DateField>
         </span>
       )}
       {wide && <ProgressCell progress={progress} />}

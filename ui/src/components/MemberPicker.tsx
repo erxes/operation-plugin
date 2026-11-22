@@ -1,10 +1,10 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { IconPencil } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { MemberLink, useOpenRecord } from 'erxes-ui';
+import { MemberLink, useMeId, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { meFirst, memberName, useMeId, useMemberSearch, useMembers } from '~/lib/members.ts';
+import { meFirst, memberName, useMemberSearch, useMembers } from '~/lib/members.ts';
 import { orpc } from '~/orpc.ts';
 import { MemberAvatar } from './MemberAvatar.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
@@ -25,7 +25,7 @@ export const useTeamMemberOptions = (teamIds: string[] | undefined, keepId?: str
 
   const byId = useMembers([...(teamMembers.data ?? []).map((row) => row.memberId), keepId]);
   const found = useMemberSearch(search);
-  const meId = useMeId();
+  const meId = useMeId(memberQueries);
 
   const members = meFirst(
     inTeams
@@ -164,7 +164,7 @@ export const MembersPicker = ({
   const [search, setSearch] = useState('');
   const found = useMemberSearch(search);
   const picked = useMembers(values);
-  const meId = useMeId();
+  const meId = useMeId(memberQueries);
 
   const options = [
     ...values.flatMap((id) => picked.get(id) ?? []),

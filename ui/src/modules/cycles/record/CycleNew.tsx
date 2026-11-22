@@ -1,12 +1,19 @@
 import { IconCalendar, IconCalendarDue, IconLetterCase, IconUsersGroup } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, PanelFormLayout, PanelFormRow, Spinner, type TRecordDraftProps } from 'erxes-ui';
+import {
+  DateField,
+  Input,
+  PanelFormLayout,
+  PanelFormRow,
+  Spinner,
+  type TRecordDraftProps,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { DateField } from '~/components/DateField.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import { ErrorState } from '~/components/States.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
 import { addDays, type CycleDays, useCycleDays, useDateProblem } from '@/cycles/cycleDates.ts';
@@ -78,19 +85,17 @@ const DateRows = ({
     <>
       <PanelFormRow label={t('starts', 'Starts')} icon={IconCalendar} required error={error}>
         <DateField
-          label={t('start-date', 'Start date')}
-          {...picker}
-          value={dates.startDate}
-          onChange={onStart}
+          aria-label={t('start-date', 'Start date')}
+          value={isoDayOf(dates.startDate)}
+          onSave={(day) => onStart(fromIsoDay(day))}
           placeholder={t('start-date', 'Start date')}
         />
       </PanelFormRow>
       <PanelFormRow label={t('ends', 'Ends')} icon={IconCalendarDue} required>
         <DateField
-          label={t('end-date', 'End date')}
-          {...picker}
-          value={dates.endDate}
-          onChange={onEnd}
+          aria-label={t('end-date', 'End date')}
+          value={isoDayOf(dates.endDate)}
+          onSave={(day) => onEnd(fromIsoDay(day))}
           placeholder={t('end-date', 'End date')}
         />
       </PanelFormRow>

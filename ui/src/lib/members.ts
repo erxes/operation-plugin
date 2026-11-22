@@ -39,10 +39,6 @@ export const useMembers = (ids: (string | null | undefined)[]) => {
   });
 };
 
-/** The signed-in member's id: web's session query, so it costs no request. */
-export const useMeId = () =>
-  useQuery({ ...core.auth.me.queryOptions(), staleTime: 60_000, retry: false }).data?.user.id;
-
 /** The members with `meId` moved to the top: most picks are your own. */
 export const meFirst = <T extends { id: string }>(items: T[], meId: string | null | undefined) => {
   const me = items.find((item) => item.id === meId);

@@ -1,12 +1,11 @@
-import { IconFlag, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconCalendar, IconFlag, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Input, Skeleton, toast, useConfirm, useFormat } from 'erxes-ui';
+import { Button, DateField, Input, Skeleton, toast, useConfirm, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProgressBar } from '~/components/Progress.tsx';
-import { DateField } from '~/components/DateField.tsx';
 import { ErrorState } from '~/components/States.tsx';
-import { percent } from '~/lib/format.ts';
+import { fromIsoDay, isoDayOf, percent } from '~/lib/format.ts';
 import { useLive } from '~/lib/live.ts';
 import { useMe } from '~/lib/me.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
@@ -74,12 +73,13 @@ const MilestoneForm = ({
         onKeyDown={(event) => event.key === 'Escape' && onClose()}
       />
       <DateField
-        label={t('target-date', 'Target date')}
-        variant="outline"
-        value={targetDate}
-        onChange={setTargetDate}
+        aria-label={t('target-date', 'Target date')}
+        value={isoDayOf(targetDate)}
+        onSave={(day) => setTargetDate(fromIsoDay(day))}
         placeholder={t('target-date', 'Target date')}
-      />
+      >
+        <IconCalendar aria-hidden />
+      </DateField>
       <Button
         type="submit"
         size="sm"

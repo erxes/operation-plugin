@@ -1,13 +1,13 @@
-import { Badge, cn } from 'erxes-ui';
+import { IconCalendar } from '@tabler/icons-react';
+import { Badge, cn, DateField } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ColorMark } from '~/components/ColorMark.tsx';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import { PriorityPicker, ProjectPicker, StatusPicker } from '~/components/pickers.tsx';
 import { paths } from '~/layout/paths.ts';
-import { taskRef } from '~/lib/format.ts';
+import { fromIsoDay, isoDayOf, taskRef } from '~/lib/format.ts';
 import type { Status, Tag, Task, Team } from '~/lib/types.ts';
 import { overdue } from './TaskCells.tsx';
 import { type RowChanges, useTaskUpdate } from './useTaskChanges.ts';
@@ -85,13 +85,15 @@ const ProjectAndDue = ({
       )}
       <Reveal empty={!task.targetDate} width="w-32">
         <DateField
-          label={t('due-date', 'Due date')}
-          value={task.targetDate ? new Date(task.targetDate) : null}
-          late={overdue(task)}
+          aria-label={t('due-date', 'Due date')}
+          variant="field"
+          value={isoDayOf(task.targetDate)}
           placeholder={t('due-date', 'Due date')}
           disabled={disabled}
-          onChange={(targetDate) => change({ targetDate })}
-        />
+          onSave={(day) => change({ targetDate: fromIsoDay(day) })}
+        >
+          <IconCalendar aria-hidden className={overdue(task) ? 'text-destructive' : undefined} />
+        </DateField>
       </Reveal>
     </>
   );

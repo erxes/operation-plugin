@@ -19,6 +19,8 @@ export const memberOf = (
   tier: 'pro',
   access: 'full',
   canChange: () => true,
+  saas: false,
+  bundles: [],
 });
 
 /** Call options for `call(procedure, input, as(member))`. */

@@ -1,7 +1,8 @@
-import { Form } from 'erxes-ui';
+import { IconCalendar } from '@tabler/icons-react';
+import { DateField, Form } from 'erxes-ui';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { DateField } from '~/components/DateField.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import {
   EstimatePicker,
@@ -152,11 +153,14 @@ const DateRows = () => {
         render={({ field }) => (
           <PropertyRow label={t('start-date', 'Start date')}>
             <DateField
-              label={t('start-date', 'Start date')}
-              value={field.value}
-              onChange={field.onChange}
+              aria-label={t('start-date', 'Start date')}
+              variant="field"
+              value={isoDayOf(field.value)}
+              onSave={(day) => field.onChange(fromIsoDay(day))}
               placeholder={t('none', 'None')}
-            />
+            >
+              <IconCalendar aria-hidden />
+            </DateField>
           </PropertyRow>
         )}
       />
@@ -166,11 +170,14 @@ const DateRows = () => {
         render={({ field }) => (
           <PropertyRow label={t('target-date', 'Target date')}>
             <DateField
-              label={t('target-date', 'Target date')}
-              value={field.value}
-              onChange={field.onChange}
+              aria-label={t('target-date', 'Target date')}
+              variant="field"
+              value={isoDayOf(field.value)}
+              onSave={(day) => field.onChange(fromIsoDay(day))}
               placeholder={t('none', 'None')}
-            />
+            >
+              <IconCalendar aria-hidden />
+            </DateField>
           </PropertyRow>
         )}
       />

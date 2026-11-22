@@ -8,6 +8,7 @@ import {
   PageHeader,
   Switch,
   useListDisplay,
+  useCurrentRecord,
   useListFilterParams,
   useOpenRecord,
   ViewBar,
@@ -123,7 +124,8 @@ const TriageBody = ({
   action: ReactNode;
 }) => {
   const { t } = useTranslation('operation');
-  const { open, current: shown } = useOpenRecord();
+  const { open } = useOpenRecord();
+  const shown = useCurrentRecord();
   const setReview = useSetAtom(reviewAtom);
   const bar = useListFilterParams();
   const [showDeclined, setShowDeclined] = useState(false);

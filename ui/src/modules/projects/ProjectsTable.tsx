@@ -1,6 +1,7 @@
 import {
   type Icon,
   IconAlertSquareRounded,
+  IconCalendar,
   IconCalendarDue,
   IconChartBar,
   IconLabelFilled,
@@ -9,6 +10,7 @@ import {
   IconUsersGroup,
 } from '@tabler/icons-react';
 import {
+  DateField,
   RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
@@ -16,9 +18,9 @@ import {
 } from 'erxes-ui';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import { PriorityPicker, ProjectStatusPicker } from '~/components/pickers.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { ProjectChanges, ProjectSummary } from '~/lib/types.ts';
 import { useTeamsById } from '@/tasks/useTasks.ts';
@@ -119,12 +121,14 @@ const TargetDateCell = ({ project }: CellProps) => {
   return (
     <DateField
       variant="cell"
-      label={t('target-date', 'Target date')}
+      aria-label={t('target-date', 'Target date')}
       placeholder={t('target-date', 'Target date')}
       disabled={disabled}
-      value={project.targetDate ? new Date(project.targetDate) : null}
-      onChange={(targetDate) => change({ targetDate })}
-    />
+      value={isoDayOf(project.targetDate)}
+      onSave={(day) => change({ targetDate: fromIsoDay(day) })}
+    >
+      <IconCalendar aria-hidden />
+    </DateField>
   );
 };
 

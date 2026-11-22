@@ -14,6 +14,7 @@ import {
   IconUsersGroup,
 } from '@tabler/icons-react';
 import {
+  DateField,
   PanelDescriptionField,
   PanelField,
   PanelSection,
@@ -22,7 +23,6 @@ import {
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
-import { DateField } from '~/components/DateField.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import {
   CyclePicker,
@@ -35,6 +35,7 @@ import {
 } from '~/components/pickers.tsx';
 import { RecordMeta } from '~/components/RecordMeta.tsx';
 import { ErrorState } from '~/components/States.tsx';
+import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { ESTIMATE_TYPES, type Task, type TaskChanges, type Team } from '~/lib/types.ts';
 import { TaskGitHub } from '@/github/GitHubSection.tsx';
@@ -85,24 +86,25 @@ const StateRows = ({ task, save, disabled }: RowsProps) => {
       </PanelField>
       <PanelField label={t('start-date', 'Start date')} icon={IconCalendar}>
         <DateField
-          label={t('start-date', 'Start date')}
+          aria-label={t('start-date', 'Start date')}
           variant="cell"
           disabled={disabled}
-          value={task.startDate ? new Date(task.startDate) : null}
-          onChange={(startDate) => save({ startDate })}
+          value={isoDayOf(task.startDate)}
+          onSave={(day) => save({ startDate: fromIsoDay(day) })}
           placeholder={t('set-date', 'Set date')}
         />
       </PanelField>
       <PanelField label={t('due-date', 'Due date')} icon={IconCalendarDue}>
         <DateField
-          label={t('due-date', 'Due date')}
+          aria-label={t('due-date', 'Due date')}
           variant="cell"
           disabled={disabled}
-          late={overdue(task)}
-          value={task.targetDate ? new Date(task.targetDate) : null}
-          onChange={(targetDate) => save({ targetDate })}
+          value={isoDayOf(task.targetDate)}
+          onSave={(day) => save({ targetDate: fromIsoDay(day) })}
           placeholder={t('set-date', 'Set date')}
-        />
+        >
+          {overdue(task) && <IconCalendarDue aria-hidden className="text-destructive" />}
+        </DateField>
       </PanelField>
     </PanelSection>
   );
