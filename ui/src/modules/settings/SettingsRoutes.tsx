@@ -6,6 +6,7 @@ import { paths } from '~/layout/paths.ts';
 import { GitHubSettingsPage } from '@/github/GitHubSettingsPage.tsx';
 import { GeneralSettingsPage } from './GeneralSettingsPage.tsx';
 import { NewTeamPage } from './NewTeamPage.tsx';
+import { ReceiptsSettingsPage } from './ReceiptsSettingsPage.tsx';
 import { SETTINGS_PAGES } from './settingsPages.ts';
 import { TagsSettingsPage } from './TagsSettingsPage.tsx';
 import { TeamSettingsPage } from './TeamSettingsPage.tsx';
@@ -64,6 +65,7 @@ export const SettingsRoutes = () => {
         <Route path="teams/:teamId/templates/:templateId" element={<TemplatePage />} />
         <Route path="tags" element={<TagsSettingsPage />} />
         <Route path="github" element={<GitHubSettingsPage />} />
+        <Route path="receipts" element={<ReceiptsSettingsPage />} />
         <Route path="general" element={<GeneralSettingsPage />} />
         <Route path="*" element={<Navigate to={paths.settingsTeams} replace />} />
       </Routes>
