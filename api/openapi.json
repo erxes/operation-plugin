@@ -104,7 +104,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
       }
     },
     "/teams/get": {
@@ -198,7 +202,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
       }
     },
     "/teams/create": {
@@ -339,7 +347,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.create"
+        ]
       }
     },
     "/teams/update": {
@@ -451,7 +462,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.update"
+        ]
       }
     },
     "/teams/remove": {
@@ -496,7 +510,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.remove"
+        ]
       }
     },
     "/teams/members": {
@@ -553,7 +570,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
       }
     },
     "/teams/setMembers": {
@@ -611,7 +632,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.members"
+        ]
       }
     },
     "/teams/addMembers": {
@@ -670,7 +694,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.members"
+        ]
       }
     },
     "/teams/removeMember": {
@@ -724,7 +751,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.members"
+        ]
       }
     },
     "/statuses/list": {
@@ -817,7 +847,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.status.view"
+        ]
       }
     },
     "/statuses/create": {
@@ -923,7 +957,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/statuses/update": {
@@ -1031,7 +1068,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/statuses/reorder": {
@@ -1136,7 +1176,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/statuses/remove": {
@@ -1181,7 +1224,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/tasks/list": {
@@ -1521,7 +1567,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/tasks/counts": {
@@ -1632,7 +1682,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/tasks/get": {
@@ -1874,7 +1928,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/tasks/create": {
@@ -2260,7 +2318,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.create"
+        ]
       }
     },
     "/tasks/update": {
@@ -2650,7 +2711,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/tasks/updateMany": {
@@ -2964,7 +3028,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/tasks/remove": {
@@ -3009,7 +3076,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.remove"
+        ]
       }
     },
     "/tasks/removeMany": {
@@ -3062,7 +3132,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.remove"
+        ]
       }
     },
     "/tasks/properties": {
@@ -3126,7 +3199,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/tasks/setProperties": {
@@ -3228,7 +3305,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/tasks/export": {
@@ -3454,7 +3534,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/tasks/import": {
@@ -3592,7 +3676,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.create"
+        ]
       }
     },
     "/triages/list": {
@@ -3800,7 +3887,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.triage.view"
+        ]
       }
     },
     "/triages/get": {
@@ -3945,7 +4036,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.triage.view"
+        ]
       }
     },
     "/triages/create": {
@@ -4145,7 +4240,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.create"
+        ]
       }
     },
     "/triages/update": {
@@ -4344,7 +4442,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
+        ]
       }
     },
     "/triages/decline": {
@@ -4495,7 +4596,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
+        ]
       }
     },
     "/triages/accept": {
@@ -4751,7 +4855,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.convert"
+        ]
       }
     },
     "/projects/list": {
@@ -5059,7 +5166,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/summaries": {
@@ -5123,7 +5234,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/get": {
@@ -5328,7 +5443,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/convertedFrom": {
@@ -5540,7 +5659,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/create": {
@@ -5871,7 +5994,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.create"
+        ]
       }
     },
     "/projects/update": {
@@ -6201,7 +6327,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
       }
     },
     "/projects/remove": {
@@ -6246,7 +6375,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.remove"
+        ]
       }
     },
     "/projects/progress": {
@@ -6368,7 +6500,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/chart": {
@@ -6440,7 +6576,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/properties": {
@@ -6504,7 +6644,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ]
       }
     },
     "/projects/setProperties": {
@@ -6606,7 +6750,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
       }
     },
     "/projects/import": {
@@ -6748,7 +6895,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.create"
+        ]
       }
     },
     "/milestones/list": {
@@ -6884,7 +7034,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.milestone.view"
+        ]
       }
     },
     "/milestones/get": {
@@ -6984,7 +7138,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.milestone.view"
+        ]
       }
     },
     "/milestones/create": {
@@ -7113,7 +7271,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.manage"
+        ]
       }
     },
     "/milestones/update": {
@@ -7241,7 +7402,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.manage"
+        ]
       }
     },
     "/milestones/remove": {
@@ -7286,7 +7450,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.manage"
+        ]
       }
     },
     "/milestones/progress": {
@@ -7363,7 +7530,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.milestone.view"
+        ]
       }
     },
     "/cycles/list": {
@@ -7649,7 +7820,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ]
       }
     },
     "/cycles/open": {
@@ -7911,7 +8086,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ]
       }
     },
     "/cycles/get": {
@@ -8165,7 +8344,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ]
       }
     },
     "/cycles/create": {
@@ -8454,7 +8637,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/update": {
@@ -8741,7 +8927,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/remove": {
@@ -8786,7 +8975,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/start": {
@@ -9040,7 +9232,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/end": {
@@ -9530,7 +9725,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.end"
+        ]
       }
     },
     "/cycles/progress": {
@@ -9717,7 +9915,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ]
       }
     },
     "/cycles/summaries": {
@@ -9777,7 +9979,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ]
       }
     },
     "/templates/list": {
@@ -9864,7 +10070,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/templates/get": {
@@ -9948,7 +10158,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/templates/create": {
@@ -10175,7 +10389,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.create"
+        ]
       }
     },
     "/templates/update": {
@@ -10400,7 +10617,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/templates/remove": {
@@ -10445,7 +10665,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.remove"
+        ]
       }
     },
     "/tags/list": {
@@ -10509,7 +10732,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/tags/create": {
@@ -10578,7 +10805,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.tag.manage"
+        ]
       }
     },
     "/tags/update": {
@@ -10652,7 +10882,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.tag.manage"
+        ]
       }
     },
     "/tags/remove": {
@@ -10697,7 +10930,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.tag.manage"
+        ]
       }
     },
     "/settings/me": {
@@ -10733,7 +10969,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
       }
     },
     "/settings/get": {
@@ -10758,7 +10998,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
       }
     },
     "/settings/update": {
@@ -10803,7 +11047,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.settings.manage"
+        ]
       }
     },
     "/github/connect": {
@@ -10855,7 +11102,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/get": {
@@ -11098,7 +11348,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
       }
     },
     "/github/update": {
@@ -11214,7 +11468,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/disconnect": {
@@ -11249,7 +11506,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/repositories": {
@@ -11299,7 +11559,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/addRepo": {
@@ -11413,7 +11677,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/updateRepo": {
@@ -11513,7 +11780,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/removeRepo": {
@@ -11558,7 +11828,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/taskLinks": {
@@ -11795,7 +12068,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
       }
     },
     "/github/triageLinks": {
@@ -12032,7 +12309,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "operation.triage.view"
+        ]
       }
     },
     "/github/createIssue": {
@@ -12237,7 +12518,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/github/link": {
@@ -12441,7 +12725,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/github/unlink": {
@@ -12486,7 +12773,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     }
   }

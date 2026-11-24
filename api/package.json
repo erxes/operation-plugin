@@ -22,8 +22,8 @@
     "db:check": "drizzle-kit check"
   },
   "dependencies": {
-    "@erxes/core-contract": "0.1.0-v2.32",
-    "@erxes/plugin-sdk": "0.1.0-v2.31",
+    "@erxes/core-contract": "0.1.0-v2.46",
+    "@erxes/plugin-sdk": "0.1.0-v2.46",
     "@noble/ciphers": "2.4.0",
     "@octokit/auth-app": "8.3.1",
     "@octokit/core": "7.0.8",
