@@ -26,6 +26,7 @@ const getTemplate = async (tx: Tx, id: string) => {
 };
 
 const list = reads(PERMISSIONS.taskView)
+  .route({ summary: "List a team's task templates, newest first" })
   .input(z.object({ teamId: Id }))
   .output(z.array(Template))
   .handler(({ input, context: { tx } }) =>
@@ -37,12 +38,17 @@ const list = reads(PERMISSIONS.taskView)
   );
 
 const get = reads(PERMISSIONS.taskView)
+  .route({ summary: 'Get one task template by id, with the defaults it fills in on a new task' })
   .input(z.object({ id: Id }))
   .output(Template)
   .handler(({ input, context: { tx } }) => getTemplate(tx, input.id));
 
 // Templates are part of making tasks, so the task permissions govern them, as before.
 const create = writes(PERMISSIONS.taskCreate)
+  .route({
+    summary:
+      'Create a named task template for a team, with the task fields it fills in on a new task',
+  })
   .input(z.object({ teamId: Id, name: z.string().trim().min(1).max(200), defaults: Defaults }))
   .output(Template)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -58,6 +64,7 @@ const create = writes(PERMISSIONS.taskCreate)
   });
 
 const update = writes(PERMISSIONS.taskUpdate)
+  .route({ summary: 'Rename a task template or replace its defaults' })
   .input(
     z.object({
       id: Id,
@@ -80,6 +87,7 @@ const update = writes(PERMISSIONS.taskUpdate)
   });
 
 const remove = writes(PERMISSIONS.taskRemove)
+  .route({ summary: 'Delete a task template for good' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx } }) => {

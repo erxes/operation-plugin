@@ -50,6 +50,9 @@ const linksOf = async (tx: Tx, record: 'taskId' | 'triageId', id: string, teamId
 };
 
 const taskLinks = reads(PERMISSIONS.taskView)
+  .route({
+    summary: "Get a task's GitHub issue and pull request links, its team's repos, and if connected",
+  })
   .input(z.object({ taskId: Id }))
   .output(Links)
   .handler(async ({ input, context: { tx } }) => {
@@ -62,6 +65,9 @@ const taskLinks = reads(PERMISSIONS.taskView)
   });
 
 const triageLinks = reads(PERMISSIONS.triageView)
+  .route({
+    summary: "Get a triage request's GitHub links, its team's repos, and if GitHub is connected",
+  })
   .input(z.object({ triageId: Id }))
   .output(Links)
   .handler(async ({ input, context: { tx } }) => {
@@ -75,6 +81,9 @@ const triageLinks = reads(PERMISSIONS.triageView)
 
 /** Opens the task's issue in one of its team's repositories, now. */
 const createIssue = writesThroughCore(PERMISSIONS.taskUpdate)
+  .route({
+    summary: "Open (or adopt the earlier) GitHub issue for a task in its team's repo and link it",
+  })
   .input(z.object({ taskId: Id, repoId: Id }))
   .output(GitHubLink)
   .handler(async ({ input, context: { member } }) => {
@@ -191,6 +200,9 @@ const fetchLinked = async (
 
 /** Links an issue or pull request to the task by its address; it then stays until unlinked. */
 const link = writesThroughCore(PERMISSIONS.taskUpdate)
+  .route({
+    summary: 'Link a GitHub issue or pull request to a task by its URL, read from GitHub; it stays',
+  })
   .input(z.object({ taskId: Id, url: z.string().trim().max(500) }))
   .output(GitHubLink)
   .handler(async ({ input, context: { member } }) => {
@@ -226,6 +238,7 @@ const link = writesThroughCore(PERMISSIONS.taskUpdate)
   });
 
 const unlink = writes(PERMISSIONS.taskUpdate)
+  .route({ summary: 'Remove a GitHub link from a task or triage request; GitHub is untouched' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {

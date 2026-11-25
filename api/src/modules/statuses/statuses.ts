@@ -60,6 +60,10 @@ const keepOneOfType = async (tx: Tx, status: { id: string; teamId: string; type:
 
 /** A team's statuses by type (started, unstarted, backlog, completed, cancelled), then order. */
 const list = reads(PERMISSIONS.statusView)
+  .route({
+    summary:
+      "List a team's task statuses by type (1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled), then order",
+  })
   .input(z.object({ teamId: Id, type: StatusType.optional() }))
   .output(z.array(Status))
   .handler(async ({ input, context: { tx } }) =>
@@ -77,6 +81,9 @@ const list = reads(PERMISSIONS.statusView)
 
 /** Added after the type's last status. */
 const create = writes(PERMISSIONS.statusManage)
+  .route({
+    summary: 'Add a status to a team, with a #rrggbb color, after the last status of its type',
+  })
   .input(
     z.object({
       teamId: Id,
@@ -107,6 +114,10 @@ const create = writes(PERMISSIONS.statusManage)
 
 /** A changed type moves the status's tasks with it, so progress stays right. */
 const update = writes(PERMISSIONS.statusManage)
+  .route({
+    summary:
+      "Change a status's name, description, color, type or order; a new type moves its tasks to that type too",
+  })
   .input(
     z.object({
       id: Id,
@@ -143,6 +154,10 @@ const update = writes(PERMISSIONS.statusManage)
 
 /** `ids`, every status of one type in the team, in their new order. */
 const reorder = writes(PERMISSIONS.statusManage)
+  .route({
+    summary:
+      "Reorder a team's statuses of one type; ids must list every status of that type exactly once",
+  })
   .input(z.object({ teamId: Id, type: StatusType, ids: z.array(Id).min(1).max(100) }))
   .output(z.array(Status))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -182,6 +197,10 @@ const reorder = writes(PERMISSIONS.statusManage)
 
 /** Only a status no task uses. */
 const remove = writes(PERMISSIONS.statusManage)
+  .route({
+    summary:
+      'Delete a status for good if no task uses it and its type keeps another; clears it from templates and audits it',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

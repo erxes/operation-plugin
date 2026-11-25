@@ -9,6 +9,7 @@ import { getTeam, MemberIds, membersChanged, notifyAdded, teamMemberIds } from '
 
 /** Members of one team, or of several (each member once). */
 const members = reads(PERMISSIONS.teamView)
+  .route({ summary: 'List the members of one or more teams (up to 100), each member once' })
   .input(z.object({ teamIds: z.array(Id).min(1).max(100) }))
   .output(z.array(z.object({ memberId: z.string(), teamId: z.string() })))
   .handler(async ({ input, context: { tx } }) =>
@@ -24,6 +25,10 @@ const members = reads(PERMISSIONS.teamView)
 
 /** Makes the team's members exactly `memberIds`; those new to it are notified. */
 const setMembers = writes(PERMISSIONS.teamMembers)
+  .route({
+    summary:
+      'Set the members of a team to exactly the given ids; notifies those added and records audit',
+  })
   .input(z.object({ id: Id, memberIds: IdList }))
   .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -58,6 +63,9 @@ const setMembers = writes(PERMISSIONS.teamMembers)
   });
 
 const addMembers = writes(PERMISSIONS.teamMembers)
+  .route({
+    summary: 'Add members to a team, skipping those already in it; notifies them and records audit',
+  })
   .input(z.object({ id: Id, memberIds: IdList.min(1) }))
   .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -90,6 +98,7 @@ const addMembers = writes(PERMISSIONS.teamMembers)
   });
 
 const removeMember = writes(PERMISSIONS.teamMembers)
+  .route({ summary: 'Remove one member from a team and record audit' })
   .input(z.object({ id: Id, memberId: Id }))
   .output(MemberIds)
   .handler(async ({ input, context: { tx, member } }) => {

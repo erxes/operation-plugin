@@ -94,6 +94,10 @@ const ListInput = PageInput.extend({
  * the member's teams and those they lead or are in.
  */
 export const list = reads(PERMISSIONS.projectView)
+  .route({
+    summary:
+      'List projects by ids, name search, teams, contact, mine, active or filter; sorted by status by default, up to 100 a page',
+  })
   .input(ListInput)
   .output(CountedPage(Project))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -161,6 +165,10 @@ export const list = reads(PERMISSIONS.projectView)
 
 /** How far each project got, for a list's progress column. */
 export const summaries = reads(PERMISSIONS.projectView)
+  .route({
+    summary:
+      'Get the total, started and completed scope of each given project, for a progress column',
+  })
   .input(z.object({ ids: IdList }))
   .output(z.array(Progress.extend({ id: z.string() })))
   .handler(async ({ input, context: { tx } }) =>

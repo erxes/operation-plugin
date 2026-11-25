@@ -40,6 +40,10 @@ const ExportRow = z.object({
  * place of ids (people stay ids: core has their names).
  */
 const exportTasks = reads(PERMISSIONS.taskView)
+  .route({
+    summary:
+      'Export the tasks a filter matches as rows with team, status, project and tag names, newest first, 1000 a page',
+  })
   .input(
     TaskFilter.extend({
       cursor: Id.optional(),
@@ -142,6 +146,10 @@ const namesOf = async (tx: Tx, teamId: string) => {
  * announced as if made by hand.
  */
 const importTasks = writes(PERMISSIONS.taskCreate)
+  .route({
+    summary:
+      'Import up to 100 rows as tasks into a team, matching status, project and tags by name; returns the count and failed lines',
+  })
   .input(z.object({ teamId: Id, rows: z.array(ImportRow).min(1).max(100) }))
   .output(z.object({ created: z.number().int(), errors: z.array(ImportError) }))
   .handler(async ({ input, context: { tx, member } }) => {

@@ -55,6 +55,10 @@ const manifestOf = (origin: string, orgId: string, name: string) => ({
  * `organization` makes the app on that GitHub organisation, otherwise on the member's account.
  */
 const connect = writes(PERMISSIONS.githubManage)
+  .route({
+    summary:
+      'Start connecting GitHub: the URL and app manifest the browser posts; valid for 1 hour',
+  })
   .input(z.object({ origin: Origin, organization: Login.optional() }))
   .output(z.object({ url: z.string(), manifest: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {

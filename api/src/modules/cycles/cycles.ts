@@ -66,6 +66,10 @@ const cursorOf = (
 ) => [row.isActive ? 0 : 1, row.isCompleted ? 1 : 0, row.startDate.toISOString(), row.id];
 
 const list = reads(PERMISSIONS.cycleView)
+  .route({
+    summary:
+      "List a team's cycles, a page at a time: the active one first, then open ones by start, then ended ones",
+  })
   .input(PageInput.extend({ teamId: Id }))
   .output(Page(Cycle))
   .handler(async ({ input, context: { tx } }) => {
@@ -84,6 +88,10 @@ const list = reads(PERMISSIONS.cycleView)
  * a done task's ended cycle stays in the list, so its picker shows it.
  */
 const open = reads(PERMISSIONS.cycleView)
+  .route({
+    summary:
+      "List a team's cycles a task can go to: the active one and those to come, plus the task's own cycle with taskId",
+  })
   .input(z.object({ teamId: Id, taskId: Id.optional() }))
   .output(z.array(Cycle))
   .handler(async ({ input, context: { tx } }) => {
@@ -106,12 +114,17 @@ const open = reads(PERMISSIONS.cycleView)
   });
 
 const get = reads(PERMISSIONS.cycleView)
+  .route({ summary: 'Get one cycle by id, with its dates, number and state' })
   .input(z.object({ id: Id }))
   .output(Cycle)
   .handler(({ input, context: { tx } }) => getCycle(tx, input.id));
 
 /** Starts today or later; a cycle starting today is active at once if the team has none. */
 const create = writes(PERMISSIONS.cycleManage)
+  .route({
+    summary:
+      "Create a team's next numbered cycle from ISO dates, starting today or later; one starting today goes active if none is",
+  })
   .input(Fields.partial({ name: true, description: true }).extend({ teamId: Id }))
   .output(Cycle)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -146,6 +159,10 @@ const create = writes(PERMISSIONS.cycleManage)
   });
 
 const update = writes(PERMISSIONS.cycleManage)
+  .route({
+    summary:
+      "Change a cycle's name, description or ISO dates; an ended cycle can't change and dates can't overlap the team's others",
+  })
   .input(Fields.partial().extend({ id: Id }))
   .output(Cycle)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
@@ -186,6 +203,9 @@ const update = writes(PERMISSIONS.cycleManage)
 
 /** Its tasks stay, without a cycle. */
 const remove = writes(PERMISSIONS.cycleManage)
+  .route({
+    summary: 'Delete a cycle for good; its tasks stay without a cycle, and the removal is audited',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -204,11 +224,19 @@ const remove = writes(PERMISSIONS.cycleManage)
   });
 
 const start = writes(PERMISSIONS.cycleManage)
+  .route({
+    summary:
+      'Start a cycle now; refused if it has ended, is active, or the team has another active one',
+  })
   .input(z.object({ id: Id }))
   .output(Cycle)
   .handler(async ({ input, context: { tx } }) => startCycle(tx, await lockedCycle(tx, input.id)));
 
 const end = writes(PERMISSIONS.cycleEnd)
+  .route({
+    summary:
+      'End a cycle early, freezing its statistics; the next cycle (or a new one) goes active and open tasks move to it',
+  })
   .input(z.object({ id: Id }))
   .output(z.object({ ended: Cycle, next: Cycle, unfinishedTaskIds: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -232,6 +260,10 @@ const end = writes(PERMISSIONS.cycleEnd)
  * It froze each assignee's totals but not their charts, so a narrowed one has no chart.
  */
 const progress = reads(PERMISSIONS.cycleView)
+  .route({
+    summary:
+      "Get a cycle's scope, started and completed by assignee and project, with a daily chart; optional assigneeId narrows it",
+  })
   .input(z.object({ id: Id, assigneeId: Id.nullable().optional() }))
   .output(CycleStatistics.extend({ chart: DatedChart.nullable() }))
   .handler(async ({ input, context: { tx } }) => {
@@ -262,6 +294,9 @@ const progress = reads(PERMISSIONS.cycleView)
 
 /** A team's cycles with how far each got, newest first (for the cycles page); an ended one as it froze. */
 const summaries = reads(PERMISSIONS.cycleView)
+  .route({
+    summary: "List a team's cycles newest first, each with its total, started and completed scope",
+  })
   .input(z.object({ teamId: Id }))
   .output(
     z.array(

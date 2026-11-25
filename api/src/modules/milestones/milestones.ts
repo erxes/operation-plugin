@@ -48,6 +48,10 @@ const KEYS = [
 
 /** A project's milestones, newest first. */
 const list = reads(PERMISSIONS.milestoneView)
+  .route({
+    summary:
+      "List a project's milestones, newest first, with optional name search, up to 100 a page",
+  })
   .input(PageInput.extend({ projectId: Id, search: z.string().trim().max(200).optional() }))
   .output(Page(Milestone))
   .handler(async ({ input, context: { tx } }) => {
@@ -68,11 +72,13 @@ const list = reads(PERMISSIONS.milestoneView)
   });
 
 const get = reads(PERMISSIONS.milestoneView)
+  .route({ summary: 'Get one milestone by id' })
   .input(z.object({ id: Id }))
   .output(Milestone)
   .handler(({ input, context: { tx } }) => getMilestone(tx, input.id));
 
 const create = writes(PERMISSIONS.milestoneManage)
+  .route({ summary: "Add a milestone to a project and post it on the project's timeline" })
   .input(Fields.partial().required({ name: true }).extend({ projectId: Id }))
   .output(Milestone)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -92,6 +98,7 @@ const create = writes(PERMISSIONS.milestoneManage)
   });
 
 const update = writes(PERMISSIONS.milestoneManage)
+  .route({ summary: "Change a milestone's name, description or target date" })
   .input(Fields.partial().extend({ id: Id }))
   .output(Milestone)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
@@ -110,6 +117,10 @@ const update = writes(PERMISSIONS.milestoneManage)
 
 /** Its tasks stay in the project without a milestone. */
 const remove = writes(PERMISSIONS.milestoneManage)
+  .route({
+    summary:
+      'Delete a milestone for good and record it in the audit log; its tasks stay in the project without one',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -138,6 +149,10 @@ const scope = sql`coalesce(nullif(${tasks.estimatePoint}, 0), 1)`;
 
 /** Each milestone of a project with its scope, started and completed. */
 const progress = reads(PERMISSIONS.milestoneView)
+  .route({
+    summary:
+      "Get each of a project's milestones with its total, started and completed scope, newest first",
+  })
   .input(z.object({ projectId: Id }))
   .output(
     z.array(Progress.extend(Milestone.pick({ id: true, name: true, targetDate: true }).shape)),

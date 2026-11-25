@@ -59,6 +59,10 @@ const KEYS = [
 
 /** Newest first; declined requests only with `includeDeclined`. */
 const list = reads(PERMISSIONS.triageView)
+  .route({
+    summary:
+      'List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company',
+  })
   .input(
     PageInput.extend({
       teamId: Id.optional(),
@@ -97,17 +101,25 @@ const list = reads(PERMISSIONS.triageView)
   });
 
 const get = reads(PERMISSIONS.triageView)
+  .route({ summary: 'Get one triage request by id' })
   .input(z.object({ id: Id }))
   .output(Triage)
   .handler(({ input, context: { tx } }) => getTriage(tx, input.id));
 
 /** Only teams taking triage; the team's other members are notified. */
 const create = writes(PERMISSIONS.triageCreate)
+  .route({
+    summary:
+      "Send a numbered triage request to a team that takes triage; notifies the team's other members",
+  })
   .input(Fields.partial().required({ name: true }).extend({ teamId: Id }))
   .output(Triage)
   .handler(({ input, context: { tx, member } }) => createTriage(tx, member, input));
 
 const update = writes(PERMISSIONS.triageUpdate)
+  .route({
+    summary: "Change a triage request's name, description, priority, tags, customer or company",
+  })
   .input(Fields.partial().extend({ id: Id }))
   .output(Triage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
@@ -131,6 +143,10 @@ const update = writes(PERMISSIONS.triageUpdate)
 
 /** Kept with its reason; "Show declined" lists it. */
 const decline = writes(PERMISSIONS.triageUpdate)
+  .route({
+    summary:
+      'Decline a triage request with a reason; it is kept, not deleted, and the decline is audited',
+  })
   .input(z.object({ id: Id, reason: z.string().trim().min(1).max(2000) }))
   .output(Triage)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -188,6 +204,10 @@ const startStatus = async (
  * `reason` is kept as the task's first note.
  */
 const accept = writes(PERMISSIONS.triageConvert)
+  .route({
+    summary:
+      "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType",
+  })
   .input(
     z.object({
       id: Id,
