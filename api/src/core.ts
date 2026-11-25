@@ -1,5 +1,6 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
+import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { actionDefinitions } from '#/modules/automations/manifest.ts';
 import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
@@ -323,4 +324,5 @@ export const manifest = {
     { type: EVENTS.taskGithubLinked, label: 'GitHub issue or pull request linked to a task' },
   ],
   actions: actionDefinitions,
+  assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

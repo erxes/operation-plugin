@@ -30,6 +30,7 @@ export const checkTags = async (tx: Tx, tagIds: string[] | undefined) => {
 };
 
 const list = reads(PERMISSIONS.taskView)
+  .route({ summary: "List the organisation's task tags by name, optionally matching a search" })
   .input(z.object({ search: z.string().trim().max(100).optional() }))
   .output(z.array(Tag))
   .handler(({ input, context: { tx } }) =>
@@ -41,6 +42,7 @@ const list = reads(PERMISSIONS.taskView)
   );
 
 const create = writes(PERMISSIONS.tagManage)
+  .route({ summary: 'Create a tag with a unique name and an optional #rrggbb color' })
   .input(Fields.partial({ color: true }))
   .output(Tag)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -56,6 +58,7 @@ const create = writes(PERMISSIONS.tagManage)
   });
 
 const update = writes(PERMISSIONS.tagManage)
+  .route({ summary: "Change a tag's name or #rrggbb color; names stay unique" })
   .input(Fields.partial().extend({ id: Id }))
   .output(Tag)
   .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
@@ -75,6 +78,9 @@ const update = writes(PERMISSIONS.tagManage)
 
 /** Taken off every task, triage request and project too. */
 const remove = writes(PERMISSIONS.tagManage)
+  .route({
+    summary: 'Delete a tag for good and take it off every task, triage request and project',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx } }) => {

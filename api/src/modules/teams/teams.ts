@@ -48,6 +48,10 @@ const Fields = z.object({
  * taking triage requests; `projectId`: the project's teams.
  */
 const list = reads(PERMISSIONS.teamView)
+  .route({
+    summary:
+      "List teams oldest first; filter to the member's teams, triage-enabled, a project, or ids",
+  })
   .input(
     z.object({
       mine: z.boolean().optional(),
@@ -93,6 +97,7 @@ const list = reads(PERMISSIONS.teamView)
   });
 
 const get = reads(PERMISSIONS.teamView)
+  .route({ summary: 'Get one team by id, with its key and member ids' })
   .input(z.object({ id: Id }))
   .output(Team.extend(MemberIds.shape))
   .handler(async ({ input, context: { tx } }) => {
@@ -106,6 +111,10 @@ const get = reads(PERMISSIONS.teamView)
  * as `statusNames` gives them by type (the member's language), else in English.
  */
 const create = writes(PERMISSIONS.teamCreate)
+  .route({
+    summary:
+      'Create a team with the creator, given members and default statuses; notifies added members',
+  })
   .input(
     Fields.partial()
       .required({ name: true })
@@ -156,6 +165,10 @@ const create = writes(PERMISSIONS.teamCreate)
   });
 
 const update = writes(PERMISSIONS.teamUpdate)
+  .route({
+    summary:
+      "Update a team's name, icon, estimates, cycles or triage; estimates off clears tasks' points",
+  })
   .input(Fields.partial().extend({ id: Id }))
   .output(Team)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
@@ -182,6 +195,10 @@ const update = writes(PERMISSIONS.teamUpdate)
 
 /** Deletes the team with its statuses, cycles, tasks, triage and templates. */
 const remove = writes(PERMISSIONS.teamRemove)
+  .route({
+    summary:
+      'Delete a team for good with its statuses, cycles, tasks, triage and own projects; audited',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {

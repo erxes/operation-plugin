@@ -64,12 +64,14 @@ const checkTeams = async (tx: Tx, teamIds: string[]) => {
 };
 
 const get = reads(PERMISSIONS.projectView)
+  .route({ summary: 'Get one project by id' })
   .input(z.object({ id: Id }))
   .output(Project)
   .handler(({ input, context: { tx } }) => getProject(tx, input.id));
 
 /** The project a task was converted into, or null. */
 const convertedFrom = reads(PERMISSIONS.projectView)
+  .route({ summary: 'Get the project a task was converted into, or null' })
   .input(z.object({ taskId: Id }))
   .output(Project.nullable())
   .handler(async ({ input, context: { tx } }) => {
@@ -122,6 +124,10 @@ export const createProject = async (
 };
 
 const create = writes(PERMISSIONS.projectCreate)
+  .route({
+    summary:
+      'Create a project across one or more teams, optionally converted from a task (once per task)',
+  })
   .input(NewProject)
   .output(Project)
   .handler(({ input, context: { tx, member } }) => createProject(tx, member, input));
@@ -176,6 +182,9 @@ export const updateProject = async (
 };
 
 const update = writes(PERMISSIONS.projectUpdate)
+  .route({
+    summary: "Change a project; a team can leave it only once none of the team's tasks are in it",
+  })
   .input(ProjectChanges.extend({ id: Id }))
   .output(Project)
   .handler(({ input: { id, ...changes }, context: { tx, member } }) =>
@@ -183,6 +192,9 @@ const update = writes(PERMISSIONS.projectUpdate)
   );
 
 const remove = writes(PERMISSIONS.projectRemove)
+  .route({
+    summary: 'Delete a project for good and record it in the audit log; refused while it has tasks',
+  })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -209,6 +221,10 @@ const remove = writes(PERMISSIONS.projectRemove)
 
 /** Scope, started and completed, in total, by assignee and by team. */
 const progress = reads(PERMISSIONS.projectView)
+  .route({
+    summary:
+      "Get a project's total, started and completed scope (estimate points), in total, by assignee and by team",
+  })
   .input(z.object({ id: Id }))
   .output(ProjectProgress)
   .handler(async ({ input, context: { tx } }) => {
@@ -224,6 +240,10 @@ const progress = reads(PERMISSIONS.projectView)
 
 /** Cumulative started and completed scope per day, from its start (or creation) to its target. */
 const chart = reads(PERMISSIONS.projectView)
+  .route({
+    summary:
+      "Get a project's cumulative started and completed scope per day (YYYY-MM-DD in the operation time zone), start to target",
+  })
   .input(z.object({ id: Id }))
   .output(DatedChart)
   .handler(async ({ input, context: { tx } }) => {
@@ -242,6 +262,7 @@ const chart = reads(PERMISSIONS.projectView)
 
 /** The project's custom field values, for its Properties tab. */
 const properties = reads(PERMISSIONS.projectView)
+  .route({ summary: "Get a project's custom field values" })
   .input(z.object({ id: Id }))
   .output(CustomFields)
   .handler(async ({ input, context: { tx } }) =>
@@ -250,6 +271,10 @@ const properties = reads(PERMISSIONS.projectView)
 
 /** Changes custom field values once core has checked them; answers the project's values. */
 const setProperties = writesThroughCore(PERMISSIONS.projectUpdate)
+  .route({
+    summary:
+      "Change a project's custom field values after core checks them, and return all its values",
+  })
   .input(PropertiesPatch)
   .output(CustomFields)
   .handler(({ input: { id, patch }, context: { member } }) =>

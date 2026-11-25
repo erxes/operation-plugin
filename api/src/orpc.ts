@@ -1,18 +1,23 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
 
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
 
-const allowed = (action: string) =>
-  base.middleware(({ context: { member }, next }) => {
-    if (!member.can(action)) {
-      throw new ORPCError('FORBIDDEN', { message: `You need the ${action} permission` });
-    }
+const allowed = (action: string, change: boolean) =>
+  checksPermission(
+    base.middleware(({ context: { member }, next }) => {
+      if (!member.can(action)) {
+        throw new ORPCError('FORBIDDEN', { message: `You need the ${action} permission` });
+      }
 
-    return next();
-  });
+      return next();
+    }),
+    [action],
+    { reads: !change },
+  );
 
 const changing = base.middleware(({ context: { member }, next }) => {
   if (!member.canChange()) {
@@ -27,22 +32,22 @@ const inOrg = base.middleware(({ context: { member }, next }) =>
 );
 
 /** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
-export const reads = (action: string) => base.use(allowed(action)).use(inOrg);
+export const reads = (action: string) => base.use(allowed(action, false)).use(inOrg);
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (action: string) => base.use(allowed(action)).use(changing).use(inOrg);
+export const writes = (action: string) => base.use(allowed(action, true)).use(changing).use(inOrg);
 
 /**
  * A change that calls core: like `writes`, without the transaction. The handler reads in one
  * `withOrg`, calls core after it, and writes in another, so a slow core holds no row locks.
  */
-export const writesThroughCore = (action: string) => base.use(allowed(action)).use(changing);
+export const writesThroughCore = (action: string) => base.use(allowed(action, true)).use(changing);
 
 /**
  * A read that calls out (GitHub): like `reads`, without the transaction, so a slow call holds
  * no connection. The handler reads in its own `withOrg`.
  */
-export const readsOutside = (action: string) => base.use(allowed(action));
+export const readsOutside = (action: string) => base.use(allowed(action, false));
 
 /** Services throw these; oRPC turns them into the right status. */
 export const notFound = (what: string) =>

@@ -8,6 +8,7 @@
     "/teams/list": {
       "post": {
         "operationId": "teams.list",
+        "summary": "List teams oldest first; filter to the member's teams, triage-enabled, a project, or ids",
         "requestBody": {
           "required": true,
           "content": {
@@ -104,12 +105,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/teams/get": {
       "post": {
         "operationId": "teams.get",
+        "summary": "Get one team by id, with its key and member ids",
         "requestBody": {
           "required": true,
           "content": {
@@ -198,12 +204,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/teams/create": {
       "post": {
         "operationId": "teams.create",
+        "summary": "Create a team with the creator, given members and default statuses; notifies added members",
         "requestBody": {
           "required": true,
           "content": {
@@ -339,12 +350,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.create"
+        ]
       }
     },
     "/teams/update": {
       "post": {
         "operationId": "teams.update",
+        "summary": "Update a team's name, icon, estimates, cycles or triage; estimates off clears tasks' points",
         "requestBody": {
           "required": true,
           "content": {
@@ -451,12 +466,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.update"
+        ]
       }
     },
     "/teams/remove": {
       "post": {
         "operationId": "teams.remove",
+        "summary": "Delete a team for good with its statuses, cycles, tasks, triage and own projects; audited",
         "requestBody": {
           "required": true,
           "content": {
@@ -496,12 +515,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.remove"
+        ]
       }
     },
     "/teams/members": {
       "post": {
         "operationId": "teams.members",
+        "summary": "List the members of one or more teams (up to 100), each member once",
         "requestBody": {
           "required": true,
           "content": {
@@ -553,12 +576,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/teams/setMembers": {
       "post": {
         "operationId": "teams.setMembers",
+        "summary": "Set the members of a team to exactly the given ids; notifies those added and records audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -611,12 +639,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.members"
+        ]
       }
     },
     "/teams/addMembers": {
       "post": {
         "operationId": "teams.addMembers",
+        "summary": "Add members to a team, skipping those already in it; notifies them and records audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -670,12 +702,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.members"
+        ]
       }
     },
     "/teams/removeMember": {
       "post": {
         "operationId": "teams.removeMember",
+        "summary": "Remove one member from a team and record audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -724,12 +760,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.members"
+        ]
       }
     },
     "/statuses/list": {
       "post": {
         "operationId": "statuses.list",
+        "summary": "List a team's task statuses by type (1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled), then order",
         "requestBody": {
           "required": true,
           "content": {
@@ -817,12 +857,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/statuses/create": {
       "post": {
         "operationId": "statuses.create",
+        "summary": "Add a status to a team, with a #rrggbb color, after the last status of its type",
         "requestBody": {
           "required": true,
           "content": {
@@ -923,12 +968,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/statuses/update": {
       "post": {
         "operationId": "statuses.update",
+        "summary": "Change a status's name, description, color, type or order; a new type moves its tasks to that type too",
         "requestBody": {
           "required": true,
           "content": {
@@ -1031,12 +1080,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/statuses/reorder": {
       "post": {
         "operationId": "statuses.reorder",
+        "summary": "Reorder a team's statuses of one type; ids must list every status of that type exactly once",
         "requestBody": {
           "required": true,
           "content": {
@@ -1136,12 +1189,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/statuses/remove": {
       "post": {
         "operationId": "statuses.remove",
+        "summary": "Delete a status for good if no task uses it and its type keeps another; clears it from templates and audits it",
         "requestBody": {
           "required": true,
           "content": {
@@ -1181,12 +1238,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.status.manage"
+        ]
       }
     },
     "/tasks/list": {
       "post": {
         "operationId": "tasks.list",
+        "summary": "List tasks by team, project, cycle, mine, contact, filter or search; sort by status, updated or created; 100 a page max",
         "requestBody": {
           "required": true,
           "content": {
@@ -1521,12 +1582,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tasks/counts": {
       "post": {
         "operationId": "tasks.counts",
+        "summary": "Count the tasks a filter matches, in total (capped at 10,000) and per status",
         "requestBody": {
           "required": true,
           "content": {
@@ -1632,12 +1698,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tasks/get": {
       "post": {
         "operationId": "tasks.get",
+        "summary": "Get one task by id",
         "requestBody": {
           "required": true,
           "content": {
@@ -1874,12 +1945,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tasks/create": {
       "post": {
         "operationId": "tasks.create",
+        "summary": "Create a task in a team, numbered next, in the team's first to-do status unless given; notifies the assignee",
         "requestBody": {
           "required": true,
           "content": {
@@ -2260,12 +2336,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.create"
+        ]
       }
     },
     "/tasks/update": {
       "post": {
         "operationId": "tasks.update",
+        "summary": "Change one task; moving team renumbers it and leaves its cycle, a new assignee is notified, a linked GitHub issue syncs",
         "requestBody": {
           "required": true,
           "content": {
@@ -2650,12 +2730,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/tasks/updateMany": {
       "post": {
         "operationId": "tasks.updateMany",
+        "summary": "Set status, priority, assignee, project, cycle or milestone on up to 200 tasks; status or cycle needs one team",
         "requestBody": {
           "required": true,
           "content": {
@@ -2964,12 +3048,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/tasks/remove": {
       "post": {
         "operationId": "tasks.remove",
+        "summary": "Delete one task for good and record it in the audit log",
         "requestBody": {
           "required": true,
           "content": {
@@ -3009,12 +3097,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.remove"
+        ]
       }
     },
     "/tasks/removeMany": {
       "post": {
         "operationId": "tasks.removeMany",
+        "summary": "Delete up to 100 tasks for good, record them in the audit log, and return the deleted ids",
         "requestBody": {
           "required": true,
           "content": {
@@ -3062,12 +3154,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.remove"
+        ]
       }
     },
     "/tasks/properties": {
       "post": {
         "operationId": "tasks.properties",
+        "summary": "Get a task's custom field values",
         "requestBody": {
           "required": true,
           "content": {
@@ -3126,12 +3222,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tasks/setProperties": {
       "post": {
         "operationId": "tasks.setProperties",
+        "summary": "Change a task's custom field values after core checks them, and return all its values",
         "requestBody": {
           "required": true,
           "content": {
@@ -3228,12 +3329,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/tasks/export": {
       "post": {
         "operationId": "tasks.export",
+        "summary": "Export the tasks a filter matches as rows with team, status, project and tag names, newest first, 1000 a page",
         "requestBody": {
           "required": true,
           "content": {
@@ -3454,12 +3559,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tasks/import": {
       "post": {
         "operationId": "tasks.import",
+        "summary": "Import up to 100 rows as tasks into a team, matching status, project and tags by name; returns the count and failed lines",
         "requestBody": {
           "required": true,
           "content": {
@@ -3592,12 +3702,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.create"
+        ]
       }
     },
     "/triages/list": {
       "post": {
         "operationId": "triages.list",
+        "summary": "List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company",
         "requestBody": {
           "required": true,
           "content": {
@@ -3800,12 +3914,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/triages/get": {
       "post": {
         "operationId": "triages.get",
+        "summary": "Get one triage request by id",
         "requestBody": {
           "required": true,
           "content": {
@@ -3945,12 +4064,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/triages/create": {
       "post": {
         "operationId": "triages.create",
+        "summary": "Send a numbered triage request to a team that takes triage; notifies the team's other members",
         "requestBody": {
           "required": true,
           "content": {
@@ -4145,12 +4269,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.create"
+        ]
       }
     },
     "/triages/update": {
       "post": {
         "operationId": "triages.update",
+        "summary": "Change a triage request's name, description, priority, tags, customer or company",
         "requestBody": {
           "required": true,
           "content": {
@@ -4344,12 +4472,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
+        ]
       }
     },
     "/triages/decline": {
       "post": {
         "operationId": "triages.decline",
+        "summary": "Decline a triage request with a reason; it is kept, not deleted, and the decline is audited",
         "requestBody": {
           "required": true,
           "content": {
@@ -4495,12 +4627,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
+        ]
       }
     },
     "/triages/accept": {
       "post": {
         "operationId": "triages.accept",
+        "summary": "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType",
         "requestBody": {
           "required": true,
           "content": {
@@ -4751,12 +4887,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.convert"
+        ]
       }
     },
     "/projects/list": {
       "post": {
         "operationId": "projects.list",
+        "summary": "List projects by ids, name search, teams, contact, mine, active or filter; sorted by status by default, up to 100 a page",
         "requestBody": {
           "required": true,
           "content": {
@@ -5059,12 +5199,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/summaries": {
       "post": {
         "operationId": "projects.summaries",
+        "summary": "Get the total, started and completed scope of each given project, for a progress column",
         "requestBody": {
           "required": true,
           "content": {
@@ -5123,12 +5268,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/get": {
       "post": {
         "operationId": "projects.get",
+        "summary": "Get one project by id",
         "requestBody": {
           "required": true,
           "content": {
@@ -5328,12 +5478,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/convertedFrom": {
       "post": {
         "operationId": "projects.convertedFrom",
+        "summary": "Get the project a task was converted into, or null",
         "requestBody": {
           "required": true,
           "content": {
@@ -5540,12 +5695,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/create": {
       "post": {
         "operationId": "projects.create",
+        "summary": "Create a project across one or more teams, optionally converted from a task (once per task)",
         "requestBody": {
           "required": true,
           "content": {
@@ -5871,12 +6031,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.create"
+        ]
       }
     },
     "/projects/update": {
       "post": {
         "operationId": "projects.update",
+        "summary": "Change a project; a team can leave it only once none of the team's tasks are in it",
         "requestBody": {
           "required": true,
           "content": {
@@ -6201,12 +6365,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
       }
     },
     "/projects/remove": {
       "post": {
         "operationId": "projects.remove",
+        "summary": "Delete a project for good and record it in the audit log; refused while it has tasks",
         "requestBody": {
           "required": true,
           "content": {
@@ -6246,12 +6414,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.remove"
+        ]
       }
     },
     "/projects/progress": {
       "post": {
         "operationId": "projects.progress",
+        "summary": "Get a project's total, started and completed scope (estimate points), in total, by assignee and by team",
         "requestBody": {
           "required": true,
           "content": {
@@ -6368,12 +6540,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/chart": {
       "post": {
         "operationId": "projects.chart",
+        "summary": "Get a project's cumulative started and completed scope per day (YYYY-MM-DD in the operation time zone), start to target",
         "requestBody": {
           "required": true,
           "content": {
@@ -6440,12 +6617,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/properties": {
       "post": {
         "operationId": "projects.properties",
+        "summary": "Get a project's custom field values",
         "requestBody": {
           "required": true,
           "content": {
@@ -6504,12 +6686,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/projects/setProperties": {
       "post": {
         "operationId": "projects.setProperties",
+        "summary": "Change a project's custom field values after core checks them, and return all its values",
         "requestBody": {
           "required": true,
           "content": {
@@ -6606,12 +6793,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
       }
     },
     "/projects/import": {
       "post": {
         "operationId": "projects.import",
+        "summary": "Import up to 100 rows as projects, matching teams and tags by name; returns the count and failed lines",
         "requestBody": {
           "required": true,
           "content": {
@@ -6748,12 +6939,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.project.create"
+        ]
       }
     },
     "/milestones/list": {
       "post": {
         "operationId": "milestones.list",
+        "summary": "List a project's milestones, newest first, with optional name search, up to 100 a page",
         "requestBody": {
           "required": true,
           "content": {
@@ -6884,12 +7079,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/milestones/get": {
       "post": {
         "operationId": "milestones.get",
+        "summary": "Get one milestone by id",
         "requestBody": {
           "required": true,
           "content": {
@@ -6984,12 +7184,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/milestones/create": {
       "post": {
         "operationId": "milestones.create",
+        "summary": "Add a milestone to a project and post it on the project's timeline",
         "requestBody": {
           "required": true,
           "content": {
@@ -7113,12 +7318,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.manage"
+        ]
       }
     },
     "/milestones/update": {
       "post": {
         "operationId": "milestones.update",
+        "summary": "Change a milestone's name, description or target date",
         "requestBody": {
           "required": true,
           "content": {
@@ -7241,12 +7450,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.manage"
+        ]
       }
     },
     "/milestones/remove": {
       "post": {
         "operationId": "milestones.remove",
+        "summary": "Delete a milestone for good and record it in the audit log; its tasks stay in the project without one",
         "requestBody": {
           "required": true,
           "content": {
@@ -7286,12 +7499,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.manage"
+        ]
       }
     },
     "/milestones/progress": {
       "post": {
         "operationId": "milestones.progress",
+        "summary": "Get each of a project's milestones with its total, started and completed scope, newest first",
         "requestBody": {
           "required": true,
           "content": {
@@ -7363,12 +7580,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.milestone.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/cycles/list": {
       "post": {
         "operationId": "cycles.list",
+        "summary": "List a team's cycles, a page at a time: the active one first, then open ones by start, then ended ones",
         "requestBody": {
           "required": true,
           "content": {
@@ -7649,12 +7871,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/cycles/open": {
       "post": {
         "operationId": "cycles.open",
+        "summary": "List a team's cycles a task can go to: the active one and those to come, plus the task's own cycle with taskId",
         "requestBody": {
           "required": true,
           "content": {
@@ -7911,12 +8138,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/cycles/get": {
       "post": {
         "operationId": "cycles.get",
+        "summary": "Get one cycle by id, with its dates, number and state",
         "requestBody": {
           "required": true,
           "content": {
@@ -8165,12 +8397,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/cycles/create": {
       "post": {
         "operationId": "cycles.create",
+        "summary": "Create a team's next numbered cycle from ISO dates, starting today or later; one starting today goes active if none is",
         "requestBody": {
           "required": true,
           "content": {
@@ -8454,12 +8691,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/update": {
       "post": {
         "operationId": "cycles.update",
+        "summary": "Change a cycle's name, description or ISO dates; an ended cycle can't change and dates can't overlap the team's others",
         "requestBody": {
           "required": true,
           "content": {
@@ -8741,12 +8982,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/remove": {
       "post": {
         "operationId": "cycles.remove",
+        "summary": "Delete a cycle for good; its tasks stay without a cycle, and the removal is audited",
         "requestBody": {
           "required": true,
           "content": {
@@ -8786,12 +9031,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/start": {
       "post": {
         "operationId": "cycles.start",
+        "summary": "Start a cycle now; refused if it has ended, is active, or the team has another active one",
         "requestBody": {
           "required": true,
           "content": {
@@ -9040,12 +9289,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.manage"
+        ]
       }
     },
     "/cycles/end": {
       "post": {
         "operationId": "cycles.end",
+        "summary": "End a cycle early, freezing its statistics; the next cycle (or a new one) goes active and open tasks move to it",
         "requestBody": {
           "required": true,
           "content": {
@@ -9530,12 +9783,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.end"
+        ]
       }
     },
     "/cycles/progress": {
       "post": {
         "operationId": "cycles.progress",
+        "summary": "Get a cycle's scope, started and completed by assignee and project, with a daily chart; optional assigneeId narrows it",
         "requestBody": {
           "required": true,
           "content": {
@@ -9717,12 +9974,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/cycles/summaries": {
       "post": {
         "operationId": "cycles.summaries",
+        "summary": "List a team's cycles newest first, each with its total, started and completed scope",
         "requestBody": {
           "required": true,
           "content": {
@@ -9777,12 +10039,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.cycle.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/templates/list": {
       "post": {
         "operationId": "templates.list",
+        "summary": "List a team's task templates, newest first",
         "requestBody": {
           "required": true,
           "content": {
@@ -9864,12 +10131,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/templates/get": {
       "post": {
         "operationId": "templates.get",
+        "summary": "Get one task template by id, with the defaults it fills in on a new task",
         "requestBody": {
           "required": true,
           "content": {
@@ -9948,12 +10220,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/templates/create": {
       "post": {
         "operationId": "templates.create",
+        "summary": "Create a named task template for a team, with the task fields it fills in on a new task",
         "requestBody": {
           "required": true,
           "content": {
@@ -10175,12 +10452,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.create"
+        ]
       }
     },
     "/templates/update": {
       "post": {
         "operationId": "templates.update",
+        "summary": "Rename a task template or replace its defaults",
         "requestBody": {
           "required": true,
           "content": {
@@ -10400,12 +10681,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/templates/remove": {
       "post": {
         "operationId": "templates.remove",
+        "summary": "Delete a task template for good",
         "requestBody": {
           "required": true,
           "content": {
@@ -10445,12 +10730,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.remove"
+        ]
       }
     },
     "/tags/list": {
       "post": {
         "operationId": "tags.list",
+        "summary": "List the organisation's task tags by name, optionally matching a search",
         "requestBody": {
           "required": true,
           "content": {
@@ -10509,12 +10798,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tags/create": {
       "post": {
         "operationId": "tags.create",
+        "summary": "Create a tag with a unique name and an optional #rrggbb color",
         "requestBody": {
           "required": true,
           "content": {
@@ -10578,12 +10872,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.tag.manage"
+        ]
       }
     },
     "/tags/update": {
       "post": {
         "operationId": "tags.update",
+        "summary": "Change a tag's name or #rrggbb color; names stay unique",
         "requestBody": {
           "required": true,
           "content": {
@@ -10652,12 +10950,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.tag.manage"
+        ]
       }
     },
     "/tags/remove": {
       "post": {
         "operationId": "tags.remove",
+        "summary": "Delete a tag for good and take it off every task, triage request and project",
         "requestBody": {
           "required": true,
           "content": {
@@ -10697,12 +10999,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.tag.manage"
+        ]
       }
     },
     "/settings/me": {
       "post": {
         "operationId": "settings.me",
+        "summary": "Get the signed-in member's id, Operation permissions, and whether they can change data",
         "responses": {
           "200": {
             "description": "OK",
@@ -10733,12 +11039,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/settings/get": {
       "post": {
         "operationId": "settings.get",
+        "summary": "Get the organisation's Operation settings: its IANA time zone, default UTC",
         "responses": {
           "200": {
             "description": "OK",
@@ -10758,12 +11069,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/settings/update": {
       "post": {
         "operationId": "settings.update",
+        "summary": "Set the organisation's IANA time zone; records audit when it changes",
         "requestBody": {
           "required": true,
           "content": {
@@ -10803,12 +11119,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.settings.manage"
+        ]
       }
     },
     "/github/connect": {
       "post": {
         "operationId": "github.connect",
+        "summary": "Start connecting GitHub: the URL and app manifest the browser posts; valid for 1 hour",
         "requestBody": {
           "required": true,
           "content": {
@@ -10855,12 +11175,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/get": {
       "post": {
         "operationId": "github.get",
+        "summary": "Get the GitHub connection without its keys, its installations, and team repositories",
         "requestBody": {
           "required": true,
           "content": {
@@ -11098,12 +11422,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/github/update": {
       "post": {
         "operationId": "github.update",
+        "summary": "Turn on or off pull requests moving the tasks they name to started and completed",
         "requestBody": {
           "required": true,
           "content": {
@@ -11214,12 +11543,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/disconnect": {
       "post": {
         "operationId": "github.disconnect",
+        "summary": "Uninstall the GitHub app everywhere and forget it; task links stay, frozen; records audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -11249,12 +11582,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/repositories": {
       "post": {
         "operationId": "github.repositories",
+        "summary": "List the repositories the GitHub app can reach, fetched from GitHub, sorted by name",
         "requestBody": {
           "required": true,
           "content": {
@@ -11299,12 +11636,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/github/addRepo": {
       "post": {
         "operationId": "github.addRepo",
+        "summary": "Add a repository a team works in, after GitHub confirms the installation reaches it",
         "requestBody": {
           "required": true,
           "content": {
@@ -11413,12 +11755,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/updateRepo": {
       "post": {
         "operationId": "github.updateRepo",
+        "summary": "Change a team repository's team, issue import, or whether it opens issues for tasks",
         "requestBody": {
           "required": true,
           "content": {
@@ -11513,12 +11859,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/removeRepo": {
       "post": {
         "operationId": "github.removeRepo",
+        "summary": "Stop a team working in a repository; nothing changes on GitHub",
         "requestBody": {
           "required": true,
           "content": {
@@ -11558,12 +11908,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.github.manage"
+        ]
       }
     },
     "/github/taskLinks": {
       "post": {
         "operationId": "github.taskLinks",
+        "summary": "Get a task's GitHub issue and pull request links, its team's repos, and if connected",
         "requestBody": {
           "required": true,
           "content": {
@@ -11795,12 +12149,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/github/triageLinks": {
       "post": {
         "operationId": "github.triageLinks",
+        "summary": "Get a triage request's GitHub links, its team's repos, and if GitHub is connected",
         "requestBody": {
           "required": true,
           "content": {
@@ -12032,12 +12391,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/github/createIssue": {
       "post": {
         "operationId": "github.createIssue",
+        "summary": "Open (or adopt the earlier) GitHub issue for a task in its team's repo and link it",
         "requestBody": {
           "required": true,
           "content": {
@@ -12237,12 +12601,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/github/link": {
       "post": {
         "operationId": "github.link",
+        "summary": "Link a GitHub issue or pull request to a task by its URL, read from GitHub; it stays",
         "requestBody": {
           "required": true,
           "content": {
@@ -12441,12 +12809,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     },
     "/github/unlink": {
       "post": {
         "operationId": "github.unlink",
+        "summary": "Remove a GitHub link from a task or triage request; GitHub is untouched",
         "requestBody": {
           "required": true,
           "content": {
@@ -12486,7 +12858,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
       }
     }
   }

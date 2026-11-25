@@ -96,6 +96,10 @@ const GroupInput = z.object({
 });
 
 const list = reads(PERMISSIONS.taskView)
+  .route({
+    summary:
+      'List tasks by team, project, cycle, mine, contact, filter or search; sort by status, updated or created; 100 a page max',
+  })
   .input(
     TaskFilter.extend(PageInput.shape)
       .extend(GroupInput.shape)
@@ -138,6 +142,9 @@ const list = reads(PERMISSIONS.taskView)
 
 /** How many tasks match, and how many in each status: the board's columns and the list's groups. */
 const counts = reads(PERMISSIONS.taskView)
+  .route({
+    summary: 'Count the tasks a filter matches, in total (capped at 10,000) and per status',
+  })
   .input(TaskFilter)
   .output(
     z.object({
@@ -166,16 +173,25 @@ const counts = reads(PERMISSIONS.taskView)
   });
 
 const get = reads(PERMISSIONS.taskView)
+  .route({ summary: 'Get one task by id' })
   .input(z.object({ id: Id }))
   .output(Task)
   .handler(({ input, context: { tx } }) => getTask(tx, input.id));
 
 const create = writes(PERMISSIONS.taskCreate)
+  .route({
+    summary:
+      "Create a task in a team, numbered next, in the team's first to-do status unless given; notifies the assignee",
+  })
   .input(NewTask)
   .output(Task)
   .handler(({ input, context: { tx, member } }) => createTask(tx, member, input));
 
 const update = writes(PERMISSIONS.taskUpdate)
+  .route({
+    summary:
+      'Change one task; moving team renumbers it and leaves its cycle, a new assignee is notified, a linked GitHub issue syncs',
+  })
   .input(TaskChanges.extend({ id: Id }))
   .output(Task)
   .handler(({ input: { id, ...changes }, context: { tx, member } }) =>
@@ -183,6 +199,7 @@ const update = writes(PERMISSIONS.taskUpdate)
   );
 
 const remove = writes(PERMISSIONS.taskRemove)
+  .route({ summary: 'Delete one task for good and record it in the audit log' })
   .input(z.object({ id: Id }))
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -195,6 +212,10 @@ const remove = writes(PERMISSIONS.taskRemove)
 
 /** Several tasks at once from the list's selection. */
 const removeMany = writes(PERMISSIONS.taskRemove)
+  .route({
+    summary:
+      'Delete up to 100 tasks for good, record them in the audit log, and return the deleted ids',
+  })
   .input(z.object({ ids: z.array(Id).min(1).max(100) }))
   .output(z.object({ ids: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -203,6 +224,10 @@ const removeMany = writes(PERMISSIONS.taskRemove)
 
 /** The same changes to several tasks from the list's selection. */
 const updateMany = writes(PERMISSIONS.taskUpdate)
+  .route({
+    summary:
+      'Set status, priority, assignee, project, cycle or milestone on up to 200 tasks; status or cycle needs one team',
+  })
   .input(z.object({ ids: z.array(Id).min(1).max(200), changes: BulkChanges }))
   .output(z.array(Task))
   .handler(({ input: { ids, changes }, context: { tx, member } }) =>
@@ -211,6 +236,7 @@ const updateMany = writes(PERMISSIONS.taskUpdate)
 
 /** The task's custom field values, for its Properties tab. */
 const properties = reads(PERMISSIONS.taskView)
+  .route({ summary: "Get a task's custom field values" })
   .input(z.object({ id: Id }))
   .output(CustomFields)
   .handler(async ({ input, context: { tx } }) =>
@@ -219,6 +245,10 @@ const properties = reads(PERMISSIONS.taskView)
 
 /** Changes custom field values once core has checked them; answers the task's values. */
 const setProperties = writesThroughCore(PERMISSIONS.taskUpdate)
+  .route({
+    summary:
+      "Change a task's custom field values after core checks them, and return all its values",
+  })
   .input(PropertiesPatch)
   .output(CustomFields)
   .handler(({ input: { id, patch }, context: { member } }) =>

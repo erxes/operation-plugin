@@ -30,6 +30,10 @@ const ImportRow = z.object({
  * made by hand.
  */
 const importProjects = writes(PERMISSIONS.projectCreate)
+  .route({
+    summary:
+      'Import up to 100 rows as projects, matching teams and tags by name; returns the count and failed lines',
+  })
   .input(
     z.object({
       teamIds: z.array(Id).max(100).default([]),

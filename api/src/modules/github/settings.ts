@@ -35,6 +35,9 @@ const Repo = createSelectSchema(githubRepos).omit({ orgId: true });
 
 /** The connection without its keys: GitHub's secrets never leave the API. */
 const get = reads(PERMISSIONS.teamView)
+  .route({
+    summary: 'Get the GitHub connection without its keys, its installations, and team repositories',
+  })
   .input(z.object({}))
   .output(
     z.object({
@@ -53,6 +56,9 @@ const get = reads(PERMISSIONS.teamView)
   }));
 
 const update = writes(PERMISSIONS.githubManage)
+  .route({
+    summary: 'Turn on or off pull requests moving the tasks they name to started and completed',
+  })
   .input(z.object({ movePullRequests: z.boolean() }))
   .output(AppInfo)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -68,6 +74,10 @@ const update = writes(PERMISSIONS.githubManage)
  * GitHub (only its owner can delete it there); the links on tasks stay, frozen.
  */
 const disconnect = writesThroughCore(PERMISSIONS.githubManage)
+  .route({
+    summary:
+      'Uninstall the GitHub app everywhere and forget it; task links stay, frozen; records audit',
+  })
   .input(z.object({}))
   .output(z.object({ htmlUrl: z.string() }))
   .handler(async ({ context: { member } }) => {
@@ -136,6 +146,9 @@ const reposOf = async (
  * the organisation connects, or once it disconnected while a page still showed the picker.
  */
 const repositories = readsOutside(PERMISSIONS.githubManage)
+  .route({
+    summary: 'List the repositories the GitHub app can reach, fetched from GitHub, sorted by name',
+  })
   .input(z.object({}))
   .output(z.array(Available))
   .handler(async ({ context: { member } }) => {
@@ -185,6 +198,9 @@ const repoConflict = (error: unknown) => {
 
 /** A team starts working in a repository; GitHub confirms the installation reaches it. */
 const addRepo = writesThroughCore(PERMISSIONS.githubManage)
+  .route({
+    summary: 'Add a repository a team works in, after GitHub confirms the installation reaches it',
+  })
   .input(
     RepoOptions.extend({
       teamId: Id,
@@ -225,6 +241,9 @@ const addRepo = writesThroughCore(PERMISSIONS.githubManage)
   });
 
 const updateRepo = writes(PERMISSIONS.githubManage)
+  .route({
+    summary: "Change a team repository's team, issue import, or whether it opens issues for tasks",
+  })
   .input(RepoOptions.partial().extend({ id: Id, teamId: Id.optional() }))
   .output(Repo)
   .handler(async ({ input: { id, ...changes }, context: { tx, member } }) => {
@@ -245,6 +264,7 @@ const updateRepo = writes(PERMISSIONS.githubManage)
   });
 
 const removeRepo = writes(PERMISSIONS.githubManage)
+  .route({ summary: 'Stop a team working in a repository; nothing changes on GitHub' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {

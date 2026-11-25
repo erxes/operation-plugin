@@ -25,6 +25,10 @@ export const settingsOf = async (tx: Tx) => {
 
 /** Who is signed in and what they may change: the UI hides what they can't do. */
 const me = reads(PERMISSIONS.teamView)
+  .route({
+    summary:
+      "Get the signed-in member's id, Operation permissions, and whether they can change data",
+  })
   .output(
     z.object({ userId: z.string(), permissions: z.array(z.string()), canChange: z.boolean() }),
   )
@@ -35,10 +39,12 @@ const me = reads(PERMISSIONS.teamView)
   }));
 
 const get = reads(PERMISSIONS.teamView)
+  .route({ summary: "Get the organisation's Operation settings: its IANA time zone, default UTC" })
   .output(Settings)
   .handler(({ context: { tx } }) => settingsOf(tx));
 
 const update = writes(PERMISSIONS.settingsManage)
+  .route({ summary: "Set the organisation's IANA time zone; records audit when it changes" })
   .input(z.object({ timezone: z.string().trim().min(1).max(64) }))
   .output(Settings)
   .handler(async ({ input, context: { tx, member } }) => {
