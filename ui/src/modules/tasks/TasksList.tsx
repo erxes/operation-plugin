@@ -1,16 +1,15 @@
 import { IconChevronDown, IconChevronRight, IconPlus } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Checkbox, cn, RecordList, Skeleton, stored } from 'erxes-ui';
+import { Button, Checkbox, cn, RecordList, stored } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { z } from 'zod';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
-import { RowError } from '~/components/States.tsx';
+import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Status, Task, TaskFilter } from '~/lib/types.ts';
-import { useLoadMore } from '~/lib/useLoadMore.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { TasksCommandBar } from './TasksCommandBar.tsx';
 import { TaskRow } from './TaskRow.tsx';
@@ -98,35 +97,6 @@ const Rows = ({
         />
       )}
     />
-  );
-};
-
-/** Skeleton rows while a page loads, and the point that loads the next as it scrolls into view. */
-const More = ({
-  query,
-  pending,
-}: {
-  query: Parameters<typeof useLoadMore>[0] & {
-    error: Error | null;
-    refetch: () => Promise<unknown>;
-  };
-  pending: boolean;
-}) => {
-  const sentinel = useLoadMore(query);
-
-  if (query.error) return <RowError error={query.error} retry={() => void query.refetch()} />;
-
-  return (
-    <>
-      {(pending || query.isFetchingNextPage) && (
-        <div aria-hidden className="flex flex-col gap-1 p-2">
-          {[0, 1, 2].map((key) => (
-            <Skeleton key={key} className="h-9" />
-          ))}
-        </div>
-      )}
-      <div ref={sentinel} className="h-px" aria-hidden />
-    </>
   );
 };
 
@@ -221,7 +191,7 @@ const GroupSection = ({
             teamId={teamId}
             showProject={showProject}
           />
-          <More query={query} pending={query.isPending} />
+          <ScrollMore query={query} pending={query.isPending} />
         </div>
       )}
     </section>
@@ -240,7 +210,7 @@ const PlainList = ({
   return (
     <>
       <Rows id="all" label="" tasks={tasks} teamId={teamId} showProject={showProject} />
-      <More query={query} pending={query.isPending} />
+      <ScrollMore query={query} pending={query.isPending} />
     </>
   );
 };

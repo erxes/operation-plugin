@@ -4896,7 +4896,7 @@
     "/projects/list": {
       "post": {
         "operationId": "projects.list",
-        "summary": "List projects by ids, name search, teams, contact, mine, active or filter; sorted by status by default, up to 100 a page",
+        "summary": "List projects by ids, name search, teams, contact, mine, active, status or filter; sorted by status by default, up to 100 a page",
         "requestBody": {
           "required": true,
           "content": {
@@ -4964,6 +4964,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "status": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6
                   },
                   "filter": {
                     "type": "string"
@@ -5194,6 +5199,130 @@
                     "nextCursor",
                     "totalCount",
                     "totalCapped"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/projects/counts": {
+      "post": {
+        "operationId": "projects.counts",
+        "summary": "Count the projects a filter matches, in total (capped at 10,000) and per status",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "teamIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "customerIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "companyIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "mine": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "keepId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "status": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6
+                  },
+                  "filter": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalCount": {
+                      "type": "number"
+                    },
+                    "totalCapped": {
+                      "type": "boolean"
+                    },
+                    "statusCounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "number"
+                          },
+                          "count": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "count"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "totalCount",
+                    "totalCapped",
+                    "statusCounts"
                   ]
                 }
               }

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { type TRecordTableSort, useListFilterParams } from 'erxes-ui';
 import { useQueryStates } from 'nuqs';
 import { useEffect } from 'react';
@@ -54,24 +54,47 @@ const byLead = (names: Map<string, string>, descending: boolean, grouped: boolea
     sign * name(a).localeCompare(name(b));
 };
 
-/**
- * The projects the bar's filter and search pick, in the chosen order, with each one's progress;
- * `grouped` keeps each status together. Sorting by lead loads every page, then orders them by
- * the lead's name here.
- */
-export const useProjectList = (teamId: string | undefined, grouped: boolean) => {
-  const { sort, descending } = useProjectSort();
+/** The bar's filter and search, and the team: which projects the list and its counts take. */
+const useProjectFilter = (teamId: string | undefined) => {
   const bar = useListFilterParams();
+
+  return {
+    search: bar.search,
+    filter: bar.filter,
+    teamIds: teamId ? [teamId] : undefined,
+  };
+};
+
+/** How many projects the bar picks, in all and in each status: the list's groups. */
+export const useProjectCounts = (teamId: string | undefined) => {
+  const input = useProjectFilter(teamId);
+
+  return useQuery(orpc.projects.counts.queryOptions({ input }));
+};
+
+export type ProjectCounts = ReturnType<typeof useProjectCounts>['data'];
+
+/**
+ * The projects the bar's filter and search pick (only `status`'s, if given), in the chosen order,
+ * with each one's progress; `grouped` keeps each status together. Sorting by lead loads every
+ * page, then orders them by the lead's name here. Nothing loads unless `enabled`.
+ */
+export const useProjectList = (
+  teamId: string | undefined,
+  grouped: boolean,
+  { status, enabled = true }: { status?: number; enabled?: boolean } = {},
+) => {
+  const { sort, descending } = useProjectSort();
+  const filter = useProjectFilter(teamId);
   const byName = sort === 'lead';
 
-  const query = useInfiniteQuery(
-    orpc.projects.list.infiniteOptions({
+  const query = useInfiniteQuery({
+    ...orpc.projects.list.infiniteOptions({
       input: (cursor: string | undefined) => ({
         cursor,
         limit: byName ? 100 : 50,
-        search: bar.search,
-        filter: bar.filter,
-        teamIds: teamId ? [teamId] : undefined,
+        ...filter,
+        status,
         sort: byName ? 'name' : sort,
         descending: byName ? undefined : descending,
         groupByStatus: grouped || undefined,
@@ -79,7 +102,8 @@ export const useProjectList = (teamId: string | undefined, grouped: boolean) => 
       initialPageParam: undefined,
       getNextPageParam: (page) => page.nextCursor ?? undefined,
     }),
-  );
+    enabled,
+  });
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
 
@@ -103,16 +127,10 @@ export const useProjectList = (teamId: string | undefined, grouped: boolean) => 
     })),
   });
 
-  const first = query.data?.pages[0];
-
   return {
     query,
     projects,
     leads,
-    /** Every page loads before a lead sort shows: no "load more" then. */
-    paged: !byName,
-    filtered: Boolean(bar.filter || bar.search),
-    total: first && { count: first.totalCount, capped: first.totalCapped },
     progressOf: new Map(
       summaries.flatMap((summary) => summary.data ?? []).map((row) => [row.id, row]),
     ),

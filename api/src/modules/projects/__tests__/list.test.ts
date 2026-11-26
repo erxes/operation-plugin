@@ -109,6 +109,27 @@ describe('project list', () => {
     ]);
   });
 
+  it('lists one status, and counts each status the filter takes', async () => {
+    const { lead } = await setup();
+
+    const started = await call(router.projects.list, { status: STATUS_TYPES.started }, as(lead));
+
+    expect(started.items.map((project) => project.name)).toEqual(['Beta']);
+    expect(started.totalCount).toBe(1);
+
+    const counts = await call(router.projects.counts, { search: 'a' }, as(lead));
+
+    expect(counts.totalCount).toBe(3);
+    expect(counts.statusCounts.toSorted((a, b) => a.status - b.status)).toEqual([
+      { status: STATUS_TYPES.started, count: 1 },
+      { status: STATUS_TYPES.backlog, count: 1 },
+      { status: STATUS_TYPES.completed, count: 1 },
+    ]);
+    expect((await call(router.projects.counts, { search: 'gam' }, as(lead))).statusCounts).toEqual([
+      { status: STATUS_TYPES.completed, count: 1 },
+    ]);
+  });
+
   it('sums each project’s scope, and shows another organisation nothing', async () => {
     const { lead, alpha, beta } = await setup();
 

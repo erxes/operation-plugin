@@ -30,7 +30,7 @@ import { checkTags } from '#/modules/tags/tags.ts';
 import { publishConverted } from '#/modules/tasks/events.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { publishProjectChanges, publishProjectCreated } from './events.ts';
-import { list, summaries } from './list.ts';
+import { counts, list, summaries } from './list.ts';
 import { Project, projectColumns, ProjectProgress } from './schemas.ts';
 
 export const getProject = async (tx: Tx, id: string) => {
@@ -299,6 +299,7 @@ const setProperties = writesThroughCore(PERMISSIONS.projectUpdate)
 
 export const projectProcedures = {
   list,
+  counts,
   summaries,
   get,
   convertedFrom,

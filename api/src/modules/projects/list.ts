@@ -12,6 +12,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { z } from 'zod';
+import type { Tx } from '#/db/client.ts';
 import { Progress } from '#/db/columns.ts';
 import { projects, STATUS_TYPES, tasks, teamMembers } from '#/db/schema.ts';
 import { reads } from '#/orpc.ts';
@@ -69,7 +70,8 @@ const keysOf = (sort: Sort, descending: boolean, byStatus: boolean) => {
   return [...(byStatus && sort !== 'status' ? [STATUS] : []), flipped, ...TIEBREAK];
 };
 
-const ListInput = PageInput.extend({
+/** Which projects a list or its counts take: everything but the page and the order. */
+const ProjectFilter = z.object({
   ids: IdList.optional(),
   search: z.string().trim().max(200).optional(),
   teamIds: IdList.optional(),
@@ -80,23 +82,63 @@ const ListInput = PageInput.extend({
   /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
   active: z.boolean().optional(),
   keepId: Id.optional(),
+  /** One status type (STATUS_TYPES): a list group's projects. */
+  status: z.number().int().min(1).max(6).optional(),
   /** The bar's rules (`ui/src/modules/projects/useProjectFields.ts`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
+});
+
+const ListInput = PageInput.extend(ProjectFilter.shape).extend({
   sort: z.enum(['status', 'name', 'priority', 'targetDate', 'progress', 'createdAt']).optional(),
   descending: z.boolean().optional(),
   groupByStatus: z.boolean().optional(),
 });
 
 /**
+ * The projects a filter takes. Without `teamIds`, `mine` gives the projects of the member's
+ * teams and those they lead or are in.
+ */
+const projectConditions = (tx: Tx, memberId: string, input: z.infer<typeof ProjectFilter>) => {
+  const myTeams = tx
+    .select({ teamId: teamMembers.teamId })
+    .from(teamMembers)
+    .where(eq(teamMembers.memberId, memberId));
+
+  const active = notInArray(projects.status, [STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
+
+  return and(
+    input.ids ? inArray(projects.id, input.ids) : undefined,
+    input.search ? ilike(projects.name, contains(input.search)) : undefined,
+    input.teamIds?.length ? arrayOverlaps(projects.teamIds, input.teamIds) : undefined,
+    input.customerIds || input.companyIds
+      ? or(
+          input.customerIds?.length ? inArray(projects.customerId, input.customerIds) : undefined,
+          input.companyIds?.length ? inArray(projects.companyId, input.companyIds) : undefined,
+          sql`false`,
+        )
+      : undefined,
+    input.mine && !input.teamIds?.length
+      ? or(
+          sql`${projects.teamIds} && array(${myTeams})`,
+          eq(projects.leadId, memberId),
+          arrayContains(projects.memberIds, [memberId]),
+        )
+      : undefined,
+    input.active ? (input.keepId ? or(active, eq(projects.id, input.keepId)) : active) : undefined,
+    input.status === undefined ? undefined : eq(projects.status, input.status),
+    compileFilter(PROJECT_FILTER_FIELDS, input.filter, { me: memberId }),
+  );
+};
+
+/**
  * Projects in `sort` order (status by default: in progress first), newest
  * first among equals; `groupByStatus` keeps each status together. `filter`
- * holds the list bar's rules. Without `teamIds`, `mine` gives the projects of
- * the member's teams and those they lead or are in.
+ * holds the list bar's rules.
  */
 export const list = reads(PERMISSIONS.projectView)
   .route({
     summary:
-      'List projects by ids, name search, teams, contact, mine, active or filter; sorted by status by default, up to 100 a page',
+      'List projects by ids, name search, teams, contact, mine, active, status or filter; sorted by status by default, up to 100 a page',
   })
   .input(ListInput)
   .output(CountedPage(Project))
@@ -107,38 +149,7 @@ export const list = reads(PERMISSIONS.projectView)
       Boolean(input.groupByStatus),
     );
 
-    const myTeams = tx
-      .select({ teamId: teamMembers.teamId })
-      .from(teamMembers)
-      .where(eq(teamMembers.memberId, member.userId));
-
-    const active = notInArray(projects.status, [STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
-
-    const where = and(
-      input.ids ? inArray(projects.id, input.ids) : undefined,
-      input.search ? ilike(projects.name, contains(input.search)) : undefined,
-      input.teamIds?.length ? arrayOverlaps(projects.teamIds, input.teamIds) : undefined,
-      input.customerIds || input.companyIds
-        ? or(
-            input.customerIds?.length ? inArray(projects.customerId, input.customerIds) : undefined,
-            input.companyIds?.length ? inArray(projects.companyId, input.companyIds) : undefined,
-            sql`false`,
-          )
-        : undefined,
-      input.mine && !input.teamIds?.length
-        ? or(
-            sql`${projects.teamIds} && array(${myTeams})`,
-            eq(projects.leadId, member.userId),
-            arrayContains(projects.memberIds, [member.userId]),
-          )
-        : undefined,
-      input.active
-        ? input.keepId
-          ? or(active, eq(projects.id, input.keepId))
-          : active
-        : undefined,
-      compileFilter(PROJECT_FILTER_FIELDS, input.filter, { me: member.userId }),
-    );
+    const where = projectConditions(tx, member.userId, input);
 
     const rows = await tx
       .select({
@@ -160,6 +171,32 @@ export const list = reads(PERMISSIONS.projectView)
       ...page,
       items: page.items.map(({ cursor: _cursor, ...project }) => project),
       ...(await countOf(tx, projects, where)),
+    };
+  });
+
+/** How many projects a filter takes, in all and in each status: the list's groups. */
+export const counts = reads(PERMISSIONS.projectView)
+  .route({
+    summary: 'Count the projects a filter matches, in total (capped at 10,000) and per status',
+  })
+  .input(ProjectFilter)
+  .output(
+    z.object({
+      totalCount: z.number(),
+      totalCapped: z.boolean(),
+      statusCounts: z.array(z.object({ status: z.number(), count: z.number() })),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    const where = projectConditions(tx, member.userId, input);
+
+    return {
+      ...(await countOf(tx, projects, where)),
+      statusCounts: await tx
+        .select({ status: projects.status, count: sql<number>`count(*)::int` })
+        .from(projects)
+        .where(where)
+        .groupBy(projects.status),
     };
   });
 

@@ -65,6 +65,7 @@ change(P.triageConvert, 'triages.accept');
 read(
   P.projectView,
   'projects.list',
+  'projects.counts',
   'projects.summaries',
   'projects.get',
   'projects.convertedFrom',

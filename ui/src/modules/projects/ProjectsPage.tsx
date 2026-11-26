@@ -9,6 +9,7 @@ import {
   PageHeader,
   Skeleton,
   useListDisplay,
+  useListFilterParams,
   useOpenRecord,
   ViewBar,
 } from 'erxes-ui';
@@ -26,7 +27,7 @@ import { ProjectsTable } from './ProjectsTable.tsx';
 import { ProjectsTransfer } from './ProjectsTransfer.tsx';
 import { PROJECT_TYPE } from './record/projectRecord.ts';
 import { useProjectFields } from './useProjectFields.ts';
-import { type ProjectListData, SORTS, useProjectList, useProjectSort } from './useProjectList.ts';
+import { SORTS, useProjectCounts, useProjectList, useProjectSort } from './useProjectList.ts';
 
 /** The list's name for its filter bar and Display menu, kept per browser. */
 const LIST = 'operation-projects';
@@ -97,28 +98,33 @@ const ListSkeleton = () => (
 
 /** The projects in the chosen display, or why there are none. */
 const ProjectsView = ({
-  list,
+  teamId,
   table,
-  showTeams,
   action,
 }: {
-  list: ProjectListData;
+  teamId: string | undefined;
   table: boolean;
-  showTeams: boolean;
   action: ReactNode;
 }) => {
-  if (list.query.error) {
-    return <ErrorState error={list.query.error} retry={() => void list.query.refetch()} />;
+  const bar = useListFilterParams();
+  // Each list group loads its own projects; the table loads them all in one order.
+  const list = useProjectList(teamId, false, { enabled: table });
+  const counts = useProjectCounts(teamId);
+  const shown = table ? list.query : counts;
+  const showTeams = !teamId;
+
+  if (shown.error) return <ErrorState error={shown.error} retry={() => void shown.refetch()} />;
+
+  if (shown.isPending) return <ListSkeleton />;
+
+  if (table ? list.projects.length === 0 : !counts.data?.totalCount) {
+    return <NoProjects filtered={Boolean(bar.filter || bar.search)} action={action} />;
   }
-
-  if (list.query.isPending) return <ListSkeleton />;
-
-  if (list.projects.length === 0) return <NoProjects filtered={list.filtered} action={action} />;
 
   return table ? (
     <ProjectsTable list={list} showTeams={showTeams} />
   ) : (
-    <ProjectList list={list} showTeams={showTeams} />
+    <ProjectList counts={counts.data} teamId={teamId} showTeams={showTeams} />
   );
 };
 
@@ -157,7 +163,7 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
   const { openNew } = useOpenRecord();
   const [display] = useListDisplay(LIST, DISPLAYS);
   const table = display === 'table';
-  const list = useProjectList(teamId, !table);
+  const counts = useProjectCounts(teamId);
   const fields = useProjectFields(teamId);
 
   // Task changes move the projects' progress.
@@ -188,14 +194,14 @@ export const ProjectsPage = ({ teamId }: { teamId?: string }) => {
             fields={fields}
             members={memberQueries}
             contacts={contactSearchQueries}
-            totalCount={list.total?.count}
-            totalCapped={list.total?.capped}
+            totalCount={counts.data?.totalCount}
+            totalCapped={counts.data?.totalCapped}
           >
             {!table && <SortMenu />}
             <DisplayMenu list={LIST} displays={DISPLAYS} />
           </ListFilter>
         </ViewBar>
-        <ProjectsView list={list} table={table} showTeams={!teamId} action={newProject} />
+        <ProjectsView teamId={teamId} table={table} action={newProject} />
       </div>
     </PageContainer>
   );
