@@ -3163,7 +3163,7 @@
     "/tasks/properties": {
       "post": {
         "operationId": "tasks.properties",
-        "summary": "Get a task's custom field values",
+        "summary": "Get a task's field values, keyed by field id",
         "requestBody": {
           "required": true,
           "content": {
@@ -3199,8 +3199,7 @@
                   "additionalProperties": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "maxLength": 5000
+                        "type": "string"
                       },
                       {
                         "type": "number"
@@ -3209,11 +3208,83 @@
                         "type": "boolean"
                       },
                       {
+                        "type": "null"
+                      },
+                      {
                         "type": "array",
-                        "maxItems": 50,
                         "items": {
-                          "type": "string",
-                          "maxLength": 200
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
                         }
                       }
                     ]
@@ -3232,7 +3303,7 @@
     "/tasks/setProperties": {
       "post": {
         "operationId": "tasks.setProperties",
-        "summary": "Change a task's custom field values after core checks them, and return all its values",
+        "summary": "Change a task's field values after core checks them, and return all its values",
         "requestBody": {
           "required": true,
           "content": {
@@ -3257,8 +3328,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "maxLength": 5000
+                              "type": "string"
                             },
                             {
                               "type": "number"
@@ -3267,11 +3337,69 @@
                               "type": "boolean"
                             },
                             {
+                              "type": "null"
+                            },
+                            {
                               "type": "array",
-                              "maxItems": 50,
                               "items": {
-                                "type": "string",
-                                "maxLength": 200
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {}
+                                  },
+                                  {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {}
+                                  },
+                                  {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {}
+                                  }
+                                ]
                               }
                             }
                           ]
@@ -3306,8 +3434,7 @@
                   "additionalProperties": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "maxLength": 5000
+                        "type": "string"
                       },
                       {
                         "type": "number"
@@ -3316,11 +3443,83 @@
                         "type": "boolean"
                       },
                       {
+                        "type": "null"
+                      },
+                      {
                         "type": "array",
-                        "maxItems": 50,
                         "items": {
-                          "type": "string",
-                          "maxLength": 200
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
                         }
                       }
                     ]
@@ -6756,7 +6955,7 @@
     "/projects/properties": {
       "post": {
         "operationId": "projects.properties",
-        "summary": "Get a project's custom field values",
+        "summary": "Get a project's field values, keyed by field id",
         "requestBody": {
           "required": true,
           "content": {
@@ -6792,8 +6991,7 @@
                   "additionalProperties": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "maxLength": 5000
+                        "type": "string"
                       },
                       {
                         "type": "number"
@@ -6802,11 +7000,83 @@
                         "type": "boolean"
                       },
                       {
+                        "type": "null"
+                      },
+                      {
                         "type": "array",
-                        "maxItems": 50,
                         "items": {
-                          "type": "string",
-                          "maxLength": 200
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
                         }
                       }
                     ]
@@ -6825,7 +7095,7 @@
     "/projects/setProperties": {
       "post": {
         "operationId": "projects.setProperties",
-        "summary": "Change a project's custom field values after core checks them, and return all its values",
+        "summary": "Change a project's field values after core checks them, and return all its values",
         "requestBody": {
           "required": true,
           "content": {
@@ -6850,8 +7120,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "maxLength": 5000
+                              "type": "string"
                             },
                             {
                               "type": "number"
@@ -6860,11 +7129,69 @@
                               "type": "boolean"
                             },
                             {
+                              "type": "null"
+                            },
+                            {
                               "type": "array",
-                              "maxItems": 50,
                               "items": {
-                                "type": "string",
-                                "maxLength": 200
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {}
+                                  },
+                                  {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {}
+                                  },
+                                  {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {}
+                                  }
+                                ]
                               }
                             }
                           ]
@@ -6899,8 +7226,7 @@
                   "additionalProperties": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "maxLength": 5000
+                        "type": "string"
                       },
                       {
                         "type": "number"
@@ -6909,11 +7235,83 @@
                         "type": "boolean"
                       },
                       {
+                        "type": "null"
+                      },
+                      {
                         "type": "array",
-                        "maxItems": 50,
                         "items": {
-                          "type": "string",
-                          "maxLength": 200
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          ]
                         }
                       }
                     ]

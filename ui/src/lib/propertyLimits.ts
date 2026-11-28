@@ -1,4 +1,4 @@
-import type { TPropertyLimit } from 'erxes-ui';
+import type { TFieldGroupLimit } from 'erxes-ui';
 import { orpc } from '~/orpc.ts';
 
 /** What a group is limited to by key; the API's `setProperties` tells core the same keys. */
@@ -11,13 +11,13 @@ const choices = <T extends { id: string; name: string }>(
     (await read(signal)).map((row) => ({ value: row.id, label: row.name })),
 });
 
-const teams: TPropertyLimit = {
+const teams: TFieldGroupLimit = {
   key: 'team',
   label: 'Teams',
   options: choices('team', (signal) => orpc.teams.list.call({}, { signal })),
 };
 
-const projects: TPropertyLimit = {
+const projects: TFieldGroupLimit = {
   key: 'project',
   label: 'Projects',
   options: choices(

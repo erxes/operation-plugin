@@ -4,6 +4,7 @@ import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { actionDefinitions } from '#/modules/automations/manifest.ts';
 import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
+import { OBJECTS } from '#/objects.ts';
 import { RELATIONS } from '#/relations.ts';
 import { TRANSLATIONS } from '#/translations.ts';
 
@@ -185,6 +186,8 @@ export const manifest = {
   subscriptions: [...CONTACT_EVENTS],
   // Tasks, projects and requests in core's customer filter (`relations.ts`).
   relations: RELATIONS,
+  // Tasks and projects take Data Extensions fields members add in core (`objects.ts`).
+  objects: OBJECTS,
   permissions: [
     { action: PERMISSIONS.teamView, label: 'View teams and Operation settings', group },
     { action: PERMISSIONS.statusView, label: 'View team statuses', group },

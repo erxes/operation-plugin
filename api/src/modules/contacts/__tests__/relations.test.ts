@@ -1,40 +1,9 @@
-import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { projects, STATUS_TYPES, statuses, tasks, teams, triages } from '#/db/schema.ts';
 import { RELATIONS } from '#/relations.ts';
 import { newOrg } from '#/test/helpers.ts';
-
-// Core's customer filter reads these views (the manifest's `relations`) and refuses one whose
-// columns don't hold what the manifest says, as Postgres type categories: N, D, S, B.
-const CATEGORY = {
-  number: 'N',
-  date: 'D',
-  text: 'S',
-  select: 'S',
-  boolean: 'B',
-  member: 'S',
-} as const;
-
-const columnsOf = async (orgId: string, view: string) =>
-  withOrg(orgId, async (tx) => {
-    const { rows } = await tx.execute<{ name: string; category: string; granted: boolean }>(sql`
-      select a.attname as name, t.typcategory as category,
-        has_table_privilege('erxes_core_reader', c.oid, 'SELECT') as granted
-      from pg_class c
-      join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-      join pg_type t on t.oid = a.atttypid
-      where c.relname = ${view} and c.relkind = 'v'`);
-
-    return rows;
-  });
-
-const rowsOf = async (orgId: string, view: string) =>
-  withOrg(orgId, async (tx) => {
-    const { rows } = await tx.execute(sql`select * from ${sql.identifier(view)} order by 1, 2`);
-
-    return rows;
-  });
+import { CATEGORY, columnsOf, rowsOf } from '#/test/views.ts';
 
 const byText = (a: unknown, b: unknown) => String(a).localeCompare(String(b));
 

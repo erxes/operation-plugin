@@ -1,57 +1,63 @@
-import {
-  type AppliesTo,
-  CustomFieldsPatch,
-  CustomValue,
-  type CustomFields,
-  type PluginRecordType,
-} from '@erxes/core-contract';
+import type { AppliesTo, PluginRecordType } from '@erxes/core-contract';
 import { passCoreError } from '@erxes/plugin-sdk';
 import { z } from 'zod';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { Id } from '#/modules/shared.ts';
 
-// A task's or project's custom fields. Core keeps the fields (Settings › Properties, under
-// Operation) and draws the record's Properties tab; the record keeps the values in
-// `propertiesData`, by field id, and core checks each patch (`fields.check`) before it's saved.
+// A task's or project's Data Extensions fields. Core keeps the fields (Settings › Data model,
+// under Operation) and draws the record's Fields tab; the record keeps the values in
+// `propertiesData`, by field id, and core checks each patch (`dataValues.check`) before it's
+// saved. Core reads the values from the record's view (`drizzle/0012_record_fields.sql`).
 
-type Values = z.infer<typeof CustomFields>;
+/** A record's values by field id. */
+export const FieldValues = z.record(Id, z.json());
+
+type Values = z.infer<typeof FieldValues>;
 
 /** A patch of values by field id; `null` clears one. */
-export const PropertiesPatch = z.object({ id: Id, patch: CustomFieldsPatch });
+export const FieldValuesPatch = z.record(Id, z.json().nullable());
 
-/** The stored values core's fields can read; anything else in `propertiesData` is left out. */
+type Patch = z.infer<typeof FieldValuesPatch>;
+
+export const PropertiesPatch = z.object({ id: Id, patch: FieldValuesPatch });
+
+/** The stored values by field id; anything else in `propertiesData` is left out. */
 export const valuesOf = (data: Record<string, unknown>): Values =>
   Object.fromEntries(
     Object.entries(data).flatMap(([field, value]) => {
-      const parsed = CustomValue.safeParse(value);
+      const parsed = z.json().safeParse(value);
 
-      return Id.safeParse(field).success && parsed.success ? [[field, parsed.data]] : [];
+      return Id.safeParse(field).success && parsed.success && parsed.data !== null
+        ? [[field, parsed.data]]
+        : [];
     }),
   );
 
-/** Core's `fields.check` for the organisation: the values to save after the patch. */
+/** Core's `dataValues.check` for the organisation: the values to save after the patch. */
 export type CheckProperties = (input: {
-  contentType: PluginRecordType;
+  recordType: PluginRecordType;
   current: Values;
-  patch: z.infer<typeof CustomFieldsPatch>;
+  patch: Patch;
+  userId: string;
   appliesTo: AppliesTo;
 }) => Promise<{ values: Values }>;
 
 /**
  * Has core check `patch` against the record's values, outside any transaction, then saves the
  * patched fields onto the values as they are by then, so a save beside it keeps its fields.
- * `appliesTo` tells core the record's team and project, so it refuses fields of a group
- * limited to others (`ui/src/lib/propertyLimits.ts` lists the limits).
+ * `appliesTo` tells core the record's team and project, so it skips fields of a group limited
+ * to others (`ui/src/lib/propertyLimits.ts` lists the limits); `userId` lets core check the
+ * member's role may change them.
  */
 export const patchProperties = async (
-  orgId: string,
+  { orgId, userId }: { orgId: string; userId: string },
   {
-    contentType,
+    recordType,
     patch,
     check,
   }: {
-    contentType: PluginRecordType;
-    patch: z.infer<typeof CustomFieldsPatch>;
+    recordType: PluginRecordType;
+    patch: Patch;
     check: CheckProperties;
   },
   record: {
@@ -66,8 +72,8 @@ export const patchProperties = async (
   });
 
   // Core refusing a field that isn't the type's or a value that doesn't fit reaches the caller
-  // as core answered it; core out of reach is 503.
-  const { values } = await check({ contentType, current, patch, appliesTo }).catch(
+  // as core answered it (400 INVALID_INPUT, an issue per field); core out of reach is 503.
+  const { values } = await check({ recordType, current, patch, userId, appliesTo }).catch(
     passCoreError('properties'),
   );
 

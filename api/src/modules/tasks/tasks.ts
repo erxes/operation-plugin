@@ -1,10 +1,9 @@
-import { CustomFields } from '@erxes/core-contract';
 import { FilterParam } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { statuses, tasks } from '#/db/schema.ts';
-import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
+import { FieldValues, patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
 import { notFound, reads, writes, writesThroughCore } from '#/orpc.ts';
 import {
   afterCursor,
@@ -234,30 +233,29 @@ const updateMany = writes(PERMISSIONS.taskUpdate)
     updateTasks(tx, member, ids, changes),
   );
 
-/** The task's custom field values, for its Properties tab. */
+/** The task's Data Extensions values by field id, for its Fields tab. */
 const properties = reads(PERMISSIONS.taskView)
-  .route({ summary: "Get a task's custom field values" })
+  .route({ summary: "Get a task's field values, keyed by field id" })
   .input(z.object({ id: Id }))
-  .output(CustomFields)
+  .output(FieldValues)
   .handler(async ({ input, context: { tx } }) =>
     valuesOf((await getTask(tx, input.id)).propertiesData),
   );
 
-/** Changes custom field values once core has checked them; answers the task's values. */
+/** Changes field values once core has checked them; answers the task's values. */
 const setProperties = writesThroughCore(PERMISSIONS.taskUpdate)
   .route({
-    summary:
-      "Change a task's custom field values after core checks them, and return all its values",
+    summary: "Change a task's field values after core checks them, and return all its values",
   })
   .input(PropertiesPatch)
-  .output(CustomFields)
+  .output(FieldValues)
   .handler(({ input: { id, patch }, context: { member } }) =>
     patchProperties(
-      member.orgId,
+      member,
       {
-        contentType: TIMELINES.task,
+        recordType: TIMELINES.task,
         patch,
-        check: (input) => core.forOrg(member.orgId).fields.check(input),
+        check: (input) => core.forOrg(member.orgId).dataValues.check(input),
       },
       {
         read: async (tx) => {
