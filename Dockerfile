@@ -3,6 +3,9 @@
 FROM node:26-bookworm-slim
 # The API runs on node alone; npm's own dependencies only add to the vulnerability scan.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+RUN apt-get update \
+  && apt-get install -y --only-upgrade --no-install-recommends libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 \
+  && rm -rf /var/lib/apt/lists/*
 ARG VERSION=0.1.0
 WORKDIR /app
 COPY --chown=node:node .runtime/ ./
