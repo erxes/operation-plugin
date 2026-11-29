@@ -110,3 +110,22 @@ test('a team of one says “1 member”, and the teams page logs no error', asyn
   await page.goto('/operation/settings/teams');
   await expect(page.getByRole('button', { name: 'New team' })).toBeVisible();
 });
+
+const lookup = (url: URL) => url.pathname === '/core/v1/users' && url.searchParams.has('ids');
+
+test('a team member whose name is still loading is never called a former member', async ({
+  page,
+  team,
+}) => {
+  await page.route(lookup, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const asked = page.waitForRequest((request) => lookup(new URL(request.url())));
+
+  await page.goto(`/operation/settings/teams/${team.id}/members`);
+  await asked;
+  await expect(page.getByRole('heading', { name: '1 member', exact: true })).toBeVisible();
+  expect(await page.getByText('Former member').count()).toBe(0);
+  await expect(page.getByText('owner@e2e.test')).toBeVisible();
+});
