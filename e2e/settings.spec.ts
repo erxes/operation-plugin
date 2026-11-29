@@ -102,3 +102,11 @@ test('General settings show the time zone, and Discard drops an unsaved pick', a
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   expect((await operation.settings.get()).timezone).toBe(timezone);
 });
+
+test('a team of one says “1 member”, and the teams page logs no error', async ({ page, team }) => {
+  await page.goto(`/operation/settings/teams/${team.id}/members`);
+  await expect(page.getByRole('heading', { name: '1 member', exact: true })).toBeVisible();
+
+  await page.goto('/operation/settings/teams');
+  await expect(page.getByRole('button', { name: 'New team' })).toBeVisible();
+});

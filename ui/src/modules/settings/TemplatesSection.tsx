@@ -69,7 +69,11 @@ export const TemplatesSection = ({ team }: { team: Team }) => {
   const templates = useQuery(orpc.templates.list.queryOptions({ input: { teamId: team.id } }));
 
   const newTemplate = me.can('task.create') && (
-    <Button variant="outline" render={<Link to={paths.settingsTemplate(team.id, 'new')} />}>
+    <Button
+      variant="outline"
+      nativeButton={false}
+      render={<Link to={paths.settingsTemplate(team.id, 'new')} />}
+    >
       <IconPlus />
       {t('new-template', 'New template')}
     </Button>

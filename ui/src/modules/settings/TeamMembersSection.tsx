@@ -28,7 +28,11 @@ export const TeamMembersSection = ({ team }: { team: Team & { memberIds: string[
 
   return (
     <Form.Section
-      title={t('members-count', '{{count}} members', { count: team.memberIds.length })}
+      title={
+        team.memberIds.length === 1
+          ? t('member-count', '1 member')
+          : t('members-count', '{{count}} members', { count: team.memberIds.length })
+      }
       description={t(
         'team-members-hint',
         'Only members are assigned its tasks and see the team in their sidebar.',

@@ -21,7 +21,7 @@ export const TeamsSettingsPage = () => {
   useLive(['teams'], [orpc.teams.key()]);
 
   const newTeam = me.can('team.create') && (
-    <Button render={<Link to={paths.settingsNewTeam} />}>
+    <Button nativeButton={false} render={<Link to={paths.settingsNewTeam} />}>
       <IconPlus />
       {t('new-team', 'New team')}
     </Button>
