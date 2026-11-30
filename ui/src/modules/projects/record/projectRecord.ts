@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { TRecordContacts, TRecordProperties } from 'erxes-ui';
+import type { TRecordContacts, TRecordDataFields } from 'erxes-ui';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
 import { PROJECT_LIMITS } from '~/lib/propertyLimits.ts';
@@ -16,8 +16,8 @@ export const PROJECT_TIMELINE = `${PLUGIN}.project`;
 /** The project on its own page, where its panel's expand button leads. */
 export const projectPath = paths.project;
 
-/** Custom fields on projects: core keeps them and draws the Properties tab; the project the values. */
-export const projectProperties: TRecordProperties = {
+/** Data Extensions fields on projects: core keeps them and draws the Fields tab; the project the values. */
+export const projectDataFields: TRecordDataFields = {
   type: PROJECT_TIMELINE,
   values: (id) => orpc.projects.properties.queryOptions({ input: { id } }),
   save: (id, patch) => orpc.projects.setProperties.call({ id, patch }),

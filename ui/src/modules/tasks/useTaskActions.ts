@@ -61,7 +61,7 @@ const useDuplicate = (task: Task) => {
     ),
   );
 
-  // Custom field values go through core's check, as on the Properties tab.
+  // Field values go through core's check, as on the Fields tab.
   const copyProperties = async (id: string) => {
     try {
       const values = await orpc.tasks.properties.call({ id: task.id });

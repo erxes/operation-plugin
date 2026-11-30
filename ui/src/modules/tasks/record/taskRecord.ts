@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { TRecordContacts, TRecordProperties } from 'erxes-ui';
+import type { TRecordContacts, TRecordDataFields } from 'erxes-ui';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
 import { TASK_LIMITS } from '~/lib/propertyLimits.ts';
@@ -16,8 +16,8 @@ export const TASK_TIMELINE = `${PLUGIN}.task`;
 /** The task on its own page, where its panel's expand button leads. */
 export const taskPath = paths.task;
 
-/** Custom fields on tasks: core keeps them and draws the Properties tab; the task the values. */
-export const taskProperties: TRecordProperties = {
+/** Data Extensions fields on tasks: core keeps them and draws the Fields tab; the task the values. */
+export const taskDataFields: TRecordDataFields = {
   type: TASK_TIMELINE,
   values: (id) => orpc.tasks.properties.queryOptions({ input: { id } }),
   save: (id, patch) => orpc.tasks.setProperties.call({ id, patch }),

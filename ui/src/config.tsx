@@ -19,14 +19,14 @@ import {
   PROJECT_TYPE,
   projectContacts,
   projectPath,
-  projectProperties,
+  projectDataFields,
 } from '@/projects/record/projectRecord.ts';
 import {
   TASK_TIMELINE,
   TASK_TYPE,
   taskContacts,
   taskPath,
-  taskProperties,
+  taskDataFields,
 } from '@/tasks/record/taskRecord.ts';
 import {
   TRIAGE_TIMELINE,
@@ -211,7 +211,7 @@ export const CONFIG: IUIConfig = {
       New: TaskNew,
       contacts: taskContacts,
       activity: TASK_TIMELINE,
-      properties: taskProperties,
+      dataFields: taskDataFields,
     },
     {
       contentType: PROJECT_TYPE,
@@ -239,7 +239,7 @@ export const CONFIG: IUIConfig = {
       ],
       contacts: projectContacts,
       activity: PROJECT_TIMELINE,
-      properties: projectProperties,
+      dataFields: projectDataFields,
     },
     {
       contentType: CYCLE_TYPE,

@@ -8,7 +8,7 @@ import { updateTask } from '#/modules/tasks/service.ts';
 import { router } from '#/router.ts';
 import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
 
-/** Core's `fields.check` as core answers it: the current values with the patch applied. */
+/** Core's `dataValues.check` as core answers it: the current values with the patch applied. */
 const applies: CheckProperties = async ({ current, patch }) => ({
   values: Object.fromEntries(
     Object.entries({ ...current, ...patch }).flatMap(([field, value]) =>
@@ -25,8 +25,8 @@ const setup = async () => {
   /** Patches the task's values as `setProperties` does, with `check` standing in for core. */
   const patch = (values: Parameters<CheckProperties>[0]['patch'], check = applies) =>
     patchProperties(
-      lead.orgId,
-      { contentType: TIMELINES.task, patch: values, check },
+      lead,
+      { recordType: TIMELINES.task, patch: values, check },
       {
         read: async (tx) => {
           const row = await getTask(tx, task.id);
@@ -42,19 +42,25 @@ const setup = async () => {
 };
 
 describe('task properties', () => {
-  it('reads the values core’s fields can show, leaving out anything else stored', async () => {
+  it('reads the stored values by field id, composite ones too, leaving out cleared ones', async () => {
     const { lead, task } = await setup();
 
     // Stored as an older save may have left it.
     await withOrg(lead.orgId, (tx) =>
       updateTask(tx, lead, task.id, {
-        propertiesData: { size: 'L', tags: ['a', 'b'], broken: { nested: 1 } },
+        propertiesData: {
+          size: 'L',
+          tags: ['a', 'b'],
+          office: { city: 'Ulaanbaatar' },
+          gone: null,
+        },
       }),
     );
 
     expect(await call(router.tasks.properties, { id: task.id }, as(lead))).toEqual({
       size: 'L',
       tags: ['a', 'b'],
+      office: { city: 'Ulaanbaatar' },
     });
   });
 
@@ -83,8 +89,8 @@ describe('task properties', () => {
     expect(saved).toEqual({ owner: 'ops', size: 'S' });
   });
 
-  it('tells core what the record is in, so a group limited to other teams is refused', async () => {
-    const { task, patch } = await setup();
+  it('tells core who changes it and what the record is in, so a group limited to other teams is skipped', async () => {
+    const { lead, task, patch } = await setup();
     const asked: Parameters<CheckProperties>[0][] = [];
 
     await patch({ size: 'L' }, async (input) => {
@@ -93,23 +99,30 @@ describe('task properties', () => {
       return applies(input);
     });
 
-    expect(asked).toMatchObject([{ appliesTo: { team: [task.teamId] }, patch: { size: 'L' } }]);
+    expect(asked).toMatchObject([
+      {
+        recordType: TIMELINES.task,
+        userId: lead.userId,
+        appliesTo: { team: [task.teamId] },
+        patch: { size: 'L' },
+      },
+    ]);
   });
 
   it('passes core’s refusal on with its status, code and data', async () => {
     const { patch } = await setup();
 
-    const refusal = new ORPCError('INVALID_FIELD_VALUE', {
+    const refusal = new ORPCError('INVALID_INPUT', {
       status: 400,
       message: 'size takes S, M or L',
-      data: { field: 'size' },
+      data: { issues: [{ path: ['patch', 'size'], message: 'size takes S, M or L' }] },
     });
 
     await expect(patch({ size: 'XXL' }, () => Promise.reject(refusal))).rejects.toMatchObject({
       status: 400,
-      code: 'INVALID_FIELD_VALUE',
+      code: 'INVALID_INPUT',
       message: 'size takes S, M or L',
-      data: { field: 'size' },
+      data: { issues: [{ path: ['patch', 'size'], message: 'size takes S, M or L' }] },
     });
   });
 

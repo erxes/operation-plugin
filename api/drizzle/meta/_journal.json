@@ -85,6 +85,13 @@
       "when": 1795155749153,
       "tag": "0011_tasks_status_updated_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795851620110,
+      "tag": "0012_record_fields",
+      "breakpoints": true
     }
   ]
 }
