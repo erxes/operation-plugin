@@ -20,9 +20,11 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
   no org filter; only an insert sets `orgId`, from `context.member`. A change
   that calls core is `writesThroughCore(action)`, with no transaction: it reads
   in one `withOrg`, calls core, then writes in another (`modules/properties.ts`).
-- Tasks and projects have custom fields: core keeps the fields and draws the
-  Properties tab, `propertiesData` keeps the values, and `setProperties` saves a
-  patch once core's `fields.check` has checked it.
+- Tasks and projects take Data Extensions fields (the manifest's `objects`,
+  `src/objects.ts`): core keeps the fields and draws the Fields tab,
+  `propertiesData` keeps the values by field id, core reads them from the views
+  in `drizzle/0012_record_fields.sql` as `custom_fields`, and `setProperties`
+  saves a patch once core's `dataValues.check` has checked it.
 - Every procedure has a zod `.input()` and `.output()`. A row's schema is
   drizzle-zod's `createSelectSchema(table).omit({ orgId: true })`, and handlers
   select and return `getTableColumns(table)` without `orgId`. After a contract

@@ -56,7 +56,7 @@ export const TaskChanges = TaskFields.partial().extend({ teamId: Id.optional() }
 
 export type TaskChanges = z.infer<typeof TaskChanges>;
 
-/** Custom field values are set only once core has checked them: `setProperties`. */
+/** Field values are set only once core has checked them: `setProperties`. */
 type CheckedChanges = TaskChanges & { propertiesData?: Record<string, unknown> };
 
 /**

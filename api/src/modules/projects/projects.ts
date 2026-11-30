@@ -1,4 +1,3 @@
-import { CustomFields } from '@erxes/core-contract';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUDIT, core, PERMISSIONS, TIMELINES } from '#/core.ts';
@@ -7,7 +6,7 @@ import { DatedChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
-import { patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
+import { FieldValues, patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
 import {
   dayIn,
   progressByAssignee,
@@ -134,7 +133,7 @@ const create = writes(PERMISSIONS.projectCreate)
 
 export const ProjectChanges = Fields.partial();
 
-/** Custom field values are set only once core has checked them: `setProperties`. */
+/** Field values are set only once core has checked them: `setProperties`. */
 type CheckedChanges = z.infer<typeof ProjectChanges> & { propertiesData?: Record<string, unknown> };
 
 /** A team leaves only once none of its tasks are in the project. */
@@ -260,30 +259,29 @@ const chart = reads(PERMISSIONS.projectView)
     return { ...daily, today: dayIn(new Date(), timezone) };
   });
 
-/** The project's custom field values, for its Properties tab. */
+/** The project's Data Extensions values by field id, for its Fields tab. */
 const properties = reads(PERMISSIONS.projectView)
-  .route({ summary: "Get a project's custom field values" })
+  .route({ summary: "Get a project's field values, keyed by field id" })
   .input(z.object({ id: Id }))
-  .output(CustomFields)
+  .output(FieldValues)
   .handler(async ({ input, context: { tx } }) =>
     valuesOf((await getProject(tx, input.id)).propertiesData),
   );
 
-/** Changes custom field values once core has checked them; answers the project's values. */
+/** Changes field values once core has checked them; answers the project's values. */
 const setProperties = writesThroughCore(PERMISSIONS.projectUpdate)
   .route({
-    summary:
-      "Change a project's custom field values after core checks them, and return all its values",
+    summary: "Change a project's field values after core checks them, and return all its values",
   })
   .input(PropertiesPatch)
-  .output(CustomFields)
+  .output(FieldValues)
   .handler(({ input: { id, patch }, context: { member } }) =>
     patchProperties(
-      member.orgId,
+      member,
       {
-        contentType: TIMELINES.project,
+        recordType: TIMELINES.project,
         patch,
-        check: (input) => core.forOrg(member.orgId).fields.check(input),
+        check: (input) => core.forOrg(member.orgId).dataValues.check(input),
       },
       {
         read: async (tx) => {

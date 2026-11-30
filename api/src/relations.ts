@@ -7,14 +7,14 @@ import type { PluginManifest } from '@erxes/core-contract';
  * "Projects: latest Target date in the next 30 days". Choices are the views' labels.
  */
 
-const STATUS = {
+export const STATUS = {
   key: 'status',
   label: 'Status',
   type: 'select' as const,
   options: ['Backlog', 'Todo', 'In progress', 'Done', 'Cancelled'],
 };
 
-const PRIORITY = {
+export const PRIORITY = {
   key: 'priority',
   label: 'Priority',
   type: 'select' as const,
