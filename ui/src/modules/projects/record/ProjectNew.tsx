@@ -7,8 +7,10 @@ import { z } from 'zod';
 import { MultiPicker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 import { picker } from '@/tasks/record/TaskDraftRows.tsx';
 import { AboutRows, blankProject, type ProjectDraft, StateRows } from './ProjectDraftRows.tsx';
+import { PROJECT_TIMELINE } from './projectRecord.ts';
 
 /** What an opener may start a project with: a team's list, or a customer's or company's tab. */
 const Defaults = z
@@ -124,6 +126,14 @@ export const ProjectNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
         </PanelFormRow>
         <TeamsRow draft={draft} set={set} error={teamsError} />
         <StateRows draft={draft} set={set} />
+        {draft.teamIds.length > 0 && (
+          <FieldRows
+            recordType={PROJECT_TIMELINE}
+            appliesTo={{ team: draft.teamIds }}
+            values={draft.propertiesData}
+            onChange={(propertiesData) => set({ propertiesData })}
+          />
+        )}
         <AboutRows draft={draft} set={set} />
       </PanelFormLayout>
     </form>

@@ -1,3 +1,4 @@
+import type { TDataValue } from 'erxes-ui';
 import type { Template } from '~/lib/types.ts';
 
 export type Draft = {
@@ -16,6 +17,8 @@ export type Draft = {
   tagIds: string[];
   customerId: string | null;
   companyId: string | null;
+  /** The task's Data Extensions values by field id, as `tasks.create` takes them. */
+  propertiesData: Record<string, TDataValue>;
 };
 
 export const blank = (teamId: string, projectId?: string): Draft => ({
@@ -34,6 +37,7 @@ export const blank = (teamId: string, projectId?: string): Draft => ({
   tagIds: [],
   customerId: null,
   companyId: null,
+  propertiesData: {},
 });
 
 const pick = <T>(value: unknown, is: (value: unknown) => value is T, fallback: T) =>

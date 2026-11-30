@@ -1,12 +1,19 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUDIT, core, PERMISSIONS, TIMELINES } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { DatedChart } from '#/db/columns.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { projects, tasks, teams } from '#/db/schema.ts';
 import { conflict, notFound, refused, reads, writes, writesThroughCore } from '#/orpc.ts';
-import { FieldValues, patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
+import {
+  checkNewProperties,
+  FieldValues,
+  FieldValuesPatch,
+  patchProperties,
+  PropertiesPatch,
+  valuesOf,
+} from '#/modules/properties.ts';
 import {
   dayIn,
   progressByAssignee,
@@ -87,10 +94,13 @@ export const NewProject = Fields.partial().required({ name: true, teamIds: true 
   convertedFromId: Id.optional(),
 });
 
+/** The fields' values `create` checked through core come with the project it inserts. */
+type CheckedNew = z.infer<typeof NewProject> & { propertiesData?: Record<string, unknown> };
+
 export const createProject = async (
   tx: Tx,
   actor: { orgId: string; userId: string },
-  input: z.infer<typeof NewProject>,
+  input: CheckedNew,
 ) => {
   checkDates(input.startDate, input.targetDate);
   await checkTeams(tx, input.teamIds);
@@ -122,14 +132,24 @@ export const createProject = async (
   return project;
 };
 
-const create = writes(PERMISSIONS.projectCreate)
+const create = writesThroughCore(PERMISSIONS.projectCreate)
   .route({
     summary:
       'Create a project across one or more teams, optionally converted from a task (once per task)',
   })
-  .input(NewProject)
+  .input(NewProject.extend({ propertiesData: FieldValuesPatch.default({}) }))
   .output(Project)
-  .handler(({ input, context: { tx, member } }) => createProject(tx, member, input));
+  .handler(async ({ input, context: { member } }) => {
+    // Core checks the fields' values before the project gets them, as its own create forms do.
+    const propertiesData = await checkNewProperties(member, {
+      recordType: TIMELINES.project,
+      patch: input.propertiesData,
+      appliesTo: { team: input.teamIds },
+      check: (ask) => core.forOrg(member.orgId).dataValues.check(ask),
+    });
+
+    return withOrg(member.orgId, (tx) => createProject(tx, member, { ...input, propertiesData }));
+  });
 
 export const ProjectChanges = Fields.partial();
 
