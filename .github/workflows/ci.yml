@@ -132,8 +132,15 @@ jobs:
             exit 1
           fi
       - name: Keep the tested image for e2e and push
-        run: docker save "$OPERATION_IMAGE" | gzip > operation-plugin.tar.gz
-      - uses: actions/upload-artifact@v7
+        run: |
+          if [ -n "${CI_REGISTRY:-}" ]; then
+            docker tag "$OPERATION_IMAGE" "$CI_REGISTRY/operation-plugin:$GITHUB_SHA"
+            docker push -q "$CI_REGISTRY/operation-plugin:$GITHUB_SHA"
+          else
+            docker save "$OPERATION_IMAGE" | gzip > operation-plugin.tar.gz
+          fi
+      - if: runner.environment == 'github-hosted'
+        uses: actions/upload-artifact@v7
         with:
           name: operation-image
           path: operation-plugin.tar.gz
@@ -151,12 +158,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - if: runner.environment == 'github-hosted'
+        uses: actions/download-artifact@v8
         with:
           name: operation-image
       - name: Start core's stack with the plugin
         run: |
-          gunzip -c operation-plugin.tar.gz | docker load
+          if [ -n "${CI_REGISTRY:-}" ]; then
+            docker pull -q "$CI_REGISTRY/operation-plugin:$GITHUB_SHA" && docker tag "$CI_REGISTRY/operation-plugin:$GITHUB_SHA" "$OPERATION_IMAGE"
+          else
+            gunzip -c operation-plugin.tar.gz | docker load
+          fi
           deploy/make-secrets.sh
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -234,7 +246,11 @@ jobs:
       - name: Tag and push sha-<12 chars> and main
         if: steps.credentials.outputs.configured == 'true'
         run: |
-          gunzip -c operation-plugin.tar.gz | docker load
+          if [ -n "${CI_REGISTRY:-}" ]; then
+            docker pull -q "$CI_REGISTRY/operation-plugin:$GITHUB_SHA" && docker tag "$CI_REGISTRY/operation-plugin:$GITHUB_SHA" "$OPERATION_IMAGE"
+          else
+            gunzip -c operation-plugin.tar.gz | docker load
+          fi
           image="docker.io/erxes/operation-plugin"
           for tag in "sha-${GITHUB_SHA::12}" main; do
             docker tag "$OPERATION_IMAGE" "$image:$tag"
