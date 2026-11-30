@@ -14,9 +14,9 @@ const setup = async () => {
 const BAD_REQUEST = { code: 'BAD_REQUEST' };
 
 describe('what tasks and projects take', () => {
-  it('leaves custom field values to setProperties, which core checks', async () => {
+  it('takes field values on create, checked by core; update leaves them to setProperties', async () => {
     const { lead, team } = await setup();
-    // As a script might send it: the procedures don't take custom field values.
+    // As a script might send it: create stores the values core checks; update ignores them.
     const values = { propertiesData: { 'no-such-field': 'anything' } };
 
     const task = await call(
@@ -31,7 +31,10 @@ describe('what tasks and projects take', () => {
       as(lead),
     );
 
-    expect([task.propertiesData, changed.propertiesData]).toEqual([{}, {}]);
+    expect([task.propertiesData, changed.propertiesData]).toEqual([
+      values.propertiesData,
+      values.propertiesData,
+    ]);
 
     const project = await call(
       router.projects.create,
@@ -45,7 +48,10 @@ describe('what tasks and projects take', () => {
       as(lead),
     );
 
-    expect([project.propertiesData, renamed.propertiesData]).toEqual([{}, {}]);
+    expect([project.propertiesData, renamed.propertiesData]).toEqual([
+      values.propertiesData,
+      values.propertiesData,
+    ]);
   });
 
   it('refuses a project that lists a team twice, so the team can still be deleted', async () => {

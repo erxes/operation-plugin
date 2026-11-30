@@ -6,6 +6,7 @@ import { type CheckProperties, patchProperties } from '#/modules/properties.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { updateTask } from '#/modules/tasks/service.ts';
 import { router } from '#/router.ts';
+import { coreChecks, createRequired } from '#/test/core.ts';
 import { as, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
 
 /** Core's `dataValues.check` as core answers it: the current values with the patch applied. */
@@ -42,6 +43,57 @@ const setup = async () => {
 };
 
 describe('task properties', () => {
+  it('creates a task with the fields’ values core checked, telling it the create form asked', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Platform' }, as(lead));
+
+    const project = await call(
+      router.projects.create,
+      { name: 'Launch', teamIds: [team.id] },
+      as(lead),
+    );
+
+    coreChecks.length = 0;
+
+    const task = await call(
+      router.tasks.create,
+      {
+        teamId: team.id,
+        name: 'Ship v2',
+        projectId: project.id,
+        propertiesData: { size: 'M', gone: null },
+      },
+      as(lead),
+    );
+
+    expect(task.propertiesData).toEqual({ size: 'M' });
+    expect(coreChecks).toMatchObject([
+      {
+        recordType: TIMELINES.task,
+        create: true,
+        userId: lead.userId,
+        appliesTo: { team: [team.id], project: [project.id] },
+        patch: { size: 'M', gone: null },
+      },
+    ]);
+    coreChecks.length = 0;
+  });
+
+  it('refuses a create that leaves a field core requires on it empty', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Platform' }, as(lead));
+
+    createRequired.add('size');
+
+    try {
+      await expect(
+        call(router.tasks.create, { teamId: team.id, name: 'Ship v2' }, as(lead)),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: 'size is required' });
+    } finally {
+      createRequired.delete('size');
+    }
+  });
+
   it('reads the stored values by field id, composite ones too, leaving out cleared ones', async () => {
     const { lead, task } = await setup();
 

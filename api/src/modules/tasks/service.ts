@@ -52,6 +52,9 @@ export const NewTask = TaskFields.partial().extend({ teamId: Id, name: TaskField
 
 export type NewTask = z.infer<typeof NewTask>;
 
+/** The fields' values `create` checked through core come with the task it inserts. */
+type CheckedNew = NewTask & { propertiesData?: Record<string, unknown> };
+
 export const TaskChanges = TaskFields.partial().extend({ teamId: Id.optional() });
 
 export type TaskChanges = z.infer<typeof TaskChanges>;
@@ -66,7 +69,7 @@ type CheckedChanges = TaskChanges & { propertiesData?: Record<string, unknown> }
 export const createTask = async (
   tx: Tx,
   actor: Actor,
-  input: NewTask,
+  input: CheckedNew,
   from?: { id: string; createdBy: string | null; fromTriage: true },
 ) => {
   checkDates(input.startDate, input.targetDate);

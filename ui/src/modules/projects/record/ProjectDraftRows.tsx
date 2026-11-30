@@ -10,7 +10,7 @@ import {
   IconUsers,
   IconUsersPlus,
 } from '@tabler/icons-react';
-import { DateField, Editor, PanelFormRow } from 'erxes-ui';
+import { DateField, Editor, PanelFormRow, type TDataValue } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { MemberPicker, MembersPicker } from '~/components/MemberPicker.tsx';
@@ -34,6 +34,8 @@ export type ProjectDraft = {
   customerId: string | null;
   companyId: string | null;
   description: string | null;
+  /** The project's Data Extensions values by field id, as `projects.create` takes them. */
+  propertiesData: Record<string, TDataValue>;
 };
 
 export const blankProject = (start: {
@@ -53,6 +55,7 @@ export const blankProject = (start: {
   customerId: start.customerId ?? null,
   companyId: start.companyId ?? null,
   description: null,
+  propertiesData: {},
 });
 
 type RowsProps = { draft: ProjectDraft; set: (changes: Partial<ProjectDraft>) => void };

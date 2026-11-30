@@ -63,7 +63,10 @@ export default defineConfig({
           name: 'api',
           include: ['src/**/*.test.ts'],
           environment: 'node',
-          setupFiles: [resolve(import.meta.dirname, 'api/src/test/setup.ts')],
+          setupFiles: [
+            resolve(import.meta.dirname, 'api/src/test/setup.ts'),
+            resolve(import.meta.dirname, 'api/src/test/core.ts'),
+          ],
           // config.ts needs these; tests never reach core.
           env: {
             CORE_URL: 'http://127.0.0.1:9',

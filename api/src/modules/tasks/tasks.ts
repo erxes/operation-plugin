@@ -2,8 +2,16 @@ import { FilterParam } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
+import { withOrg } from '#/db/client.ts';
 import { statuses, tasks } from '#/db/schema.ts';
-import { FieldValues, patchProperties, PropertiesPatch, valuesOf } from '#/modules/properties.ts';
+import {
+  checkNewProperties,
+  FieldValues,
+  FieldValuesPatch,
+  patchProperties,
+  PropertiesPatch,
+  valuesOf,
+} from '#/modules/properties.ts';
 import { notFound, reads, writes, writesThroughCore } from '#/orpc.ts';
 import {
   afterCursor,
@@ -177,14 +185,27 @@ const get = reads(PERMISSIONS.taskView)
   .output(Task)
   .handler(({ input, context: { tx } }) => getTask(tx, input.id));
 
-const create = writes(PERMISSIONS.taskCreate)
+const create = writesThroughCore(PERMISSIONS.taskCreate)
   .route({
     summary:
       "Create a task in a team, numbered next, in the team's first to-do status unless given; notifies the assignee",
   })
-  .input(NewTask)
+  .input(NewTask.extend({ propertiesData: FieldValuesPatch.default({}) }))
   .output(Task)
-  .handler(({ input, context: { tx, member } }) => createTask(tx, member, input));
+  .handler(async ({ input, context: { member } }) => {
+    // Core checks the fields' values before the task gets them, as its own create forms do.
+    const propertiesData = await checkNewProperties(member, {
+      recordType: TIMELINES.task,
+      patch: input.propertiesData,
+      appliesTo: {
+        team: [input.teamId],
+        project: input.projectId ? [input.projectId] : [],
+      },
+      check: (ask) => core.forOrg(member.orgId).dataValues.check(ask),
+    });
+
+    return withOrg(member.orgId, (tx) => createTask(tx, member, { ...input, propertiesData }));
+  });
 
 const update = writes(PERMISSIONS.taskUpdate)
   .route({

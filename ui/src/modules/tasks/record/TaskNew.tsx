@@ -7,9 +7,11 @@ import { z } from 'zod';
 import { Picker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 import { applyTemplate, type Opener } from '@/tasks/taskDraft.ts';
 import { useDraftState } from '@/tasks/useDraftState.ts';
 import { AboutRows, PlanRows, picker, StateRows } from './TaskDraftRows.tsx';
+import { TASK_TIMELINE } from './taskRecord.ts';
 
 /**
  * What an opener may start a task with: a list's team, project or cycle (and a board column's
@@ -112,6 +114,24 @@ const TeamRows = ({
   );
 };
 
+/** The rows a picked team unlocks: its state and plan, then the team's fields. */
+const ChosenRows = ({ state, fixedProject }: { state: DraftState; fixedProject: boolean }) => {
+  const { draft, set, current } = state;
+
+  return (
+    <>
+      <StateRows teamId={current} draft={draft} set={set} />
+      <PlanRows team={state.selectedTeam} fixedProject={fixedProject} draft={draft} set={set} />
+      <FieldRows
+        recordType={TASK_TIMELINE}
+        appliesTo={{ team: [current], project: draft.projectId ? [draft.projectId] : [] }}
+        values={draft.propertiesData}
+        onChange={(propertiesData) => set({ propertiesData })}
+      />
+    </>
+  );
+};
+
 /**
  * A new task in core's side panel, under its "New task" header: from a list's Add task (its team,
  * project, cycle or column), or a customer's or company's Tasks tab (that contact).
@@ -186,17 +206,7 @@ export const TaskNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
           />
         </PanelFormRow>
         <TeamRows state={state} fixedTeam={Boolean(start.teamId)} opener={start} />
-        {current && (
-          <>
-            <StateRows teamId={current} draft={draft} set={set} />
-            <PlanRows
-              team={state.selectedTeam}
-              fixedProject={Boolean(start.projectId)}
-              draft={draft}
-              set={set}
-            />
-          </>
-        )}
+        {current && <ChosenRows state={state} fixedProject={Boolean(start.projectId)} />}
         <AboutRows draft={draft} set={set} editorKey={state.editorKey} />
       </PanelFormLayout>
     </form>

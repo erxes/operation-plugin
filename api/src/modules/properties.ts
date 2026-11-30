@@ -38,9 +38,36 @@ export type CheckProperties = (input: {
   recordType: PluginRecordType;
   current: Values;
   patch: Patch;
-  userId: string;
+  userId?: string;
   appliesTo: AppliesTo;
+  create?: boolean;
 }) => Promise<{ values: Values }>;
+
+/**
+ * Has core check the field values a create form sends: `create` applies each field's rules as
+ * the form shows them, so a required one needs a value and core fills the rest's defaults.
+ * Core refusing a field that isn't the type's or a value that doesn't fit reaches the caller
+ * as core answered it; core out of reach is 503.
+ */
+export const checkNewProperties = async (
+  { userId }: { orgId: string; userId?: string },
+  {
+    recordType,
+    patch,
+    appliesTo,
+    check,
+  }: {
+    recordType: PluginRecordType;
+    patch: Patch;
+    appliesTo: AppliesTo;
+    check: CheckProperties;
+  },
+) =>
+  (
+    await check({ recordType, current: {}, patch, appliesTo, create: true, userId }).catch(
+      passCoreError('properties'),
+    )
+  ).values;
 
 /**
  * Has core check `patch` against the record's values, outside any transaction, then saves the
