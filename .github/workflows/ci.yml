@@ -132,8 +132,7 @@ jobs:
             exit 1
           fi
       - name: Keep the tested image for e2e and push
-        run: |
-          docker save "$OPERATION_IMAGE" | gzip > operation-plugin.tar.gz
+        run: docker save "$OPERATION_IMAGE" | gzip > operation-plugin.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: operation-image
