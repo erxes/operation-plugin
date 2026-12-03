@@ -36,6 +36,8 @@ type Published = {
   subject_id: string | null;
   summary: string | null;
   notify: { userIds: string[]; title: string } | null;
+  actor_user_id: string | null;
+  agent_key_id: string | null;
   entity_type: string | null;
   entity_id: string | null;
 };

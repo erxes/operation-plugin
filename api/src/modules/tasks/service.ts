@@ -29,7 +29,7 @@ import {
 export type Task = typeof tasks.$inferSelect;
 
 /** Who makes the change: a member, an automation acting for one, or GitHub (no `userId`). */
-export type Actor = { orgId: string; userId?: string };
+export type Actor = { orgId: string; userId?: string; agentKeyId?: string };
 
 export const TaskFields = z.object({
   name: z.string().trim().min(1).max(500),

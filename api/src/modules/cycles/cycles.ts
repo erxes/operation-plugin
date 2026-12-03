@@ -240,7 +240,7 @@ const end = writes(PERMISSIONS.cycleEnd)
   .input(z.object({ id: Id }))
   .output(z.object({ ended: Cycle, next: Cycle, unfinishedTaskIds: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const result = await endCycle(tx, await lockedCycle(tx, input.id), member.userId);
+    const result = await endCycle(tx, await lockedCycle(tx, input.id), member);
 
     // Ended early by a member; the cycle job ends the others on their day.
     await recordAudit(tx, member, AUDIT.cycleEnded, {

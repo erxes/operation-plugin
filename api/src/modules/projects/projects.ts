@@ -99,7 +99,7 @@ type CheckedNew = z.infer<typeof NewProject> & { propertiesData?: Record<string,
 
 export const createProject = async (
   tx: Tx,
-  actor: { orgId: string; userId: string },
+  actor: { orgId: string; userId: string; agentKeyId?: string },
   input: CheckedNew,
 ) => {
   checkDates(input.startDate, input.targetDate);
@@ -159,7 +159,7 @@ type CheckedChanges = z.infer<typeof ProjectChanges> & { propertiesData?: Record
 /** A team leaves only once none of its tasks are in the project. */
 export const updateProject = async (
   tx: Tx,
-  actor: { orgId: string; userId: string },
+  actor: { orgId: string; userId: string; agentKeyId?: string },
   id: string,
   changes: CheckedChanges,
 ) => {

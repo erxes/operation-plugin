@@ -94,4 +94,32 @@ describe('task timeline', () => {
     expect(timeline[3]).toMatchObject({ subject_type: 'company', subject_id: 'co-1' });
     expect(timeline[4]?.notify?.userIds).toEqual(['dev']);
   });
+
+  it('names the agent key on what an agent did for a member, and none on what the member did', async () => {
+    const { orgId, lead, team, statusOf } = await setup();
+    const agent = { ...lead, agentKeyId: 'key-helper' };
+    const earlier = (await eventsOf(orgId)).length;
+
+    const task = await call(router.tasks.create, { teamId: team.id, name: 'Triage' }, as(agent));
+
+    await call(
+      router.tasks.update,
+      { id: task.id, statusId: statusOf(STATUS_TYPES.completed).id },
+      as(agent),
+    );
+
+    const byAgent = (await eventsOf(orgId)).slice(earlier);
+
+    await call(router.tasks.create, { teamId: team.id, name: 'Review' }, as(lead));
+
+    const [, byPerson] = await eventsOf(orgId, EVENTS.taskCreated);
+
+    expect(byAgent.map((event) => [event.type, event.actor_user_id, event.agent_key_id])).toEqual([
+      [EVENTS.taskCreated, 'lead', 'key-helper'],
+      [EVENTS.taskStatusChanged, 'lead', 'key-helper'],
+      [EVENTS.taskCompleted, 'lead', 'key-helper'],
+      [EVENTS.teamWorkCompleted, 'lead', 'key-helper'],
+    ]);
+    expect(byPerson).toMatchObject({ actor_user_id: 'lead', agent_key_id: null });
+  });
 });
