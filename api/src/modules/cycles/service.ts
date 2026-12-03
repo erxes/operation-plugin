@@ -131,7 +131,11 @@ const followingDays = async (tx: Tx, cycle: Cycle) => {
  * active, or, if there is none, a new one as long as this one; open tasks
  * move to it. Lock the team first (`lockedCycle`).
  */
-export const endCycle = async (tx: Tx, cycle: Cycle, userId?: string) => {
+export const endCycle = async (
+  tx: Tx,
+  cycle: Cycle,
+  member?: { userId: string; agentKeyId?: string },
+) => {
   if (cycle.isCompleted) throw refused('The cycle has ended already');
 
   const statistics = await cycleStatistics(tx, cycle);
@@ -173,7 +177,13 @@ export const endCycle = async (tx: Tx, cycle: Cycle, userId?: string) => {
   const unfinishedTaskIds = await moveOpenTasks(tx, cycle.orgId, cycle.id, next.id);
 
   await tx.update(cycles).set({ unfinishedTaskIds }).where(eq(cycles.id, cycle.id));
-  await publishCycleEnded(tx, { orgId: cycle.orgId, userId }, ended, next, unfinishedTaskIds);
+  await publishCycleEnded(
+    tx,
+    { orgId: cycle.orgId, userId: member?.userId, agentKeyId: member?.agentKeyId },
+    ended,
+    next,
+    unfinishedTaskIds,
+  );
   await liveSignal(tx, cycle.orgId, 'cycles', 'tasks');
 
   return { ended: { ...ended, unfinishedTaskIds }, next, unfinishedTaskIds };

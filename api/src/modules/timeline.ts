@@ -5,7 +5,7 @@ import type { EventInput } from '#/db/core-functions.ts';
 // tab are core's.
 
 /** Who made the change: a member, or the plugin itself (the cycle job) with no `userId`. */
-export type TimelineActor = { orgId: string; userId?: string };
+export type TimelineActor = { orgId: string; userId?: string; agentKeyId?: string };
 
 /** An event before it names its record: what `about` completes. */
 export type RecordEvent = Omit<EventInput, 'orgId' | 'payload'> & {
@@ -23,6 +23,7 @@ export const about = (
 ): EventInput => ({
   orgId: actor.orgId,
   actorUserId: actor.userId,
+  agentKeyId: actor.agentKeyId,
   entityType: record.entityType,
   entityId: record.id,
   link: record.link,

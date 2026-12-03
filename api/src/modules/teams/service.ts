@@ -63,7 +63,7 @@ export const teamMemberIds = async (tx: Tx, teamId: string) =>
 
 export const notifyAdded = async (
   tx: Tx,
-  member: { orgId: string; userId: string },
+  member: { orgId: string; userId: string; agentKeyId?: string },
   team: { id: string; name: string },
   userIds: string[],
 ) => {
@@ -74,6 +74,7 @@ export const notifyAdded = async (
     type: EVENTS.teamMemberAdded,
     payload: { teamId: team.id, memberIds: userIds },
     actorUserId: member.userId,
+    agentKeyId: member.agentKeyId,
     link: `/operation/team/${team.id}`,
     notify: {
       userIds,

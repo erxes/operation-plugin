@@ -45,6 +45,7 @@ const projectCompleted = async (tx: Tx, actor: Actor, task: Task, projectId: str
     payload: { projectId, name: project.name, lastTaskId: task.id },
     summary: `${project.name} completed`,
     actorUserId: actor.userId,
+    agentKeyId: actor.agentKeyId,
     entityType: TIMELINES.project,
     entityId: projectId,
     link: `/operation/projects/${projectId}`,
@@ -87,6 +88,7 @@ const milestoneReached = async (tx: Tx, actor: Actor, task: Task, milestoneId: s
     },
     summary: `Milestone ${milestone.name} reached`,
     actorUserId: actor.userId,
+    agentKeyId: actor.agentKeyId,
     entityType: TIMELINES.project,
     entityId: milestone.projectId,
     link: `/operation/projects/${milestone.projectId}`,
@@ -104,6 +106,7 @@ const teamWorkCompleted = async (tx: Tx, actor: Actor, task: Task) => {
     type: EVENTS.teamWorkCompleted,
     payload: { teamId: team.id, name: team.name, lastTaskId: task.id },
     actorUserId: actor.userId,
+    agentKeyId: actor.agentKeyId,
     link: `/operation/team/${team.id}/tasks`,
     dedupeKey: `team:${team.id}:work_completed:${task.updatedAt.getTime()}`,
   });
