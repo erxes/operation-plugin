@@ -41,5 +41,10 @@ export const TRANSLATIONS = {
     'Request declined': 'Хүсэлтээс татгалзсан',
     'Request accepted': 'Хүсэлт хүлээн авсан',
     'Linked on GitHub': 'GitHub-д холбогдсон',
+    'Tasks & triages': 'Даалгавар ба хүсэлт',
+    'Task connection': 'Даалгаврын холбоос',
+    'Project connection': 'Төслийн холбоос',
+    'Connect task': 'Даалгавар холбох',
+    'Connect project': 'Төсөл холбох',
   },
 } satisfies PluginTranslations;

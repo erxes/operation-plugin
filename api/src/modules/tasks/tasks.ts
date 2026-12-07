@@ -48,6 +48,9 @@ export const TaskFilter = z.object({
   /** A customer's or company's Tasks tab: tasks for any of these customers or companies. */
   customerIds: IdList.optional(),
   companyIds: IdList.optional(),
+  /** A customer's or company's Connect panel: tasks not linked to them yet. */
+  excludeCustomerId: Id.optional(),
+  excludeCompanyId: Id.optional(),
   /** The bar's rules (`ui/src/modules/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
   search: z.string().trim().max(200).optional(),
@@ -70,6 +73,12 @@ export const taskConditions = (userId: string, filter: TaskFilter): SQL | undefi
           filter.companyIds?.length ? inArray(tasks.companyId, filter.companyIds) : undefined,
           sql`false`,
         )
+      : undefined,
+    filter.excludeCustomerId
+      ? sql`${tasks.customerId} is distinct from ${filter.excludeCustomerId}`
+      : undefined,
+    filter.excludeCompanyId
+      ? sql`${tasks.companyId} is distinct from ${filter.excludeCompanyId}`
       : undefined,
     filter.filter ? filterSql(filter.filter, { userId, teamId: filter.teamId }) : undefined,
   );

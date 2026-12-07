@@ -1295,6 +1295,16 @@
                       "maxLength": 64
                     }
                   },
+                  "excludeCustomerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "excludeCompanyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
                   "filter": {
                     "type": "string"
                   },
@@ -1639,6 +1649,16 @@
                       "minLength": 1,
                       "maxLength": 64
                     }
+                  },
+                  "excludeCustomerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "excludeCompanyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "filter": {
                     "type": "string"
@@ -3680,6 +3700,16 @@
                       "maxLength": 64
                     }
                   },
+                  "excludeCustomerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "excludeCompanyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
                   "filter": {
                     "type": "string"
                   },
@@ -5248,6 +5278,16 @@
                       "maxLength": 64
                     }
                   },
+                  "excludeCustomerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "excludeCompanyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
                   "mine": {
                     "type": "boolean"
                   },
@@ -5555,6 +5595,16 @@
                       "minLength": 1,
                       "maxLength": 64
                     }
+                  },
+                  "excludeCustomerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "excludeCompanyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "mine": {
                     "type": "boolean"
