@@ -1,15 +1,11 @@
 # Deploying the Operation plugin
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`:
-
-| Job         | What it checks                                                                                                                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| static      | `vp run check`, migrations match the schema, applied migrations unchanged, no critical advisories (`pnpm audit --prod`), no Postgres port published by `docker-compose.yml`, then `pnpm build`     |
-| integration | `pnpm check:rls` and every test on Postgres 18                                                                                                                                                     |
-| images      | builds the image, fails on HIGH or CRITICAL vulnerabilities that have a fix (Trivy), starts this folder's stack (core's published images and the plugin), runs `smoke.sh` and core's tenancy check |
-| e2e         | `e2e/*.spec.ts` in Chromium, light and dark, with axe, on the same stack and image                                                                                                                 |
-| Check       | passes only when every job above passed; the one to require in branch protection                                                                                                                   |
-| push        | on `main` only, after Check: pushes the tested image to Docker Hub as `sha-<12 chars>` and `main`; skipped with a notice until the repository has `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`       |
+CI (`.github/workflows/ci.yml`) calls erxes core's `plugin-ci.yml` on every pull request and every
+push to `main`. It runs `vp run check`, the migration checks, `pnpm audit --prod`, `pnpm check:rls`
+and the tests, builds the image and scans it with Trivy, then starts this folder's stack twice: one
+runs `smoke.sh` and core's tenancy check, the other the daily flows in `e2e/`. `Check` passes only
+when every job passed and is the one to require. On `main` the tested image then goes to Docker Hub
+as `sha-<12 chars>` and `main`.
 
 `deploy.yml` restarts the plugin on a server after a green CI run on `main` (or by
 hand with an image tag), once the `production` environment is configured. It is
