@@ -5,6 +5,9 @@ import { router } from '#/router.ts';
 import { as, memberOf, newOrg } from '#/test/helpers.ts';
 import { applyContactEvent } from '../contacts.ts';
 
+/** A list's names, in name order. */
+const names = (items: { name: string }[]) => items.map((each) => each.name).toSorted();
+
 /** An event as core delivers it to `/api/events`. */
 const delivered = (
   orgId: string,
@@ -133,5 +136,33 @@ describe('contact events', () => {
     );
 
     expect(projects.items.map((each) => each.name)).toEqual(['Acme rollout']);
+  });
+
+  it('lists what is not linked to a customer or company yet, for their Connect panel', async () => {
+    const lead = memberOf(newOrg(), 'lead');
+    const team = await call(router.teams.create, { name: 'Sales' }, as(lead));
+
+    const task = (customerId: string | null, companyId: string | null, name: string) =>
+      call(router.tasks.create, { teamId: team.id, name, customerId, companyId }, as(lead));
+
+    await task('ann', null, 'For Ann');
+    await task('bob', 'acme', 'For Bob at Acme');
+    await task(null, null, 'For nobody');
+
+    const project = (customerId: string | null, name: string) =>
+      call(router.projects.create, { name, teamIds: [team.id], customerId }, as(lead));
+
+    await project('ann', 'Ann rollout');
+    await project(null, 'Open rollout');
+
+    expect(
+      names((await call(router.tasks.list, { excludeCustomerId: 'ann' }, as(lead))).items),
+    ).toEqual(['For Bob at Acme', 'For nobody']);
+    expect(
+      names((await call(router.tasks.list, { excludeCompanyId: 'acme' }, as(lead))).items),
+    ).toEqual(['For Ann', 'For nobody']);
+    expect(
+      names((await call(router.projects.list, { excludeCustomerId: 'ann' }, as(lead))).items),
+    ).toEqual(['Open rollout']);
   });
 });

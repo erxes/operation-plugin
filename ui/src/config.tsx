@@ -4,6 +4,7 @@ import {
   IconChecklist,
   IconFlag3,
   IconInbox,
+  IconLink,
   IconListCheck,
   IconRefresh,
   IconSquareCheck,
@@ -11,6 +12,8 @@ import {
 import type { IUIConfig } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
 import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from '@/cycles/record/cycleRecord.ts';
+import { PROJECT_CONNECT_TYPE, TASK_CONNECT_TYPE } from '@/contacts/connect/connectRecord.ts';
+import { paths } from './layout/paths.ts';
 import { lazyNamed } from './lib/lazyNamed.ts';
 import { PLUGIN } from './orpc.ts';
 import { SETTINGS_PAGES } from '@/settings/settingsPages.ts';
@@ -53,6 +56,11 @@ getI18n().addResourceBundle(
     Teams: 'Багууд',
     Tags: 'Шошго',
     General: 'Ерөнхий',
+    'Tasks & triages': 'Даалгавар ба хүсэлт',
+    'Task connection': 'Даалгаврын холбоос',
+    'Project connection': 'Төслийн холбоос',
+    'Connect task': 'Даалгавар холбох',
+    'Connect project': 'Төсөл холбох',
   },
   true,
   true,
@@ -185,6 +193,26 @@ const TriageNew = lazyNamed(
   'TriageNew',
 );
 
+const TaskConnectNew = lazyNamed(
+  withText(() => import('@/contacts/connect/ConnectNew.tsx')),
+  'TaskConnectNew',
+);
+
+const ProjectConnectNew = lazyNamed(
+  withText(() => import('@/contacts/connect/ConnectNew.tsx')),
+  'ProjectConnectNew',
+);
+
+const ConnectTitle = lazyNamed(
+  withText(() => import('@/contacts/connect/ConnectSlots.tsx')),
+  'ConnectTitle',
+);
+
+const ConnectDetail = lazyNamed(
+  withText(() => import('@/contacts/connect/ConnectSlots.tsx')),
+  'ConnectDetail',
+);
+
 /** Core's customers and companies, where the relation tabs show. */
 const CONTACT_HOSTS = ['core:customer', 'core:company'];
 
@@ -268,12 +296,33 @@ export const CONFIG: IUIConfig = {
       contacts: triageContacts,
       activity: TRIAGE_TIMELINE,
     },
+    // Actions, not records: a contact's tab opens them to link existing tasks and projects.
+    {
+      contentType: TASK_CONNECT_TYPE,
+      title: 'Task connection',
+      newTitle: 'Connect task',
+      icon: IconLink,
+      detailPath: () => paths.myTasks,
+      Title: ConnectTitle,
+      Detail: ConnectDetail,
+      New: TaskConnectNew,
+    },
+    {
+      contentType: PROJECT_CONNECT_TYPE,
+      title: 'Project connection',
+      newTitle: 'Connect project',
+      icon: IconLink,
+      detailPath: () => paths.projects,
+      Title: ConnectTitle,
+      Detail: ConnectDetail,
+      New: ProjectConnectNew,
+    },
   ],
   // Tasks and projects keep one customer and one company, so the tabs list them there only.
   relationTabs: [
     {
       name: 'operation-tasks',
-      title: 'Tasks',
+      title: 'Tasks & triages',
       icon: IconChecklist,
       hosts: CONTACT_HOSTS,
       component: TasksTab,
