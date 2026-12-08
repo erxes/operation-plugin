@@ -1,43 +1,8 @@
-import type { DeliveredEvent } from '@erxes/plugin-sdk';
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
 import { router } from '#/router.ts';
-import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { as, delivered, memberOf, newOrg } from '#/test/helpers.ts';
 import { applyContactEvent } from '../contacts.ts';
-
-/** An event as core delivers it to `/api/events`. */
-const delivered = (
-  orgId: string,
-  type: string,
-  subject: { type: 'customer' | 'company'; id: string },
-  payload: Record<string, unknown> = {},
-): DeliveredEvent => {
-  const now = new Date().toISOString();
-
-  return {
-    id: `event-${type}`,
-    type,
-    organizationId: orgId,
-    createdAt: now,
-    data: {
-      id: `event-${type}`,
-      source: 'core',
-      type,
-      version: 1,
-      payload,
-      summary: null,
-      link: null,
-      occurredAt: now,
-      createdAt: now,
-      subjectType: subject.type,
-      subjectId: subject.id,
-      entityType: null,
-      entityId: null,
-      actorType: 'system',
-      actorId: null,
-    },
-  };
-};
 
 describe('contact events', () => {
   it('moves merged customers’ records to the one kept, and clears a deleted company', async () => {

@@ -22,6 +22,9 @@ export const date = () => timestamp({ withTimezone: true, precision: 3 });
 /** Priority 0 is none; 1 urgent, 2 high, 3 medium, 4 low. */
 export const priority = () => integer().notNull().default(0);
 
+/** Each priority's name, by its number. */
+export const PRIORITY_LABELS = ['No priority', 'Urgent', 'High', 'Medium', 'Low'] as const;
+
 export const Progress = z.object({
   totalScope: z.number(),
   totalStartedScope: z.number(),

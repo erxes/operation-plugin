@@ -1,11 +1,11 @@
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { verify } from '@octokit/webhooks-methods';
-import { JOBS } from '#/core.ts';
+import { JOBS } from '#/jobNames.ts';
 import { withOrg } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import { githubApps } from '#/db/github.ts';
 import { parseDelivery } from './payloads.ts';
-import type { Answer } from './setup.ts';
+import type { Answer } from '#/modules/public.ts';
 import { getApp } from './store.ts';
 
 /** A webhook's headers, as Express gives them. */

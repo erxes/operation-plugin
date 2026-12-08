@@ -1,4 +1,5 @@
 import type { PluginManifest } from '@erxes/core-contract';
+import { PRIORITY_LABELS } from '#/db/columns.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 
 /** Automation actions core can call at `/automations/actions/<type>`. */
@@ -28,13 +29,7 @@ const PRIORITY: Field = {
   label: 'Priority',
   type: 'select',
   required: false,
-  options: [
-    { value: '0', label: 'No priority' },
-    { value: '1', label: 'Urgent' },
-    { value: '2', label: 'High' },
-    { value: '3', label: 'Medium' },
-    { value: '4', label: 'Low' },
-  ],
+  options: PRIORITY_LABELS.map((label, value) => ({ value: String(value), label })),
 };
 
 const PROJECT_STATUS: Field = {

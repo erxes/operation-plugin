@@ -8,6 +8,8 @@ import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import { githubApps, githubSetups } from '#/db/github.ts';
 import { logger } from '#/logger.ts';
 import { writes } from '#/orpc.ts';
+import type { Answer } from '#/modules/public.ts';
+import { WebOrigin } from '#/modules/shared.ts';
 import { anonymous, asApp, isGone } from './client.ts';
 import { sealSecrets } from './secrets.ts';
 import { getApp, saveInstallation } from './store.ts';
@@ -21,14 +23,6 @@ const SETTINGS_PATH = '/operation/settings/github';
 
 /** A setup link works for an hour. */
 const SETUP_MS = 60 * 60_000;
-
-/** What a public route answers: a redirect, or a short text for the person who followed it. */
-export type Answer = { status: number; location?: string; text?: string };
-
-/** `https://acme.erxes.io`: an address with nothing after the host. */
-const Origin = z
-  .url({ protocol: /^https?$/ })
-  .refine((url) => new URL(url).origin === url, 'Send the address without a path');
 
 /** A GitHub organisation's login. */
 const Login = z.string().regex(/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i, 'Not a GitHub login');
@@ -59,7 +53,7 @@ const connect = writes(PERMISSIONS.githubManage)
     summary:
       'Start connecting GitHub: the URL and app manifest the browser posts; valid for 1 hour',
   })
-  .input(z.object({ origin: Origin, organization: Login.optional() }))
+  .input(z.object({ origin: WebOrigin, organization: Login.optional() }))
   .output(z.object({ url: z.string(), manifest: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const id = randomBytes(24).toString('base64url');

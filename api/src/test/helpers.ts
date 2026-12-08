@@ -1,4 +1,4 @@
-import type { PluginMember } from '@erxes/plugin-sdk';
+import type { DeliveredEvent, PluginMember } from '@erxes/plugin-sdk';
 import { sql } from 'drizzle-orm';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -28,6 +28,40 @@ export const as = (member: PluginMember) => ({ context: { member } });
 
 /** A fresh organisation id, so test cases don't see each other's rows. */
 export const newOrg = () => `org-${Math.random().toString(36).slice(2, 10)}`;
+
+/** A core event about a customer or company, as core delivers it to `/api/events`. */
+export const delivered = (
+  orgId: string,
+  type: string,
+  subject: { type: 'customer' | 'company'; id: string },
+  payload: Record<string, unknown> = {},
+): DeliveredEvent => {
+  const now = new Date().toISOString();
+
+  return {
+    id: `event-${type}`,
+    type,
+    organizationId: orgId,
+    createdAt: now,
+    data: {
+      id: `event-${type}`,
+      source: 'core',
+      type,
+      version: 1,
+      payload,
+      summary: null,
+      link: null,
+      occurredAt: now,
+      createdAt: now,
+      subjectType: subject.type,
+      subjectId: subject.id,
+      entityType: null,
+      entityId: null,
+      actorType: 'system',
+      actorId: null,
+    },
+  };
+};
 
 type Published = {
   type: string;
