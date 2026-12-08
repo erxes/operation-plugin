@@ -26,6 +26,7 @@ import { useMe } from '~/lib/me.ts';
 import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import type { Status, TaskFilter } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { DiscordLinkBanner } from '@/discord/DiscordLinkBanner.tsx';
 import { TASK_TYPE } from './record/taskRecord.ts';
 import { NoTasks, TasksBoard } from './TasksBoard.tsx';
 import { TasksList } from './TasksList.tsx';
@@ -232,6 +233,7 @@ export const TaskBoard = (props: BoardProps) => {
   return (
     <>
       {title && <BoardHeader title={title} create={create && (() => create())} filter={filter} />}
+      {title && teamId && <DiscordLinkBanner teamId={teamId} />}
       <div className="flex min-h-0 flex-1 flex-col">
         <ViewBar allLabel={t('all-tasks', 'All tasks')} tabs={props.mine ? <WhoTabs /> : undefined}>
           <ListFilter

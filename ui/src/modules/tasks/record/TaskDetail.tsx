@@ -38,6 +38,7 @@ import { ErrorState } from '~/components/States.tsx';
 import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { ESTIMATE_TYPES, type Task, type TaskChanges, type Team } from '~/lib/types.ts';
+import { DiscordReporter } from '@/discord/DiscordReporter.tsx';
 import { TaskGitHub } from '@/github/GitHubSection.tsx';
 import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
 import { useTask, useTaskSave } from './taskRecord.ts';
@@ -216,6 +217,7 @@ export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
     <div className="flex flex-col gap-4 p-3">
       <StateRows {...rows} />
       <TaskGitHub task={task} teamKey={team.key} disabled={rows.disabled} />
+      <DiscordReporter recordId={task.id} />
       <PlacementRows {...rows} />
       <ContactRows {...rows} />
       <PanelDescriptionField

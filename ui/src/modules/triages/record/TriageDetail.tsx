@@ -24,6 +24,7 @@ import { taskRef, textOrNull } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { useMember } from '~/lib/members.ts';
 import type { Team, Triage, TriageChanges } from '~/lib/types.ts';
+import { DiscordReporter } from '@/discord/DiscordReporter.tsx';
 import { TriageGitHub } from '@/github/GitHubSection.tsx';
 import { TriageReview, TriageReviewBar } from './TriageReview.tsx';
 import { useTriage, useTriageSave } from './triageRecord.ts';
@@ -126,6 +127,7 @@ export const TriageDetail = ({ contentId }: TRecordSlotProps) => {
         <TriageReviewBar triage={triage} />
         <GeneralRows {...rows} />
         <TriageGitHub triageId={triage.id} />
+        <DiscordReporter recordId={triage.id} />
         <ContactRows {...rows} />
         <PanelDescriptionField
           label={t('description', 'Description')}

@@ -7,22 +7,29 @@ import { ErrorState } from '~/components/States.tsx';
 import { teamIcon } from '~/components/teamIcon.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
+import { useMe } from '~/lib/me.ts';
 import { orpc } from '~/orpc.ts';
+import { TeamDiscordSection } from '@/discord/TeamDiscordSection.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { StatusesSection } from './StatusesSection.tsx';
 import { TeamGeneralSection } from './TeamGeneralSection.tsx';
 import { TeamMembersSection } from './TeamMembersSection.tsx';
 import { TemplatesSection } from './TemplatesSection.tsx';
 
-const TABS = ['general', 'members', 'statuses', 'templates'] as const;
+const TABS = ['general', 'members', 'statuses', 'templates', 'discord'] as const;
 
 type Tab = (typeof TABS)[number];
 
-/** Settings › Teams › a team: its settings, members, statuses and templates, one route each. */
+/**
+ * Settings › Teams › a team: its settings, members, statuses, templates and Discord channels,
+ * one route each. Discord shows to members who manage it.
+ */
 export const TeamSettingsPage = () => {
   const { t } = useTranslation('operation');
+  const me = useMe();
   const { teamId = '', tab: tabParam } = useParams();
-  const tab: Tab = TABS.find((candidate) => candidate === tabParam) ?? 'general';
+  const tabs = TABS.filter((candidate) => candidate !== 'discord' || me.can('discord.manage'));
+  const tab: Tab = tabs.find((candidate) => candidate === tabParam) ?? 'general';
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: teamId } }));
 
   const labels: Record<Tab, string> = {
@@ -30,6 +37,7 @@ export const TeamSettingsPage = () => {
     members: t('members', 'Members'),
     statuses: t('statuses', 'Statuses'),
     templates: t('templates', 'Templates'),
+    discord: 'Discord',
   };
 
   useLive(['teams', `statuses.${teamId}`], [orpc.teams.key(), orpc.statuses.key()]);
@@ -63,7 +71,7 @@ export const TeamSettingsPage = () => {
             aria-label={t('team-sections', 'Team sections')}
             className="flex flex-wrap gap-1 border-b pb-2"
           >
-            {TABS.map((section) => (
+            {tabs.map((section) => (
               <Link
                 key={section}
                 to={`${paths.settingsTeam(teamId)}/${section}`}
@@ -84,6 +92,7 @@ export const TeamSettingsPage = () => {
           {tab === 'members' && <TeamMembersSection team={team.data} />}
           {tab === 'statuses' && <StatusesSection teamId={teamId} />}
           {tab === 'templates' && <TemplatesSection team={team.data} />}
+          {tab === 'discord' && <TeamDiscordSection teamId={teamId} />}
         </>
       )}
     </SettingsPage>
