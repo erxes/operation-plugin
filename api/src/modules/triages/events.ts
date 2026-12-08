@@ -2,6 +2,7 @@ import { EVENTS, TIMELINES } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, publishEvents, subjectOf } from '#/db/core-functions.ts';
 import type { triages } from '#/db/schema.ts';
+import { queueDiscord } from '#/modules/discord/queue.ts';
 import {
   about,
   fieldChanges,
@@ -16,7 +17,7 @@ import {
 type Triage = typeof triages.$inferSelect;
 
 /** The team's triage page, with the request open. */
-const triageLink = (triage: Pick<Triage, 'id' | 'teamId'>) =>
+export const triageLink = (triage: Pick<Triage, 'id' | 'teamId'>) =>
   `/operation/team/${triage.teamId}/triage/${triage.id}`;
 
 const fieldsOf = ({ orgId: _org, description: _text, id, ...triage }: Triage) => ({
@@ -36,15 +37,15 @@ const aboutTriage = (actor: TimelineActor, triage: Triage, event: RecordEvent) =
     event,
   );
 
-/** Sent to `teamName`; its other members hear of it. */
-export const publishTriageCreated = (
+/** Sent to `teamName`; its other members and its Discord channels hear of it. */
+export const publishTriageCreated = async (
   tx: Tx,
   actor: TimelineActor,
   triage: Triage,
   teamName: string,
   userIds: string[],
-) =>
-  publishEvent(
+) => {
+  await publishEvent(
     tx,
     aboutTriage(actor, triage, {
       type: EVENTS.triageCreated,
@@ -58,6 +59,8 @@ export const publishTriageCreated = (
       ...subjectOf(triage),
     }),
   );
+  await queueDiscord(tx, triage, actor, [{ event: 'triageCreated' }]);
+};
 
 const FIELDS = [
   ['description', 'description'],
@@ -80,8 +83,8 @@ export const publishTriageChanges = (
     ),
   );
 
-export const publishDeclined = (tx: Tx, actor: TimelineActor, triage: Triage) =>
-  publishEvent(
+export const publishDeclined = async (tx: Tx, actor: TimelineActor, triage: Triage) => {
+  await publishEvent(
     tx,
     aboutTriage(actor, triage, {
       type: EVENTS.triageDeclined,
@@ -89,3 +92,7 @@ export const publishDeclined = (tx: Tx, actor: TimelineActor, triage: Triage) =>
       summary: `Declined ${triage.name}`,
     }),
   );
+  await queueDiscord(tx, triage, actor, [
+    { event: 'triageDeclined', reason: triage.declineReason },
+  ]);
+};

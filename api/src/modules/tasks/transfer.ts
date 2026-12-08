@@ -176,21 +176,26 @@ const importTasks = writes(PERMISSIONS.taskCreate)
       return [{ row, statusId, projectId }];
     });
 
-    // One at a time: each takes the team's next number.
+    // One at a time: each takes the team's next number. Discord hears nothing of an import.
     await inOrder(ready, ({ row, statusId, projectId }) =>
-      createTask(tx, member, {
-        teamId: input.teamId,
-        name: row.name,
-        description: row.description ?? null,
-        statusId,
-        priority: row.priority,
-        assigneeId: row.assigneeId ?? null,
-        projectId: projectId ?? null,
-        tagIds: (row.tagNames ?? []).flatMap((name) => names.tags.get(nameKey(name)) ?? []),
-        startDate: row.startDate ?? null,
-        targetDate: row.targetDate ?? null,
-        estimatePoint: row.estimatePoint ?? null,
-      }),
+      createTask(
+        tx,
+        member,
+        {
+          teamId: input.teamId,
+          name: row.name,
+          description: row.description ?? null,
+          statusId,
+          priority: row.priority,
+          assigneeId: row.assigneeId ?? null,
+          projectId: projectId ?? null,
+          tagIds: (row.tagNames ?? []).flatMap((name) => names.tags.get(nameKey(name)) ?? []),
+          startDate: row.startDate ?? null,
+          targetDate: row.targetDate ?? null,
+          estimatePoint: row.estimatePoint ?? null,
+        },
+        { skipDiscord: true },
+      ),
     );
 
     return { created: ready.length, errors: errors.toSorted((a, b) => a.line - b.line) };

@@ -245,7 +245,7 @@ const accept = writes(PERMISSIONS.triageConvert)
         companyId: triage.companyId,
         statusId: status?.id,
       },
-      { id: triage.id, createdBy: triage.createdBy, fromTriage: true },
+      { from: { id: triage.id, createdBy: triage.createdBy } },
     );
 
     await restoreLinks(tx, task.id, links);

@@ -7,6 +7,7 @@ import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { notFound, refused } from '#/orpc.ts';
 import { changesOf, checkDates, DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { firstStatusOf, getStatus } from '#/modules/statuses/statuses.ts';
+import { queueRemoval } from '#/modules/discord/cleanup.ts';
 import { queueIssueCreate, queueIssueSync } from '#/modules/github/queue.ts';
 import { checkTags } from '#/modules/tags/tags.ts';
 import { lockTeam } from '#/modules/teams/service.ts';
@@ -62,15 +63,23 @@ export type TaskChanges = z.infer<typeof TaskChanges>;
 /** Field values are set only once core has checked them: `setProperties`. */
 type CheckedChanges = TaskChanges & { propertiesData?: Record<string, unknown> };
 
+/** Where a task comes from besides a member's form. */
+type CreateOptions = {
+  /** A triage accepted as the task: it keeps the triage's `id` and `createdBy`. */
+  from?: { id: string; createdBy: string | null };
+  /** An import: Discord hears nothing of the tasks, as a flood of cards helps nobody. */
+  skipDiscord?: true;
+};
+
 /**
  * Without a status a task starts in the team's first to-do status (a task
- * from triage in its backlog). `id` and `createdBy` keep a triage's.
+ * from triage in its backlog).
  */
 export const createTask = async (
   tx: Tx,
   actor: Actor,
   input: CheckedNew,
-  from?: { id: string; createdBy: string | null; fromTriage: true },
+  { from, skipDiscord }: CreateOptions = {},
 ) => {
   checkDates(input.startDate, input.targetDate);
   await lockTeam(tx, input.teamId);
@@ -103,7 +112,7 @@ export const createTask = async (
   if (!task) throw notFound('task');
 
   await publishTaskCreated(tx, actor, task);
-  await publishFirstAssignee(tx, actor, task);
+  await publishFirstAssignee(tx, actor, task, { discord: !skipDiscord });
   await queueIssueCreate(tx, task);
 
   await liveSignal(tx, actor.orgId, 'tasks');
@@ -191,6 +200,8 @@ export const removeTasks = async (
   actor: { orgId: string; userId: string },
   ids: string[],
 ) => {
+  await queueRemoval(tx, actor.orgId, ids);
+
   const rows = await tx
     .delete(tasks)
     .where(inArray(tasks.id, ids))
