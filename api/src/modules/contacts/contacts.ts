@@ -1,13 +1,15 @@
 import type { DeliveredEvent } from '@erxes/plugin-sdk';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { withOrg } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
+import { liveSignal } from '#/db/core-functions.ts';
+import { discordCustomerChannels } from '#/db/discordCustomers.ts';
 import { projects, tasks, triages } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 
 // Tasks, projects and triage requests point at core's customers and
 // companies. When core merges or deletes one, these follow, as in the old
-// plugin.
+// plugin, and so do a company's Discord customer channels.
 
 export const CONTACT_EVENTS = [
   'core.customer.merged',
@@ -19,6 +21,37 @@ export const CONTACT_EVENTS = [
 const Merged = z.object({ mergedIds: z.array(z.string()).min(1) });
 
 const RECORDS = [tasks, projects, triages] as const;
+
+/**
+ * A company's Discord channels follow it: to the company it merged into, or away with it. A channel
+ * belongs to one company, so a merge never makes two rows for one channel.
+ */
+const followCompany = async (
+  tx: Tx,
+  event: DeliveredEvent,
+  verb: string | undefined,
+  companyId: string,
+) => {
+  const rows =
+    verb === 'merged'
+      ? await tx
+          .update(discordCustomerChannels)
+          .set({ companyId })
+          .where(
+            inArray(discordCustomerChannels.companyId, Merged.parse(event.data.payload).mergedIds),
+          )
+          .returning({ id: discordCustomerChannels.id })
+      : verb === 'deleted'
+        ? await tx
+            .delete(discordCustomerChannels)
+            .where(eq(discordCustomerChannels.companyId, companyId))
+            .returning({ id: discordCustomerChannels.id })
+        : [];
+
+  if (rows.length > 0) await liveSignal(tx, event.organizationId, 'discord');
+
+  return rows.length;
+};
 
 /** Applies one delivered contact event in its organisation; other events are ignored. */
 export const applyContactEvent = (event: DeliveredEvent) => {
@@ -51,6 +84,8 @@ export const applyContactEvent = (event: DeliveredEvent) => {
 
       changed += rows.length;
     });
+
+    if (kind === 'company') changed += await followCompany(tx, event, verb, subjectId);
 
     return changed;
   });
