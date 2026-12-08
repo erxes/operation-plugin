@@ -3,6 +3,8 @@ import { AppLayout, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { paths } from '~/layout/paths.ts';
+import { useMe } from '~/lib/me.ts';
+import { DiscordSettingsPage } from '@/discord/DiscordSettingsPage.tsx';
 import { GitHubSettingsPage } from '@/github/GitHubSettingsPage.tsx';
 import { GeneralSettingsPage } from './GeneralSettingsPage.tsx';
 import { NewTeamPage } from './NewTeamPage.tsx';
@@ -16,6 +18,7 @@ import { TemplatePage } from './TemplatePage.tsx';
 /** As core's own apps keep settings: their own sidebar, with the way back on top. */
 const SettingsSidebar = () => {
   const { t } = useTranslation('operation');
+  const me = useMe();
 
   return (
     <>
@@ -33,14 +36,16 @@ const SettingsSidebar = () => {
         <Sidebar.Group>
           <Sidebar.GroupContent>
             <Sidebar.Menu>
-              {SETTINGS_PAGES.map((page) => (
-                <NavigationMenuLinkItem
-                  key={page.path}
-                  to={page.path}
-                  name={t(page.key, page.label)}
-                  icon={page.icon}
-                />
-              ))}
+              {SETTINGS_PAGES.filter((page) => !page.permission || me.can(page.permission)).map(
+                (page) => (
+                  <NavigationMenuLinkItem
+                    key={page.path}
+                    to={page.path}
+                    name={t(page.key, page.label)}
+                    icon={page.icon}
+                  />
+                ),
+              )}
             </Sidebar.Menu>
           </Sidebar.GroupContent>
         </Sidebar.Group>
@@ -65,6 +70,7 @@ export const SettingsRoutes = () => {
         <Route path="teams/:teamId/templates/:templateId" element={<TemplatePage />} />
         <Route path="tags" element={<TagsSettingsPage />} />
         <Route path="github" element={<GitHubSettingsPage />} />
+        <Route path="discord" element={<DiscordSettingsPage />} />
         <Route path="receipts" element={<ReceiptsSettingsPage />} />
         <Route path="general" element={<GeneralSettingsPage />} />
         <Route path="*" element={<Navigate to={paths.settingsTeams} replace />} />

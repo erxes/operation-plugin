@@ -21,5 +21,6 @@ export const paths = {
   settingsTags: '/operation/settings/tags',
   settingsGeneral: '/operation/settings/general',
   settingsGitHub: '/operation/settings/github',
+  settingsDiscord: '/operation/settings/discord',
   settingsReceipts: '/operation/settings/receipts',
 };
