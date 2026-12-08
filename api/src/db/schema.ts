@@ -253,6 +253,8 @@ export const tasks = table(
     index('operation_tasks_project_idx').on(t.projectId),
     index('operation_tasks_cycle_idx').on(t.cycleId),
     index('operation_tasks_milestone_idx').on(t.milestoneId),
+    // A company's records, last updated first: Discord's `/tasks` pages through them.
+    index('operation_tasks_company_idx').on(t.orgId, t.companyId, t.updatedAt.desc()),
   ],
 );
 
@@ -282,6 +284,7 @@ export const triages = table(
     teamKey('triages', t),
     uniqueIndex('operation_triages_team_number_key').on(t.teamId, t.number),
     index('operation_triages_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id),
+    index('operation_triages_company_idx').on(t.orgId, t.companyId, t.updatedAt.desc()),
   ],
 );
 
