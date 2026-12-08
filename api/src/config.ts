@@ -30,6 +30,10 @@ const Env = z.object({
   /** GitHub's website and API: GitHub Enterprise Server's, or a test server's. */
   GITHUB_URL: z.url().default('https://github.com'),
   GITHUB_API_URL: z.url().default('https://api.github.com'),
+  /** Discord's REST API, or a test server's. */
+  DISCORD_API_URL: z.url().default('https://discord.com/api/v10'),
+  /** Discord's website, where a member signs in to link their account, or a test server's. */
+  DISCORD_URL: z.url().default('https://discord.com'),
   /** Traces go to this OTLP collector; the SDK reads the other OTEL_* variables itself. */
   OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
 });
@@ -49,5 +53,7 @@ export const config = {
   secretsKey: Buffer.from(env.SECRETS_KEY, 'base64'),
   githubUrl: env.GITHUB_URL.replace(/\/+$/, ''),
   githubApiUrl: env.GITHUB_API_URL.replace(/\/+$/, ''),
+  discordApiUrl: env.DISCORD_API_URL.replace(/\/+$/, ''),
+  discordUrl: env.DISCORD_URL.replace(/\/+$/, ''),
   tracing: Boolean(env.OTEL_EXPORTER_OTLP_ENDPOINT),
 };

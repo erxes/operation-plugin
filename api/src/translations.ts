@@ -41,5 +41,8 @@ export const TRANSLATIONS = {
     'Request declined': 'Хүсэлтээс татгалзсан',
     'Request accepted': 'Хүсэлт хүлээн авсан',
     'Linked on GitHub': 'GitHub-д холбогдсон',
+    'Connect Discord and choose the channels teams post to':
+      'Discord холбож, багуудын мэдэгдэл илгээх сувгийг сонгох',
+    'I am asked to link my Discord account': 'Discord бүртгэлээ холбохыг надаас хүссэн',
   },
 } satisfies PluginTranslations;

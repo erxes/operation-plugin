@@ -121,6 +121,41 @@ read(P.triageView, 'github.triageLinks');
 
 change(P.taskUpdate, 'github.createIssue', 'github.link', 'github.unlink');
 
+read(
+  P.discordManage,
+  'discord.connections',
+  'discord.botGuilds',
+  'discord.channels',
+  'discord.teamChannels',
+  'discord.teamMembers',
+  'discord.customerChannels',
+);
+
+read(P.taskView, 'discord.report');
+
+change(
+  P.discordManage,
+  'discord.connect',
+  'discord.disconnect',
+  'discord.saveTeamChannel',
+  'discord.removeTeamChannel',
+  'discord.sendTestMessage',
+  'discord.setClientSecret',
+  'discord.clearClientSecret',
+  'discord.setMemberLinking',
+  'discord.unlinkMember',
+  'discord.remindMember',
+  'discord.enableCommands',
+  'discord.disableCommands',
+  'discord.linkCustomerChannels',
+  'discord.saveCustomerChannel',
+  'discord.removeCustomerChannel',
+);
+
+read(P.teamView, 'discord.myAccount');
+
+change(P.teamView, 'discord.startLink', 'discord.confirmLink', 'discord.unlinkMine');
+
 const specOf = (path: string) => {
   const spec = SPEC[path];
 
