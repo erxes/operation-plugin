@@ -135,7 +135,8 @@ export const MemberField = ({
         <MemberPicker
           variant="ghost"
           iconOnly
-          className="shrink-0 opacity-0 group-hover/member:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+          // w-auto: the trigger is full width, which squeezed the chip beside it to nothing.
+          className="w-auto shrink-0 opacity-0 group-hover/member:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
           label={label}
           none={none}
           value={value}
