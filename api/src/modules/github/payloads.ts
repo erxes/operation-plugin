@@ -3,7 +3,11 @@ import { z } from 'zod';
 // The parts of GitHub's webhooks Operation reads. The webhook route parses a delivery into one of
 // these and queues it; the job parses it again, since it comes back from core's queue.
 
-const Person = z.object({ login: z.string(), avatar_url: z.string().nullish() });
+const Person = z.object({
+  login: z.string(),
+  avatar_url: z.string().nullish(),
+  html_url: z.string().nullish(),
+});
 
 const Repository = z.object({ id: z.number(), full_name: z.string() });
 
@@ -37,7 +41,10 @@ const PullRequest = z.object({
   merged_at: z.string().nullish(),
   updated_at: z.string(),
   user: Person.nullish(),
+  /** Who merged it, once merged. */
+  merged_by: Person.nullish(),
   head: z.object({ ref: z.string() }),
+  base: z.object({ ref: z.string() }).nullish(),
 });
 
 const Delivered = <E extends string, T extends z.ZodType>(event: E, data: T) =>

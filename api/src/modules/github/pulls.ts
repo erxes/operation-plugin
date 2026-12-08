@@ -1,4 +1,5 @@
-import { and, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { queuePullMerged } from '#/modules/discord/pullRequests.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import { githubLinks, githubPulls, githubRepos } from '#/db/github.ts';
@@ -193,6 +194,33 @@ const saveLinks = async (tx: Tx, pull: Pull, named: Named[]): Promise<Named[]> =
 };
 
 /**
+ * The first delivery that shows the pull request merged tells the Discord channels of the team
+ * working in its repository; a redelivery finds it told already.
+ */
+const announceMerge = async (tx: Tx, orgId: string, event: PullEvent, mergedAt: string) => {
+  const [first] = await tx
+    .update(githubPulls)
+    .set({ mergedAt: new Date(mergedAt) })
+    .where(
+      and(
+        eq(githubPulls.repoId, event.repository.id),
+        eq(githubPulls.number, event.pull_request.number),
+        isNull(githubPulls.mergedAt),
+      ),
+    )
+    .returning({ number: githubPulls.number });
+
+  const [repo] = first
+    ? await tx
+        .select({ teamId: githubRepos.teamId })
+        .from(githubRepos)
+        .where(eq(githubRepos.repoId, event.repository.id))
+    : [];
+
+  if (repo) await queuePullMerged(tx, orgId, repo.teamId, event, mergedAt);
+};
+
+/**
  * A pull request opened, edited, pushed to, closed or merged: its links follow it, and its tasks
  * move unless the organisation turned that off.
  */
@@ -220,6 +248,8 @@ export const applyPull = async (tx: Tx, app: App, installationId: number, event:
     .returning({ number: githubPulls.number });
 
   if (!current) return;
+
+  if (pr.merged_at) await announceMerge(tx, app.orgId, event, pr.merged_at);
 
   const refs = pullRefs({ title: pr.title, body: pr.body, branch: pr.head.ref });
   const linked = await saveLinks(tx, pull, await namedTasks(tx, refs, event.repository.id));
