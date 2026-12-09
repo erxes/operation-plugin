@@ -1,4 +1,5 @@
 import type { TDataValue } from 'erxes-ui';
+import { fromIsoDay } from '~/lib/format.ts';
 import type { Template } from '~/lib/types.ts';
 
 export type Draft = {
@@ -82,17 +83,21 @@ const fromTemplate = (defaults: Template['defaults'], draft: Draft): Partial<Dra
   companyId: pick(defaults.companyId, nullableString, draft.companyId),
 });
 
-/** What an opener fixed: a project's or a contact's Tasks tab, a board column. */
+/** What an opener fixed: a project's or a contact's Tasks tab, a board column, a timeline's day. */
 export type Opener = {
   projectId?: string;
   statusId?: string;
   customerId?: string | null;
   companyId?: string | null;
+  milestoneId?: string;
+  /** `yyyy-MM-dd` */
+  startDate?: string;
+  targetDate?: string;
 };
 
 /**
- * A template's fields, with what the opener fixed kept, so a task started in a project or for a
- * contact stays there. The template's milestone goes with its own project only.
+ * A template's fields, with what the opener fixed kept, so a task started in a project, for a
+ * contact or on a timeline's day stays there. The template's milestone goes with its own project only.
  */
 export const applyTemplate = (
   defaults: Template['defaults'],
@@ -107,6 +112,9 @@ export const applyTemplate = (
       projectId: opener.projectId,
       milestoneId: next.projectId === opener.projectId ? next.milestoneId : draft.milestoneId,
     }),
+    ...(opener.milestoneId && { milestoneId: opener.milestoneId }),
+    ...(opener.startDate && { startDate: fromIsoDay(opener.startDate) }),
+    ...(opener.targetDate && { targetDate: fromIsoDay(opener.targetDate) }),
     ...(opener.statusId && { statusId: opener.statusId }),
     ...(opener.customerId && { customerId: opener.customerId }),
     ...(opener.companyId && { companyId: opener.companyId }),

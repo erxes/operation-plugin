@@ -15,6 +15,9 @@ export type TaskFilter = Omit<Inputs['tasks']['list'], 'cursor' | 'limit'>;
 
 export type TaskPage = Outputs['tasks']['list'];
 
+/** The timeline's tasks in a window of days. */
+export type TaskSchedule = Outputs['tasks']['schedule'];
+
 export type TaskImportRow = Inputs['tasks']['import']['rows'][number];
 
 export type ProjectImportRow = Inputs['projects']['import']['rows'][number];

@@ -16,8 +16,8 @@ export const panel = (page: Page) =>
 export const teamPage = (teamId: string, name: 'tasks' | 'projects' | 'cycles' | 'triage') =>
   `/operation/team/${teamId}/${name}`;
 
-/** Switches a list's display (List, Board, Table) from its Display menu. */
-export const display = async (page: Page, name: 'List' | 'Board' | 'Table') => {
+/** Switches a list's display (List, Board, Table, Timeline) from its Display menu. */
+export const display = async (page: Page, name: 'List' | 'Board' | 'Table' | 'Timeline') => {
   await page.getByRole('button', { name: 'Display', exact: true }).first().click();
   await page.getByRole('button', { name, exact: true }).click();
   await page.keyboard.press('Escape');
