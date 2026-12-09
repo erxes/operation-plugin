@@ -44,7 +44,15 @@ read(P.statusView, 'statuses.list');
 
 change(P.statusManage, 'statuses.create', 'statuses.update', 'statuses.reorder', 'statuses.remove');
 
-read(P.taskView, 'tasks.list', 'tasks.counts', 'tasks.get', 'tasks.properties', 'tasks.export');
+read(
+  P.taskView,
+  'tasks.list',
+  'tasks.counts',
+  'tasks.schedule',
+  'tasks.get',
+  'tasks.properties',
+  'tasks.export',
+);
 
 read(P.taskView, 'templates.list', 'templates.get', 'tags.list');
 
