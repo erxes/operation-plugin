@@ -1,16 +1,24 @@
-import { IconInbox, IconLink, IconPlus, IconSquareCheck } from '@tabler/icons-react';
+import {
+  IconBriefcase,
+  IconCalendar,
+  IconClock,
+  IconInbox,
+  IconLink,
+  IconPlus,
+  IconClipboardText,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { type TRelationTabProps, useFormat, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { StatusIcon } from '~/components/icons.tsx';
-import { RecordRow, RecordRows } from '~/components/RecordRows.tsx';
+import { RecordDetail, RecordRow, RecordRows } from '~/components/RecordRows.tsx';
 import { useMe } from '~/lib/me.ts';
-import { STATUS_TYPE_COLORS, STATUS_TYPE_LABELS } from '~/lib/types.ts';
+import { useMembers } from '~/lib/members.ts';
 import { useLive } from '~/lib/live.ts';
 import { orpc, statusOf } from '~/orpc.ts';
 import { addOperationStyles } from '~/pluginStyles.ts';
 import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
+import { ProjectRecordRow } from '@/projects/ProjectRecordRow.tsx';
 import { TaskRecordRow } from '@/tasks/TaskRecordRow.tsx';
 import { TRIAGE_TYPE } from '@/triages/record/triageRecord.ts';
 import { contactField, PROJECT_CONNECT_TYPE, TASK_CONNECT_TYPE } from './connect/connectRecord.ts';
@@ -62,16 +70,28 @@ const TriageSection = (props: TRelationTabProps) => {
   if (!items.length && (!triages.error || statusOf(triages.error) === 403)) return null;
 
   return (
-    <RelationSection title={t('triages', 'Triages')} count={triages.data?.totalCount}>
+    <RelationSection
+      icon={<IconInbox />}
+      title={t('triages', 'Triages')}
+      count={triages.data?.totalCount}
+    >
       <RecordRows loading={false} error={triages.error} empty={false}>
         {items.map((triage) => (
           <RecordRow
             key={triage.id}
             onOpen={() => open({ contentType: TRIAGE_TYPE, contentId: triage.id })}
-            icon={<IconInbox aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+            icon={<IconInbox />}
             name={triage.name}
-            status={t('awaiting-review', 'Awaiting review')}
-            date={format.date(triage.createdAt)}
+            details={
+              <>
+                <RecordDetail icon={<IconClock aria-hidden className="size-3.5" />}>
+                  {t('awaiting-review', 'Awaiting review')}
+                </RecordDetail>
+                <RecordDetail icon={<IconCalendar aria-hidden className="size-3.5" />}>
+                  {format.date(triage.createdAt, 'MMM d')}
+                </RecordDetail>
+              </>
+            }
           />
         ))}
       </RecordRows>
@@ -79,7 +99,7 @@ const TriageSection = (props: TRelationTabProps) => {
   );
 };
 
-/** The contact's tasks, newest first, with Connect, New (a task or a triage) and Unlink. */
+/** The contact's tasks, open ones first, with Connect, New (a task or a triage) and Unlink. */
 const TaskSection = (props: TRelationTabProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
@@ -93,17 +113,18 @@ const TaskSection = (props: TRelationTabProps) => {
 
   const tasks = useQuery({
     ...orpc.tasks.list.queryOptions({
-      input: { customerIds, companyIds, limit: LIMIT, sort: 'created' },
+      input: { customerIds, companyIds, limit: LIMIT, sort: 'status' },
     }),
     enabled: hasContacts(props),
   });
 
   const items = tasks.data?.items ?? [];
+  const members = useMembers(items.map((task) => task.assigneeId));
 
   const choices: NewChoice[] = [
     me.can('task.create') && {
       key: 'task',
-      icon: <IconSquareCheck />,
+      icon: <IconClipboardText />,
       label: t('task', 'Task'),
       onSelect: () => openNew(TASK_TYPE, newDefaults(props)),
     },
@@ -117,6 +138,7 @@ const TaskSection = (props: TRelationTabProps) => {
 
   return (
     <RelationSection
+      icon={<IconClipboardText />}
       title={t('tasks', 'Tasks')}
       count={tasks.data?.totalCount}
       actions={
@@ -142,6 +164,7 @@ const TaskSection = (props: TRelationTabProps) => {
           <TaskRecordRow
             key={task.id}
             task={task}
+            assignee={members.get(task.assigneeId ?? '')}
             action={
               canLink &&
               task[field] === contentId && (
@@ -171,14 +194,13 @@ export const TasksTab = (props: TRelationTabProps) => (
 );
 
 /**
- * "Projects" on a customer or a company: their projects, newest first. A project opens on top in
+ * "Projects" on a customer or a company: their projects, open ones first. A project opens on top in
  * the same panel; Connect links an existing one, New starts one and Unlink takes one off.
  */
 export const ProjectsTab = (props: TRelationTabProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
-  const format = useFormat();
-  const { open, openNew } = useOpenRecord();
+  const { openNew } = useOpenRecord();
   const { customerIds, companyIds, contentType, contentId } = props;
   const field = contactField(contentType);
   const { unlink, unlinking } = useUnlink('project', field, contentId);
@@ -188,16 +210,18 @@ export const ProjectsTab = (props: TRelationTabProps) => {
 
   const projects = useQuery({
     ...orpc.projects.list.queryOptions({
-      input: { customerIds, companyIds, limit: LIMIT, sort: 'createdAt' },
+      input: { customerIds, companyIds, limit: LIMIT, sort: 'status' },
     }),
     enabled: hasContacts(props),
   });
 
   const items = projects.data?.items ?? [];
+  const leads = useMembers(items.map((project) => project.leadId));
 
   return (
     <div className="flex flex-col p-1">
       <RelationSection
+        icon={<IconBriefcase />}
         title={t('projects', 'Projects')}
         count={projects.data?.totalCount}
         actions={
@@ -227,19 +251,10 @@ export const ProjectsTab = (props: TRelationTabProps) => {
           empty={!items.length}
         >
           {items.map((project) => (
-            <RecordRow
+            <ProjectRecordRow
               key={project.id}
-              onOpen={() => open({ contentType: PROJECT_TYPE, contentId: project.id })}
-              icon={
-                <StatusIcon
-                  type={project.status}
-                  color={STATUS_TYPE_COLORS[project.status]}
-                  className="size-3.5"
-                />
-              }
-              name={project.name}
-              status={t(...(STATUS_TYPE_LABELS[project.status] ?? ['', '']))}
-              date={project.targetDate ? format.date(project.targetDate) : ''}
+              project={project}
+              lead={leads.get(project.leadId ?? '')}
               action={
                 canLink &&
                 project[field] === contentId && (

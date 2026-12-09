@@ -1,15 +1,13 @@
 import { IconPlus } from '@tabler/icons-react';
-import { Button, Spinner, type TRecordSlotProps, useFormat, useOpenRecord } from 'erxes-ui';
+import { Button, Spinner, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { StatusIcon } from '~/components/icons.tsx';
-import { RecordRow, RecordRows } from '~/components/RecordRows.tsx';
+import { RecordRows } from '~/components/RecordRows.tsx';
 import { ErrorState } from '~/components/States.tsx';
-import { taskRef } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
-import { STATUS_TYPE_LABELS } from '~/lib/types.ts';
+import { useMembers } from '~/lib/members.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
-import { useOpenTask } from '@/tasks/useOpenTask.ts';
-import { useTasks, useTeamsById } from '@/tasks/useTasks.ts';
+import { TaskRecordRow } from '@/tasks/TaskRecordRow.tsx';
+import { useTasks } from '@/tasks/useTasks.ts';
 import { CycleReport } from '@/cycles/CycleReport.tsx';
 import { useCycle } from './cycleRecord.ts';
 
@@ -20,26 +18,17 @@ import { useCycle } from './cycleRecord.ts';
 export const CycleTasksTab = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
-  const format = useFormat();
-  const openTask = useOpenTask();
   const { openNew } = useOpenRecord();
   const { data: cycle } = useCycle(contentId);
   const tasks = useTasks({ cycleId: contentId, sort: 'status' });
-  const teams = useTeamsById();
   const items = tasks.data?.pages.flatMap((page) => page.items) ?? [];
+  const members = useMembers(items.map((task) => task.assigneeId));
 
   return (
     <div className="flex flex-col gap-1 p-1">
       <RecordRows loading={tasks.isPending} error={tasks.error} empty={!items.length}>
         {items.map((task) => (
-          <RecordRow
-            key={task.id}
-            onOpen={() => openTask(task.id)}
-            icon={<StatusIcon type={task.statusType} className="size-3.5" />}
-            name={`${taskRef(teams.get(task.teamId)?.key, task.number)} ${task.name}`}
-            status={t(...(STATUS_TYPE_LABELS[task.statusType] ?? ['', '']))}
-            date={task.targetDate ? format.date(task.targetDate) : ''}
-          />
+          <TaskRecordRow key={task.id} task={task} assignee={members.get(task.assigneeId ?? '')} />
         ))}
       </RecordRows>
       {tasks.hasNextPage && (

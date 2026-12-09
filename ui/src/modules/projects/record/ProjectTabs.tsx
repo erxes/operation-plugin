@@ -6,6 +6,7 @@ import { ErrorState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
 import type { Project } from '~/lib/types.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
+import { useMembers } from '~/lib/members.ts';
 import { TaskRecordRow } from '@/tasks/TaskRecordRow.tsx';
 import { TaskBoard } from '@/tasks/TasksPage.tsx';
 import { useTasks } from '@/tasks/useTasks.ts';
@@ -20,6 +21,7 @@ const TaskRows = ({ project }: { project: Project }) => {
   const { openNew } = useOpenRecord();
   const query = useTasks({ projectId: project.id, sort: 'status' });
   const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const members = useMembers(tasks.map((task) => task.assigneeId));
 
   return (
     <div className="flex flex-col gap-1 p-1">
@@ -38,7 +40,7 @@ const TaskRows = ({ project }: { project: Project }) => {
       )}
       <RecordRows loading={query.isPending} error={query.error} empty={!tasks.length}>
         {tasks.map((task) => (
-          <TaskRecordRow key={task.id} task={task} />
+          <TaskRecordRow key={task.id} task={task} assignee={members.get(task.assigneeId ?? '')} />
         ))}
       </RecordRows>
       {query.hasNextPage && (

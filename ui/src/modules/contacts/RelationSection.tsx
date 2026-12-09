@@ -1,28 +1,34 @@
 import { IconChevronDown, IconPlus, IconUnlink } from '@tabler/icons-react';
-import { Button, DropdownMenu, Spinner } from 'erxes-ui';
+import { Button, cn, DropdownMenu, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
- * A group in a contact's tab: its title and count, its buttons (Connect, New) on the right, then
- * its rows.
+ * A group in a contact's tab: its icon, title and count, its buttons (Connect, New) on the right,
+ * then its rows.
  */
 export const RelationSection = ({
+  icon,
   title,
   count,
   actions,
   children,
 }: {
+  /** The kind's icon, as its rows show it. */
+  icon: ReactNode;
   title: string;
   count: number | undefined;
   actions?: ReactNode;
   children: ReactNode;
 }) => (
   <section aria-label={title} className="flex flex-col">
-    <header className="flex min-h-9 items-center gap-1.5 px-2">
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+    <header className="flex min-h-10 items-center gap-2 px-2">
+      <span aria-hidden="true" className="text-muted-foreground *:size-4">
+        {icon}
+      </span>
+      <h3 className="text-sm font-medium">{title}</h3>
       {count !== undefined && (
-        <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+        <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
       )}
       <div className="ml-auto flex items-center gap-0.5">{actions}</div>
     </header>
@@ -81,7 +87,10 @@ export const NewMenu = ({ choices }: { choices: NewChoice[] }) => {
   );
 };
 
-/** Unlink on a row: asks first (`useUnlink`). */
+/**
+ * Unlink on a row: asks first (`useUnlink`). It shows while the row is hovered or focused (and
+ * always on touch screens), so a list isn't a column of unlink icons.
+ */
 export const UnlinkButton = ({
   label,
   pending,
@@ -95,7 +104,11 @@ export const UnlinkButton = ({
     variant="ghost"
     size="icon"
     tone="muted"
-    className="size-7 flex-none"
+    className={cn(
+      'size-7 flex-none',
+      !pending &&
+        'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100',
+    )}
     aria-label={label}
     title={label}
     disabled={pending}

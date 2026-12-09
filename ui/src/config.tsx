@@ -8,7 +8,7 @@ import {
   IconLink,
   IconListCheck,
   IconRefresh,
-  IconSquareCheck,
+  IconClipboardText,
 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
@@ -124,7 +124,7 @@ export const CONFIG: IUIConfig = {
     {
       contentType: TASK_TYPE,
       title: 'Task',
-      icon: IconSquareCheck,
+      icon: IconClipboardText,
       detailPath: taskPath,
       Title: TaskTitle,
       Actions: TaskActions,
