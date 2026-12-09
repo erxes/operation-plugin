@@ -13,6 +13,7 @@ import {
   PanelSection,
   Spinner,
   type TRecordSlotProps,
+  usePanelExpanded,
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
@@ -104,13 +105,46 @@ const ContactRows = ({ triage, save, disabled }: RowsProps) => {
   );
 };
 
+/** The request's description, saved when you leave it. */
+const Description = ({ triage, save, disabled }: Omit<RowsProps, 'team'>) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <PanelDescriptionField
+      label={t('description', 'Description')}
+      value={triage.description ?? ''}
+      scope={`operation-triage.${triage.id}.description`}
+      readonly={disabled}
+      onSave={(description) => save({ description: textOrNull(description) })}
+    />
+  );
+};
+
+/** The Description tab, on the request's own page: the description with the page's width. */
+export const TriageDescriptionTab = ({ contentId }: TRecordSlotProps) => {
+  const me = useMe();
+  const { triage, error, retry } = useTriage(contentId);
+  const { save } = useTriageSave(contentId);
+
+  if (error) return <ErrorState error={error} retry={retry} />;
+
+  if (!triage) return <Spinner />;
+
+  return (
+    <div className="p-3">
+      <Description triage={triage} save={save} disabled={!me.can('triage.update')} />
+    </div>
+  );
+};
+
 /**
  * The Detail tab: a declined request's reason, then the request's fields as core draws a customer's. A
- * started Accept or Decline takes the tab's place until it is done or cancelled.
+ * started Accept or Decline takes the tab's place until it is done or cancelled. On the request's
+ * own page the description moves to its own tab.
  */
 export const TriageDetail = ({ contentId }: TRecordSlotProps) => {
-  const { t } = useTranslation('operation');
   const me = useMe();
+  const expanded = usePanelExpanded();
   const { triage, team, error, retry } = useTriage(contentId);
   const { save } = useTriageSave(contentId);
 
@@ -127,13 +161,7 @@ export const TriageDetail = ({ contentId }: TRecordSlotProps) => {
         <GeneralRows {...rows} />
         <TriageGitHub triageId={triage.id} />
         <ContactRows {...rows} />
-        <PanelDescriptionField
-          label={t('description', 'Description')}
-          value={triage.description ?? ''}
-          scope={`operation-triage.${triage.id}.description`}
-          readonly={rows.disabled}
-          onSave={(description) => save({ description: textOrNull(description) })}
-        />
+        {!expanded && <Description {...rows} />}
         <RecordMeta
           createdBy={triage.createdBy}
           createdAt={triage.createdAt}
