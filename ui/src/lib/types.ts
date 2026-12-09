@@ -71,6 +71,10 @@ export const STATUS_TYPES = {
   cancelled: 5,
 } as const;
 
+/** Done or cancelled: nothing left to do, so lists fade it and drop its due date. */
+export const isClosed = (statusType: number) =>
+  statusType === STATUS_TYPES.completed || statusType === STATUS_TYPES.cancelled;
+
 export const STATUS_TYPE_ORDER: number[] = [
   STATUS_TYPES.backlog,
   STATUS_TYPES.unstarted,

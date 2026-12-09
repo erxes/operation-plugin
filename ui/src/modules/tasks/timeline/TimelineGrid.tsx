@@ -97,7 +97,7 @@ const DueMark = ({ group, window }: { group: TimelineGroup; window: TimelineWind
       style={cssVariables}
     >
       <span aria-hidden className="size-2 shrink-0 rotate-45 rounded-xs bg-muted-foreground" />
-      {t('timeline-due', 'Due {{date}}', { date: date(group.due, 'MMM d') })}
+      {t('due-on', 'Due {{date}}', { date: date(group.due, 'MMM d') })}
     </span>
   );
 };

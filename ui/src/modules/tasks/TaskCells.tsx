@@ -23,7 +23,7 @@ import {
 } from '~/components/pickers.tsx';
 import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
-import { ESTIMATE_TYPES, STATUS_TYPES, type Task } from '~/lib/types.ts';
+import { ESTIMATE_TYPES, isClosed, type Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { useTaskUpdate } from './useTaskChanges.ts';
 import { useTaskMove } from './useTaskMove.ts';
@@ -260,8 +260,7 @@ export const TagsCell = ({ task }: CellProps) => {
 /** Open, and its due day has ended: a task due today isn't late yet; the date shows in red. */
 export const overdue = (task: Task) =>
   task.targetDate !== null &&
-  task.statusType !== STATUS_TYPES.completed &&
-  task.statusType !== STATUS_TYPES.cancelled &&
+  !isClosed(task.statusType) &&
   toIsoDay(new Date(task.targetDate)) < toIsoDay(new Date());
 
 export const DateCell = ({ task, field }: CellProps & { field: 'startDate' | 'targetDate' }) => {
