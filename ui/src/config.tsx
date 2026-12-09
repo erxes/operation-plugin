@@ -1,4 +1,5 @@
 import {
+  IconAlignLeft,
   IconBriefcase,
   IconChartLine,
   IconChecklist,
@@ -14,8 +15,38 @@ import { getI18n } from 'react-i18next';
 import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from '@/cycles/record/cycleRecord.ts';
 import { PROJECT_CONNECT_TYPE, TASK_CONNECT_TYPE } from '@/contacts/connect/connectRecord.ts';
 import { paths } from './layout/paths.ts';
-import { lazyNamed } from './lib/lazyNamed.ts';
 import { PLUGIN } from './orpc.ts';
+import {
+  ConnectDetail,
+  ConnectTitle,
+  CycleActions,
+  CycleDetail,
+  CycleNew,
+  CycleReportTab,
+  CycleTasksTab,
+  CycleTitle,
+  ProjectActions,
+  ProjectConnectNew,
+  ProjectDescriptionTab,
+  ProjectDetail,
+  ProjectMilestonesTab,
+  ProjectNew,
+  ProjectProgressTab,
+  ProjectsTab,
+  ProjectTasksTab,
+  ProjectTitle,
+  TaskActions,
+  TaskConnectNew,
+  TaskDetail,
+  TaskNew,
+  TasksTab,
+  TaskTitle,
+  TriageActions,
+  TriageDescriptionTab,
+  TriageDetail,
+  TriageNew,
+  TriageTitle,
+} from './recordSlots.ts';
 import { SETTINGS_PAGES } from '@/settings/settingsPages.ts';
 import {
   PROJECT_TIMELINE,
@@ -56,6 +87,7 @@ getI18n().addResourceBundle(
     Teams: 'Багууд',
     Tags: 'Шошго',
     General: 'Ерөнхий',
+    Description: 'Тайлбар',
     'Tasks & triages': 'Даалгавар ба хүсэлт',
     'Task connection': 'Даалгаврын холбоос',
     'Project connection': 'Төслийн холбоос',
@@ -66,152 +98,13 @@ getI18n().addResourceBundle(
   true,
 );
 
-// Each loads when a record or tab first shows it: web loads `./config` for every page.
-// The Mongolian text comes with the first of them, so `./config` stays small.
-const withText =
-  <T,>(load: () => Promise<T>) =>
-  async () => {
-    const [module, text] = await Promise.all([load(), import('./i18n/i18n.ts')]);
-
-    text.registerTranslations();
-
-    return module;
-  };
-
-const TaskTitle = lazyNamed(
-  withText(() => import('@/tasks/record/TaskPanel.tsx')),
-  'TaskTitle',
-);
-
-const TaskActions = lazyNamed(
-  withText(() => import('@/tasks/record/TaskPanel.tsx')),
-  'TaskActions',
-);
-
-const TaskDetail = lazyNamed(
-  withText(() => import('@/tasks/record/TaskDetail.tsx')),
-  'TaskDetail',
-);
-
-const TaskNew = lazyNamed(
-  withText(() => import('@/tasks/record/TaskNew.tsx')),
-  'TaskNew',
-);
-
-const TasksTab = lazyNamed(
-  withText(() => import('@/contacts/RelationTabs.tsx')),
-  'TasksTab',
-);
-
-const ProjectsTab = lazyNamed(
-  withText(() => import('@/contacts/RelationTabs.tsx')),
-  'ProjectsTab',
-);
-
-const ProjectTitle = lazyNamed(
-  withText(() => import('@/projects/record/ProjectPanel.tsx')),
-  'ProjectTitle',
-);
-
-const ProjectActions = lazyNamed(
-  withText(() => import('@/projects/record/ProjectPanel.tsx')),
-  'ProjectActions',
-);
-
-const ProjectDetail = lazyNamed(
-  withText(() => import('@/projects/record/ProjectDetail.tsx')),
-  'ProjectDetail',
-);
-
-const ProjectNew = lazyNamed(
-  withText(() => import('@/projects/record/ProjectNew.tsx')),
-  'ProjectNew',
-);
-
-const ProjectTasksTab = lazyNamed(
-  withText(() => import('@/projects/record/ProjectTabs.tsx')),
-  'ProjectTasksTab',
-);
-
-const ProjectMilestonesTab = lazyNamed(
-  withText(() => import('@/projects/record/ProjectTabs.tsx')),
-  'ProjectMilestonesTab',
-);
-
-const ProjectProgressTab = lazyNamed(
-  withText(() => import('@/projects/record/ProjectTabs.tsx')),
-  'ProjectProgressTab',
-);
-
-const CycleTitle = lazyNamed(
-  withText(() => import('@/cycles/record/CyclePanel.tsx')),
-  'CycleTitle',
-);
-
-const CycleActions = lazyNamed(
-  withText(() => import('@/cycles/record/CyclePanel.tsx')),
-  'CycleActions',
-);
-
-const CycleDetail = lazyNamed(
-  withText(() => import('@/cycles/record/CycleDetail.tsx')),
-  'CycleDetail',
-);
-
-const CycleNew = lazyNamed(
-  withText(() => import('@/cycles/record/CycleNew.tsx')),
-  'CycleNew',
-);
-
-const CycleTasksTab = lazyNamed(
-  withText(() => import('@/cycles/record/CycleTabs.tsx')),
-  'CycleTasksTab',
-);
-
-const CycleReportTab = lazyNamed(
-  withText(() => import('@/cycles/record/CycleTabs.tsx')),
-  'CycleReportTab',
-);
-
-const TriageTitle = lazyNamed(
-  withText(() => import('@/triages/record/TriagePanel.tsx')),
-  'TriageTitle',
-);
-
-const TriageActions = lazyNamed(
-  withText(() => import('@/triages/record/TriagePanel.tsx')),
-  'TriageActions',
-);
-
-const TriageDetail = lazyNamed(
-  withText(() => import('@/triages/record/TriageDetail.tsx')),
-  'TriageDetail',
-);
-
-const TriageNew = lazyNamed(
-  withText(() => import('@/triages/record/TriageNew.tsx')),
-  'TriageNew',
-);
-
-const TaskConnectNew = lazyNamed(
-  withText(() => import('@/contacts/connect/ConnectNew.tsx')),
-  'TaskConnectNew',
-);
-
-const ProjectConnectNew = lazyNamed(
-  withText(() => import('@/contacts/connect/ConnectNew.tsx')),
-  'ProjectConnectNew',
-);
-
-const ConnectTitle = lazyNamed(
-  withText(() => import('@/contacts/connect/ConnectSlots.tsx')),
-  'ConnectTitle',
-);
-
-const ConnectDetail = lazyNamed(
-  withText(() => import('@/contacts/connect/ConnectSlots.tsx')),
-  'ConnectDetail',
-);
+/** On a record's own page the description gets a tab; the narrow panel keeps it in Detail. */
+const DESCRIPTION_TAB = {
+  value: 'description',
+  label: 'Description',
+  icon: IconAlignLeft,
+  expandedOnly: true,
+};
 
 /** Core's customers and companies, where the relation tabs show. */
 const CONTACT_HOSTS = ['core:customer', 'core:company'];
@@ -251,6 +144,7 @@ export const CONFIG: IUIConfig = {
       Detail: ProjectDetail,
       New: ProjectNew,
       tabs: [
+        { ...DESCRIPTION_TAB, component: ProjectDescriptionTab },
         { value: 'tasks', label: 'Tasks', icon: IconListCheck, component: ProjectTasksTab },
         {
           value: 'milestones',
@@ -293,6 +187,7 @@ export const CONFIG: IUIConfig = {
       Actions: TriageActions,
       Detail: TriageDetail,
       New: TriageNew,
+      tabs: [{ ...DESCRIPTION_TAB, component: TriageDescriptionTab }],
       contacts: triageContacts,
       activity: TRIAGE_TIMELINE,
     },
