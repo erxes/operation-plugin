@@ -1,6 +1,7 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { call } from '@orpc/server';
 import { DISCORD_EVENTS } from '#/db/discord.ts';
+import { JOBS } from '#/jobNames.ts';
 import { router } from '#/router.ts';
 import { type Api, type Queued, attemptJob, runJob, runJobs, startApi, takeJobs } from './api.ts';
 import { BOT_TOKEN, fakeDiscord, GUILD } from './discord.ts';
@@ -127,6 +128,9 @@ export const discordWorld = async () => {
       signing: { timestamp?: string; signature?: string } = {},
     ) => interact(api, orgId, interaction, { ...signing, respond: discord.respond }),
     takeJobs,
+    /** Takes the organisation's queued jobs, keeping the `discord.deliver` ones. */
+    takeDeliveries: async (orgId: string) =>
+      (await takeJobs(orgId)).filter((job) => job.name === JOBS.discordDeliver),
     runJobs: (orgId: string) => runJobs(api, orgId),
     runJob: (orgId: string, job: Queued) => runJob(api, orgId, job),
     attemptJob: (orgId: string, job: Queued) => attemptJob(api, orgId, job),

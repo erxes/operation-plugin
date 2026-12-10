@@ -35,6 +35,9 @@ const urlOf = (orgId: string) =>
 
 const ELSEWHERE = 'https://bots.example.com/interactions';
 
+/** The application's commands in the fake server. */
+const SERVER_COMMANDS = /^\/applications\/9001\/guilds\/111\/commands$/;
+
 describe('turning slash commands on', () => {
   it('turns them on when a server connects: the endpoint points at erxes and both commands are registered', async () => {
     world.discord.setEndpoint('9001', null);
@@ -125,6 +128,67 @@ describe('turning slash commands off', () => {
 
     world.discord.clearCommands('9001');
   });
+
+  it('turns them off once the bot lost the commands scope, and stays on when Discord fails', async () => {
+    world.discord.setEndpoint('9001', null);
+
+    const { admin, connection } = await world.connected();
+
+    const turnOff = () =>
+      failure(call(router.discord.disableCommands, { connectionId: connection.id }, as(admin)));
+
+    const registeredAt = async () =>
+      (await call(router.discord.connections, {}, as(admin)))[0]?.commandsRegisteredAt;
+
+    world.discord.fail('GET', SERVER_COMMANDS, 500);
+
+    // Discord's own failure reaches the member unchanged, as a server error.
+    const outage = await turnOff();
+
+    expect(outage.code).toBe('thrown');
+    expect(outage.message).toContain('Discord answered 500: Refused');
+    expect(await registeredAt()).toBeInstanceOf(Date);
+
+    world.discord.fail('GET', SERVER_COMMANDS, 403, 50_001);
+
+    expect((await turnOff()).code).toBe('ok');
+    expect(await registeredAt()).toBeNull();
+
+    world.discord.clearCommands('9001');
+  });
+});
+
+describe('a failed turn-on', () => {
+  it('says why: an address Discord could not reach, or a bot without the commands scope', async () => {
+    world.discord.setEndpoint('9001', null);
+
+    const { orgId, admin, connection } = await world.connected();
+
+    await call(router.discord.disableCommands, { connectionId: connection.id }, as(admin));
+    world.discord.setEndpoint('9001', null);
+
+    const turnOn = () =>
+      failure(call(router.discord.enableCommands, { connectionId: connection.id }, as(admin)));
+
+    world.discord.fail('PATCH', /^\/applications\/@me$/, 400);
+
+    expect(await turnOn()).toEqual({
+      code: 'BAD_REQUEST',
+      message: `Discord could not reach erxes at ${urlOf(orgId)}. Make sure the address is public and try again.`,
+    });
+
+    const scope =
+      'The bot may not add slash commands to this server. Add it again with the applications.commands scope.';
+
+    world.discord.fail('POST', SERVER_COMMANDS, 403, 50_001);
+
+    expect(await turnOn()).toEqual({ code: 'BAD_REQUEST', message: scope });
+    expect(await call(router.discord.connections, {}, as(admin))).toMatchObject([
+      { commandsRegisteredAt: null, commandsError: scope },
+    ]);
+
+    world.discord.clearCommands('9001');
+  });
 });
 
 describe('releasing a bot', () => {
@@ -190,6 +254,43 @@ describe('older command definitions', () => {
     const [listed] = await call(router.discord.connections, {}, as(memberOf(orgId, 'admin')));
 
     expect(listed?.commandsVersion).toMatch(/^[\da-f]{64}$/);
+  });
+
+  it('a re-registration retries Discord trouble, keeps a refusal, and does nothing once they are off', async () => {
+    world.discord.setEndpoint('9001', null);
+
+    const { orgId, admin, connection } = await world.withCustomers();
+
+    await withOrg(orgId, (tx) =>
+      tx
+        .update(discordConnections)
+        .set({ commandsVersion: 'old' })
+        .where(eq(discordConnections.id, connection.id)),
+    );
+    await world.takeJobs(orgId);
+    await world.interact(orgId, slash(UPDATES, 'tasks'));
+
+    const [job] = (await world.takeJobs(orgId)).filter(
+      (each) => each.name === JOBS.discordCommands,
+    );
+
+    if (!job) throw new Error('No commands job queued');
+
+    world.discord.fail('POST', SERVER_COMMANDS, 500);
+
+    expect((await world.attemptJob(orgId, job)).status).toBe(500);
+
+    world.discord.fail('POST', SERVER_COMMANDS, 400);
+
+    expect((await world.attemptJob(orgId, job)).status).toBe(204);
+    expect(await call(router.discord.connections, {}, as(admin))).toMatchObject([
+      { commandsVersion: 'old', commandsError: 'Discord answered 400: Refused' },
+    ]);
+
+    await call(router.discord.disableCommands, { connectionId: connection.id }, as(admin));
+    await world.runJob(orgId, job);
+
+    expect(world.discord.commandsIn('9001')).toEqual([]);
   });
 });
 

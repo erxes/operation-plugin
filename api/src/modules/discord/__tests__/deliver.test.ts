@@ -1,6 +1,5 @@
 import { call } from '@orpc/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { JOBS } from '#/jobNames.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { router } from '#/router.ts';
@@ -33,8 +32,7 @@ const Embed = z
 const embedOf = (body: Record<string, unknown> | undefined) =>
   z.object({ embeds: z.array(Embed) }).safeParse(body).data?.embeds[0];
 
-const discordJobs = async (orgId: string) =>
-  (await world.takeJobs(orgId)).filter((job) => job.name === JOBS.discordDeliver);
+const discordJobs = (orgId: string) => world.takeDeliveries(orgId);
 
 /** A connected organisation with a new request, its card posted. */
 const requested = async () => {
@@ -257,94 +255,5 @@ describe('new tasks with an assignee', () => {
 
     expect(imported.created).toBe(2);
     expect(await discordJobs(orgId)).toEqual([]);
-  });
-});
-
-describe('when Discord refuses', () => {
-  it('keeps why on the channel when the bot lost access, without retrying', async () => {
-    const { orgId, admin, team } = await world.connected();
-
-    world.discord.fail('POST', /^\/channels\/201\/messages$/, 403, 50_001);
-    await call(router.triages.create, { teamId: team.id, name: 'Hidden' }, as(admin));
-    await world.runJobs(orgId);
-
-    expect(await call(router.discord.teamChannels, { teamId: team.id }, as(admin))).toMatchObject([
-      { lastError: "The bot can't post in this channel. Check its permissions in Discord." },
-    ]);
-  });
-
-  it('breaks the connection on a refused token, and posts nothing more', async () => {
-    const { orgId, admin, team } = await world.connected();
-    const before = world.discord.messagesIn(GENERAL).length;
-
-    world.discord.fail('POST', /^\/channels\/201\/messages$/, 401);
-    await call(router.triages.create, { teamId: team.id, name: 'One' }, as(admin));
-    await world.runJobs(orgId);
-    await call(router.triages.create, { teamId: team.id, name: 'Two' }, as(admin));
-    await world.runJobs(orgId);
-
-    expect(await call(router.discord.connections, {}, as(admin))).toMatchObject([
-      { status: 'broken', statusReason: 'Discord refused the bot token. Update the token.' },
-    ]);
-    expect(world.discord.messagesIn(GENERAL).length).toBe(before);
-  });
-
-  it('asks core to retry when Discord rate limits, then posts once', async () => {
-    const { orgId, admin, team } = await world.connected();
-    const before = world.discord.messagesIn(GENERAL).length;
-
-    world.discord.fail('POST', /^\/channels\/201\/messages$/, 429);
-    await call(router.triages.create, { teamId: team.id, name: 'Later' }, as(admin));
-
-    const [job] = await discordJobs(orgId);
-
-    if (!job) throw new Error('No Discord job queued');
-
-    expect((await world.attemptJob(orgId, job)).status).toBe(500);
-    expect((await world.attemptJob(orgId, job)).status).toBe(204);
-    expect(world.discord.messagesIn(GENERAL).length - before).toBe(1);
-  });
-});
-
-describe('a delivery', () => {
-  it('ends when its channel was removed while it posted', async () => {
-    const { orgId, admin, team, channel } = await world.connected();
-    const before = world.discord.messagesIn(GENERAL).length;
-
-    await call(router.triages.create, { teamId: team.id, name: 'Gone midway' }, as(admin));
-
-    const [job] = await discordJobs(orgId);
-
-    if (!job) throw new Error('No Discord job queued');
-
-    world.discord.intercept('POST', /^\/channels\/201\/messages$/, async () => {
-      await call(router.discord.removeTeamChannel, { id: channel.id }, as(admin));
-
-      return undefined;
-    });
-
-    expect((await world.attemptJob(orgId, job)).status).toBe(204);
-    expect(world.discord.messagesIn(GENERAL).length - before).toBe(1);
-    expect(await call(router.discord.teamChannels, { teamId: team.id }, as(admin))).toEqual([]);
-  });
-
-  it("keeps an answer it can't read as the channel's error, without retrying", async () => {
-    const { orgId, admin, team } = await world.connected();
-
-    await call(router.triages.create, { teamId: team.id, name: 'Garbled' }, as(admin));
-
-    const [job] = await discordJobs(orgId);
-
-    if (!job) throw new Error('No Discord job queued');
-
-    world.discord.intercept('POST', /^\/channels\/201\/messages$/, () =>
-      Promise.resolve(Response.json({ unexpected: true })),
-    );
-
-    expect((await world.attemptJob(orgId, job)).status).toBe(204);
-
-    const [saved] = await call(router.discord.teamChannels, { teamId: team.id }, as(admin));
-
-    expect(saved?.lastError).toContain('id');
   });
 });

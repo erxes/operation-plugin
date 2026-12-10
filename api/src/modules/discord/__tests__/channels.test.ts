@@ -160,6 +160,72 @@ describe("a team's Discord channels", () => {
   });
 });
 
+/** The error a member's call ends with, as its code and words. */
+const refusalOf = (promise: Promise<unknown>) =>
+  promise.then(
+    () => ({ code: 'ok', message: '' }),
+    (error: unknown) =>
+      error instanceof ORPCError
+        ? { code: String(error.code), message: error.message }
+        : { code: 'thrown', message: String(error) },
+  );
+
+describe('a refusal a member meets', () => {
+  it('says to wait, what Discord said of the server or channel, or why the token failed', async () => {
+    const { admin, connection, channel } = await world.connected();
+    const CHANNELS = /^\/guilds\/111\/channels$/;
+    const POSTS = /^\/channels\/201\/messages$/;
+
+    const listChannels = () =>
+      call(router.discord.channels, { connectionId: connection.id }, as(admin));
+
+    const sendTest = () => call(router.discord.sendTestMessage, { id: channel.id }, as(admin));
+
+    world.discord.fail('GET', CHANNELS, 429);
+
+    expect(await refusalOf(listChannels())).toEqual({
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Discord asks to wait. Try again in a few seconds.',
+    });
+
+    world.discord.fail('GET', CHANNELS, 404, 10_004);
+
+    expect(await refusalOf(listChannels())).toEqual({
+      code: 'BAD_REQUEST',
+      message: 'Discord answered 404: Refused',
+    });
+
+    world.discord.fail('GET', CHANNELS, 500);
+
+    // Discord's own failure reaches the member unchanged, as a server error.
+    const outage = await refusalOf(listChannels());
+
+    expect(outage.code).toBe('thrown');
+    expect(outage.message).toContain('Discord answered 500: Refused');
+
+    world.discord.fail('POST', POSTS, 403, 50_013);
+
+    expect(await refusalOf(sendTest())).toEqual({
+      code: 'BAD_REQUEST',
+      message: "The bot can't post in this channel. Check its permissions in Discord.",
+    });
+
+    world.discord.fail('POST', POSTS, 404, 10_003);
+
+    expect(await refusalOf(sendTest())).toEqual({
+      code: 'BAD_REQUEST',
+      message: 'The Discord channel no longer exists.',
+    });
+
+    world.discord.fail('GET', CHANNELS, 401);
+
+    expect(await refusalOf(listChannels())).toEqual({
+      code: 'BAD_REQUEST',
+      message: 'Discord refused the bot token. Update the token.',
+    });
+  });
+});
+
 describe("another organisation's team channels", () => {
   it('are out of reach', async () => {
     const { team, connection, channel } = await world.connected();

@@ -87,6 +87,11 @@ export const oauthAnswer = async (store: OAuthStore, request: Request, path: str
 
   if (!clientOf(authorization)) return json({ error: 'invalid_client' }, 401);
 
+  // Discord's token endpoints read only a form.
+  if (request.headers.get('content-type') !== 'application/x-www-form-urlencoded') {
+    return json({ error: 'invalid_request', error_description: 'Send a form' }, 400);
+  }
+
   const form = new URLSearchParams(await request.text());
 
   if (path === '/oauth2/token/revoke') {

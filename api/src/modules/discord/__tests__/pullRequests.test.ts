@@ -1,5 +1,6 @@
 import { call } from '@orpc/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { DISCORD_EVENTS } from '#/db/discord.ts';
 import { JOBS } from '#/jobNames.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { router } from '#/router.ts';
@@ -42,6 +43,16 @@ const merged = (number: number, merged_at: string | null = tick()) => ({
   sender: { login: 'hubot', type: 'User' },
 });
 
+/** Pull request `number` merged with `body`, its author, merger and base branch left out. */
+const bare = (number: number, body: string) => {
+  const payload = merged(number);
+
+  return {
+    ...payload,
+    pull_request: { ...payload.pull_request, body, user: null, merged_by: null, base: null },
+  };
+};
+
 /** A connected organisation whose team `Core` works in `acme/web`. */
 const working = async () => {
   const org = await world.connected();
@@ -61,6 +72,23 @@ const working = async () => {
 };
 
 const newSince = (count: number) => world.discord.messagesIn(GENERAL).slice(count);
+
+/** The merge announcement GitHub's delivery of pull request `number` queues, not run yet. */
+const announcementOf = async (org: Awaited<ReturnType<typeof working>>, number: number) => {
+  await webhook(world.api, org.orgId, { event: 'pull_request', payload: merged(number) });
+
+  const events = (await world.takeJobs(org.orgId)).filter((job) => job.name === JOBS.githubEvent);
+
+  await inOrder(events, (job) => world.runJob(org.orgId, job));
+
+  const [announce] = (await world.takeJobs(org.orgId)).filter(
+    (job) => job.name === JOBS.discordPullRequest,
+  );
+
+  if (!announce) throw new Error('No merge announcement queued');
+
+  return announce;
+};
 
 describe('a merged pull request', () => {
   it("posts one purple message to the team's channel, however often GitHub delivers it", async () => {
@@ -170,5 +198,91 @@ describe('a merged pull request', () => {
       content: '@everyone 🔀 PR #11 merged in acme/web',
       allowed_mentions: { parse: ['everyone'] },
     });
+  });
+
+  it('shows images as links, drops an unclosed comment, and leaves out what GitHub did not send', async () => {
+    const org = await working();
+    const before = world.discord.messagesIn(GENERAL).length;
+
+    await inOrder(
+      [
+        bare(
+          12,
+          'Adds <img alt="logo" src="https://img.example/b.png"> and ![ ](https://img.example/c.png)<img alt="none">.\n<!-- left open',
+        ),
+        bare(13, ''),
+      ],
+      async (payload) => {
+        await webhook(world.api, org.orgId, { event: 'pull_request', payload });
+        await world.runJobs(org.orgId);
+      },
+    );
+
+    const [images, empty] = newSince(before);
+
+    const shown = {
+      fields: [{ name: 'Repository', value: 'acme/web' }],
+      footer: { text: '🔀 Pull request merged' },
+    };
+
+    expect(images?.body).toMatchObject({
+      embeds: [
+        {
+          ...shown,
+          description:
+            'Adds [image](https://img.example/b.png) and [image](https://img.example/c.png).',
+        },
+      ],
+    });
+    expect(empty?.body).toMatchObject({
+      embeds: [{ ...shown, description: '*No description provided.*' }],
+    });
+  });
+
+  it('posts nothing when its channel was turned off before the job ran', async () => {
+    const org = await working();
+    const announce = await announcementOf(org, 14);
+
+    await call(
+      router.discord.saveTeamChannel,
+      {
+        id: org.channel.id,
+        teamId: org.team.id,
+        connectionId: org.connection.id,
+        channelId: GENERAL,
+        events: [...DISCORD_EVENTS],
+        isActive: false,
+      },
+      as(org.admin),
+    );
+
+    const before = world.discord.messagesIn(GENERAL).length;
+
+    await world.runJob(org.orgId, announce);
+
+    expect(newSince(before)).toEqual([]);
+  });
+
+  it("retries Discord's trouble, and keeps a refusal on the channel without retrying", async () => {
+    const org = await working();
+    const before = world.discord.messagesIn(GENERAL).length;
+    const announce = await announcementOf(org, 15);
+
+    const lastError = async () =>
+      (await call(router.discord.teamChannels, { teamId: org.team.id }, as(org.admin)))[0]
+        ?.lastError;
+
+    world.discord.fail('POST', /^\/channels\/201\/messages$/, 500);
+
+    expect((await world.attemptJob(org.orgId, announce)).status).toBe(500);
+    expect(await lastError()).toBe('Discord answered 500: Refused');
+
+    world.discord.fail('POST', /^\/channels\/201\/messages$/, 403, 50_013);
+
+    expect((await world.attemptJob(org.orgId, announce)).status).toBe(204);
+    expect(await lastError()).toBe(
+      "The bot can't post in this channel. Check its permissions in Discord.",
+    );
+    expect(newSince(before)).toEqual([]);
   });
 });

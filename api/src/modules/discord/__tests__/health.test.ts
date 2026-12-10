@@ -1,5 +1,6 @@
 import { call } from '@orpc/server';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { inOrder } from '#/lib/sequence.ts';
 import { router } from '#/router.ts';
 import { people } from '#/test/core.ts';
 import { BOT_TOKEN, GUILD } from '#/test/discord.ts';
@@ -79,6 +80,36 @@ describe('a refused post', () => {
     await request(org, 'Back');
 
     expect(world.discord.messagesIn(GENERAL).length - before).toBe(1);
+  });
+
+  it('breaks the connection once the bot left, whether the post met Unknown Channel or Unknown Guild', async () => {
+    await inOrder([10_003, 10_004], async (code) => {
+      const org = await world.connected();
+
+      world.discord.leave();
+      world.discord.fail('POST', /^\/channels\/201\/messages$/, 404, code);
+      await request(org, `Gone ${code}`);
+
+      expect(await connectionOf(org)).toMatchObject({ status: 'broken', statusReason: BOT_LEFT });
+
+      world.discord.rejoin();
+    });
+  });
+
+  it('keeps the connection when Discord fails to say where the bot is, and breaks it on Missing Access', async () => {
+    const org = await world.connected();
+
+    world.discord.fail('POST', /^\/channels\/201\/messages$/, 403, 50_001);
+    world.discord.fail('GET', /^\/guilds\/111$/, 500);
+    await request(org, 'Unsure');
+
+    expect(await connectionOf(org)).toMatchObject({ status: 'active' });
+
+    world.discord.fail('POST', /^\/channels\/201\/messages$/, 403, 50_001);
+    world.discord.fail('GET', /^\/guilds\/111$/, 403, 50_001);
+    await request(org, 'Locked out');
+
+    expect(await connectionOf(org)).toMatchObject({ status: 'broken', statusReason: BOT_LEFT });
   });
 
   it("keeps a customer channel's Unknown Channel on it while the bot is in the server", async () => {

@@ -70,11 +70,20 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 const BodySchema = z.record(z.string(), z.unknown());
 
+/** Like Discord, the fake reads a body only when the request says it is JSON. */
 const bodyOf = async (request: Request) => {
   const text = await request.text();
+  const isJson = request.headers.get('content-type') === 'application/json';
 
-  return text ? BodySchema.parse(JSON.parse(text)) : {};
+  return text && isJson ? BodySchema.parse(JSON.parse(text)) : {};
 };
+
+const invalidForm = () => json({ message: 'Invalid Form Body', code: 50_035 }, 400);
+
+/** A nonce Discord takes: a string of 25 characters at most, or a whole number. */
+const Nonce = z.union([z.string().max(25), z.number().int()]).optional();
+
+const SHOWN = ['content', 'embeds', 'components'];
 
 /** Discord ids sort as numbers: the longer one is bigger. */
 const byId = (a: { id: string }, b: { id: string }) =>
@@ -91,8 +100,20 @@ const guildPage = (store: Store, query: URLSearchParams) => {
   );
 };
 
+/**
+ * Posts a message. As on Discord, a nonce must be valid, and only `enforce_nonce` makes a repeat
+ * get the first message back.
+ */
 const post = (store: Store, channelId: string, body: Body) => {
-  const nonce = typeof body.nonce === 'string' ? body.nonce : '';
+  if (!SHOWN.some((key) => key in body)) {
+    return json({ message: 'Cannot send an empty message', code: 50_006 }, 400);
+  }
+
+  const parsed = Nonce.safeParse(body.nonce);
+
+  if (!parsed.success) return invalidForm();
+
+  const nonce = body.enforce_nonce === true && parsed.data !== undefined ? String(parsed.data) : '';
   const known = store.nonces.get(nonce);
 
   if (known) return json(store.messages.get(known));
