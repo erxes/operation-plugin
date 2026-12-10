@@ -1,10 +1,10 @@
-import { call, ORPCError } from '@orpc/server';
+import { call } from '@orpc/server';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { router } from '#/router.ts';
 import { DISCORD_USERS } from '#/test/discordOAuth.ts';
 import { type DiscordWorld, discordWorld, WEB_ORIGIN } from '#/test/discordFlow.ts';
-import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { as, failure, memberOf, newOrg } from '#/test/helpers.ts';
 
 let world: DiscordWorld;
 
@@ -24,15 +24,6 @@ const ACCOUNT_PAGE = `${WEB_ORIGIN}/operation/settings/discord?tab=account`;
 
 const EXPIRED =
   'This Discord sign-in has expired or was started from another erxes account. Start again from your own account.';
-
-const failure = (promise: Promise<unknown>) =>
-  promise.then(
-    () => ({ code: 'ok', message: '' }),
-    (error: unknown) =>
-      error instanceof ORPCError
-        ? { code: String(error.code), message: error.message }
-        : { code: 'thrown', message: String(error) },
-  );
 
 /** Where erxes sent the browser, and what the account page reads from it. */
 const landing = (response: Response) => {

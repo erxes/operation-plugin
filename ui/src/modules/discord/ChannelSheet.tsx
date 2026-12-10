@@ -11,7 +11,10 @@ import { ChannelEvents, type EventSettings } from './ChannelEvents.tsx';
 import { DEFAULT_EVENTS } from './discord.ts';
 import { SheetActions } from './SheetActions.tsx';
 
-/** The connected server's text channels; one the team posts to already is left out. */
+/**
+ * The connected server's text channels. One the team posts to already is left out, and so is one
+ * linked to a company: team cards must never reach a customer.
+ */
 const ChannelPicker = ({
   connectionId,
   value,
@@ -24,16 +27,28 @@ const ChannelPicker = ({
   onChange: (channel: { id: string; name: string } | null) => void;
 }) => {
   const { t } = useTranslation('operation');
+  const input = connectionId ? { connectionId } : skipToken;
+  const channels = useQuery(orpc.discord.channels.queryOptions({ input }));
+  const customers = useQuery(orpc.discord.customerChannels.queryOptions({ input }));
+  const error = channels.error ?? customers.error;
 
-  const channels = useQuery(
-    orpc.discord.channels.queryOptions({ input: connectionId ? { connectionId } : skipToken }),
-  );
-
-  if (channels.error) {
-    return <RowError error={channels.error} retry={() => void channels.refetch()} />;
+  if (error) {
+    return (
+      <RowError
+        error={error}
+        retry={() => {
+          void channels.refetch();
+          void customers.refetch();
+        }}
+      />
+    );
   }
 
-  const free = (channels.data ?? []).filter((channel) => !taken.has(channel.id));
+  const customer = new Set((customers.data ?? []).map((each) => each.channelId));
+
+  const free = (channels.data ?? []).filter(
+    (channel) => !taken.has(channel.id) && !customer.has(channel.id),
+  );
 
   return (
     <Picker
@@ -41,7 +56,7 @@ const ChannelPicker = ({
       label={t('discord-channel', 'Channel')}
       placeholder={t('discord-pick-channel', 'Choose a channel')}
       disabled={!connectionId}
-      loading={Boolean(connectionId) && channels.isPending}
+      loading={Boolean(connectionId) && (channels.isPending || customers.isPending)}
       empty={t('discord-no-channels', 'The bot sees no text channel it can post to here.')}
       value={value}
       options={free.map((channel) => ({ value: channel.id, label: `#${channel.name}` }))}

@@ -1,8 +1,8 @@
-import { call, ORPCError } from '@orpc/server';
+import { call } from '@orpc/server';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { router } from '#/router.ts';
 import { type DiscordWorld, discordWorld, WEB_ORIGIN } from '#/test/discordFlow.ts';
-import { as } from '#/test/helpers.ts';
+import { as, failure } from '#/test/helpers.ts';
 
 // A bot something else gets interactions for: its endpoint points elsewhere, or it has slash
 // commands of its own that reach it through the Gateway. Only a member's take-over turns it on.
@@ -21,15 +21,6 @@ afterEach(() => {
 afterAll(() => {
   world.server.close();
 });
-
-const failure = (promise: Promise<unknown>) =>
-  promise.then(
-    () => ({ code: 'ok', message: '' }),
-    (error: unknown) =>
-      error instanceof ORPCError
-        ? { code: String(error.code), message: error.message }
-        : { code: 'thrown', message: String(error) },
-  );
 
 const urlOf = (orgId: string) =>
   `${WEB_ORIGIN}/core/v1/plugins/operation/public/${orgId}/discord/interactions`;

@@ -1,4 +1,4 @@
-import { call, ORPCError } from '@orpc/server';
+import { call } from '@orpc/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { router } from '#/router.ts';
@@ -6,7 +6,7 @@ import { vault } from '#/test/core.ts';
 import { BOT_TOKEN, GUILD, OTHER_BOT_TOKEN } from '#/test/discord.ts';
 import { CLIENT_SECRET } from '#/test/discordOAuth.ts';
 import { type DiscordWorld, discordWorld, WEB_ORIGIN } from '#/test/discordFlow.ts';
-import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { as, failure, memberOf, newOrg } from '#/test/helpers.ts';
 
 let world: DiscordWorld;
 
@@ -17,15 +17,6 @@ beforeAll(async () => {
 afterAll(() => {
   world.server.close();
 });
-
-const failure = (promise: Promise<unknown>) =>
-  promise.then(
-    () => ({ code: 'ok', message: '' }),
-    (error: unknown) =>
-      error instanceof ORPCError
-        ? { code: String(error.code), message: error.message }
-        : { code: 'thrown', message: String(error) },
-  );
 
 const secretsOf = (orgId: string) =>
   [...vault.values()].filter((secret) => secret.orgId === orgId).map((secret) => secret.value);

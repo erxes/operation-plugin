@@ -11,7 +11,7 @@ import { Id } from '#/modules/shared.ts';
 import { getTeam } from '#/modules/teams/service.ts';
 import { guildChannels, Snowflake } from './client.ts';
 import { turnOnIfOff } from './commands.ts';
-import { asBot, getConnection } from './store.ts';
+import { asBot, getConnection, lockConnection } from './store.ts';
 
 // Settings › Discord › Customer channels: a company's channels and the team their reports go to.
 // Linking one turns slash commands on when they are off.
@@ -116,6 +116,8 @@ const linkCustomerChannels = writesThroughCore(PERMISSIONS.discordManage)
     );
 
     const linked = await withOrg(member.orgId, async (tx) => {
+      // A team may have taken one of the channels while Discord answered.
+      await lockConnection(tx, connection.id);
       await checkNotTeamChannels(tx, input.channelIds);
 
       const rows = await tx

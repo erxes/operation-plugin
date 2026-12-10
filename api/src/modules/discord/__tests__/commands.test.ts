@@ -1,4 +1,4 @@
-import { call, ORPCError } from '@orpc/server';
+import { call } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
@@ -9,7 +9,7 @@ import { router } from '#/router.ts';
 import { BOT_TOKEN, GUILD, OTHER_BOT_TOKEN } from '#/test/discord.ts';
 import { type DiscordWorld, discordWorld, WEB_ORIGIN } from '#/test/discordFlow.ts';
 import { slash, UPDATES } from '#/test/discordInteractions.ts';
-import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { as, failure, memberOf, newOrg } from '#/test/helpers.ts';
 
 let world: DiscordWorld;
 
@@ -20,15 +20,6 @@ beforeAll(async () => {
 afterAll(() => {
   world.server.close();
 });
-
-const failure = (promise: Promise<unknown>) =>
-  promise.then(
-    () => ({ code: 'ok', message: '' }),
-    (error: unknown) =>
-      error instanceof ORPCError
-        ? { code: String(error.code), message: error.message }
-        : { code: 'thrown', message: String(error) },
-  );
 
 const urlOf = (orgId: string) =>
   `${WEB_ORIGIN}/core/v1/plugins/operation/public/${orgId}/discord/interactions`;

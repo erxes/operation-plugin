@@ -53,6 +53,20 @@ export const connectionById = async (tx: Tx, id: string) => {
   return found(row, 'Discord connection');
 };
 
+/**
+ * Holds the server until the transaction ends. A team channel's save and a customer channel's link
+ * take it before checking the other side, so two at once can't put one channel on both sides.
+ */
+export const lockConnection = async (tx: Tx, id: string) => {
+  const [row] = await tx
+    .select({ id: discordConnections.id })
+    .from(discordConnections)
+    .where(eq(discordConnections.id, id))
+    .for('no key update');
+
+  return found(row, 'Discord connection');
+};
+
 /** A team's channel as procedures return it. */
 export const TeamChannel = createSelectSchema(discordChannels).omit({ orgId: true });
 

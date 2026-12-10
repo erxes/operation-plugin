@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { uniqueViolation, withOrg } from '#/db/client.ts';
+import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import {
   DISCORD_EVENTS,
@@ -30,6 +30,7 @@ import {
   channelColumns,
   getChannel,
   getConnection,
+  lockConnection,
   recordSent,
   TeamChannel,
 } from './store.ts';
@@ -63,6 +64,20 @@ const teamChannels = reads(PERMISSIONS.discordManage)
       .where(input.teamId ? eq(discordChannels.teamId, input.teamId) : undefined)
       .orderBy(asc(discordChannels.createdAt), asc(discordChannels.id)),
   );
+
+/** A customer channel can't also be a team channel: team cards must never reach a customer. */
+const checkNotCustomerChannel = async (tx: Tx, channelId: string) => {
+  const [customer] = await tx
+    .select({ id: discordCustomerChannels.id })
+    .from(discordCustomerChannels)
+    .where(eq(discordCustomerChannels.channelId, channelId));
+
+  if (customer) {
+    throw refused(
+      'This channel is linked to a company: team cards must not reach customers. Choose another channel.',
+    );
+  }
+};
 
 const Events = z
   .array(z.enum(DISCORD_EVENTS))
@@ -101,16 +116,7 @@ const saveTeamChannel = writesThroughCore(PERMISSIONS.discordManage)
 
       if (saved && saved.teamId !== input.teamId) throw notFound('Discord channel');
 
-      const [customer] = await tx
-        .select({ id: discordCustomerChannels.id })
-        .from(discordCustomerChannels)
-        .where(eq(discordCustomerChannels.channelId, input.channelId));
-
-      if (customer) {
-        throw refused(
-          'This channel is linked to a company: team cards must not reach customers. Choose another channel.',
-        );
-      }
+      await checkNotCustomerChannel(tx, input.channelId);
 
       return { connection: await getConnection(tx, input.connectionId), previous: saved };
     });
@@ -134,6 +140,10 @@ const saveTeamChannel = writesThroughCore(PERMISSIONS.discordManage)
     };
 
     return withOrg(member.orgId, async (tx) => {
+      // A company may have linked the channel while Discord answered.
+      await lockConnection(tx, connection.id);
+      await checkNotCustomerChannel(tx, input.channelId);
+
       const [row] = previous
         ? await tx
             .update(discordChannels)

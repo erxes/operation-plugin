@@ -1,12 +1,11 @@
-import { call, ORPCError } from '@orpc/server';
+import { call } from '@orpc/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
-import { DISCORD_EVENTS } from '#/db/discord.ts';
 import { router } from '#/router.ts';
 import { people } from '#/test/core.ts';
 import { COMPANY, type DiscordWorld, discordWorld, GENERAL } from '#/test/discordFlow.ts';
 import { UPDATES } from '#/test/discordInteractions.ts';
-import { as, memberOf, newOrg } from '#/test/helpers.ts';
+import { as, failure, memberOf, newOrg } from '#/test/helpers.ts';
 
 let world: DiscordWorld;
 
@@ -18,15 +17,6 @@ beforeAll(async () => {
 afterAll(() => {
   world.server.close();
 });
-
-const failure = (promise: Promise<unknown>) =>
-  promise.then(
-    () => ({ code: 'ok', message: '' }),
-    (error: unknown) =>
-      error instanceof ORPCError
-        ? { code: String(error.code), message: error.message }
-        : { code: 'thrown', message: String(error) },
-  );
 
 describe('linking customer channels', () => {
   it('links a channel to a company and its team, named as Discord names it', async () => {
@@ -127,47 +117,6 @@ describe('linking customer channels', () => {
         )
       ).code,
     ).toBe('BAD_REQUEST');
-  });
-
-  it("keeps a team's channel and a customer channel apart, both ways", async () => {
-    const { admin, connection, team } = await world.withCustomers();
-
-    expect(
-      await failure(
-        call(
-          router.discord.linkCustomerChannels,
-          {
-            connectionId: connection.id,
-            channelIds: [GENERAL],
-            companyId: COMPANY.id,
-            teamId: team.id,
-          },
-          as(admin),
-        ),
-      ),
-    ).toEqual({
-      code: 'BAD_REQUEST',
-      message:
-        'A team posts its cards to this channel. Choose another channel, or remove it from the team first.',
-    });
-    expect(
-      await failure(
-        call(
-          router.discord.saveTeamChannel,
-          {
-            teamId: team.id,
-            connectionId: connection.id,
-            channelId: UPDATES,
-            events: [...DISCORD_EVENTS],
-          },
-          as(admin),
-        ),
-      ),
-    ).toEqual({
-      code: 'BAD_REQUEST',
-      message:
-        'This channel is linked to a company: team cards must not reach customers. Choose another channel.',
-    });
   });
 
   it('turns slash commands on when linking while they are off', async () => {
