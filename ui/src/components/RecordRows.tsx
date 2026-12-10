@@ -1,4 +1,4 @@
-import { Skeleton } from 'erxes-ui';
+import { cn, Skeleton } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,35 +29,71 @@ export const RecordRows = ({
   return <ul className="flex flex-col">{children}</ul>;
 };
 
-/** One record: its icon and name, then where it stands and when; a click opens it. */
+/**
+ * One record: its kind's icon in a tile, its reference (greyed, such as `E-11`) and name, then a
+ * line of `details` such as its status, assignee and due date; a click opens it. A `closed`
+ * record (done or cancelled) is faded. `action` is a button beside it, such as Unlink.
+ */
 export const RecordRow = ({
   onOpen,
   icon,
+  reference,
   name,
-  status,
-  date,
+  closed = false,
+  details,
+  action,
 }: {
   onOpen: () => void;
   icon: ReactNode;
+  reference?: string;
   name: string;
-  status: string;
-  date: string;
+  closed?: boolean;
+  details: ReactNode;
+  action?: ReactNode;
 }) => (
-  <li>
+  <li className="group flex items-center gap-1 rounded-md hover:bg-accent">
     <button
       type="button"
-      aria-label={name}
+      aria-label={reference ? `${reference} ${name}` : name}
       onClick={onOpen}
-      className="flex w-full flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="flex w-full min-w-0 items-center gap-2">
+      <span
+        aria-hidden="true"
+        className="flex size-8 flex-none items-center justify-center rounded-md border bg-background text-muted-foreground *:size-4"
+      >
         {icon}
-        <span className="truncate font-medium">{name}</span>
       </span>
-      <span className="flex w-full min-w-0 items-center gap-2 text-muted-foreground">
-        <span className="truncate">{status}</span>
-        <span className="ml-auto flex-none">{date}</span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className={cn('truncate text-sm font-medium', closed && 'text-muted-foreground')}>
+          {reference && (
+            <span className="mr-1.5 font-normal text-muted-foreground tabular-nums">
+              {reference}
+            </span>
+          )}
+          {name}
+        </span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          {details}
+        </span>
       </span>
     </button>
+    {action}
   </li>
+);
+
+/** One fact on a row's details line: a small icon (`size-3.5`) and its text. */
+export const RecordDetail = ({
+  icon,
+  className,
+  children,
+}: {
+  icon: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) => (
+  <span className={cn('inline-flex min-w-0 items-center gap-1', className)}>
+    {icon}
+    <span className="truncate">{children}</span>
+  </span>
 );

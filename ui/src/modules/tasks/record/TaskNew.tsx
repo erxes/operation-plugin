@@ -26,6 +26,10 @@ const Defaults = z
     statusId: z.string(),
     customerId: z.string().nullable(),
     companyId: z.string().nullable(),
+    milestoneId: z.string(),
+    /** `yyyy-MM-dd`: the timeline's day a new task starts and is due on. */
+    startDate: z.iso.date(),
+    targetDate: z.iso.date(),
   })
   .partial();
 

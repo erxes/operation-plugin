@@ -18,6 +18,7 @@ import {
   PanelSection,
   Spinner,
   type TRecordSlotProps,
+  usePanelExpanded,
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
@@ -161,10 +162,45 @@ const ContactRows = ({ project, save, disabled }: RowsProps) => {
   );
 };
 
-/** The Detail tab: the project's fields as core draws a customer's. */
-export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
+/** The project's description, saved when you leave it. */
+const Description = ({ project, save, disabled }: RowsProps) => {
   const { t } = useTranslation('operation');
+
+  return (
+    <PanelDescriptionField
+      label={t('description', 'Description')}
+      value={project.description ?? ''}
+      scope={`operation-project.${project.id}.description`}
+      readonly={disabled}
+      onSave={(description) => save({ description })}
+    />
+  );
+};
+
+/** The Description tab, on the project's own page: the description with the page's width. */
+export const ProjectDescriptionTab = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
+  const { project, error, retry } = useProject(contentId);
+  const { save } = useProjectSave(contentId);
+
+  if (error) return <ErrorState error={error} retry={retry} />;
+
+  if (!project) return <Spinner />;
+
+  return (
+    <div className="p-3">
+      <Description project={project} save={save} disabled={!me.can('project.update')} />
+    </div>
+  );
+};
+
+/**
+ * The Detail tab: the project's fields as core draws a customer's. On the project's own page the
+ * description moves to its own tab.
+ */
+export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
+  const me = useMe();
+  const expanded = usePanelExpanded();
   const { project, error, retry } = useProject(contentId);
   const { save } = useProjectSave(contentId);
 
@@ -179,13 +215,7 @@ export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
       <StateRows {...rows} />
       <PeopleRows {...rows} />
       <ContactRows {...rows} />
-      <PanelDescriptionField
-        label={t('description', 'Description')}
-        value={project.description ?? ''}
-        scope={`operation-project.${project.id}.description`}
-        readonly={rows.disabled}
-        onSave={(description) => save({ description })}
-      />
+      {!expanded && <Description {...rows} />}
       <RecordMeta
         createdBy={project.createdBy}
         createdAt={project.createdAt}

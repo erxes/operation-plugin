@@ -15,6 +15,9 @@ export type TaskFilter = Omit<Inputs['tasks']['list'], 'cursor' | 'limit'>;
 
 export type TaskPage = Outputs['tasks']['list'];
 
+/** The timeline's tasks in a window of days. */
+export type TaskSchedule = Outputs['tasks']['schedule'];
+
 export type TaskImportRow = Inputs['tasks']['import']['rows'][number];
 
 export type ProjectImportRow = Inputs['projects']['import']['rows'][number];
@@ -79,6 +82,10 @@ export const STATUS_TYPES = {
   completed: 4,
   cancelled: 5,
 } as const;
+
+/** Done or cancelled: nothing left to do, so lists fade it and drop its due date. */
+export const isClosed = (statusType: number) =>
+  statusType === STATUS_TYPES.completed || statusType === STATUS_TYPES.cancelled;
 
 export const STATUS_TYPE_ORDER: number[] = [
   STATUS_TYPES.backlog,

@@ -8,6 +8,7 @@ import { projectTransferProcedures } from '#/modules/projects/transfer.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import { statusProcedures } from '#/modules/statuses/statuses.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
+import { taskScheduleProcedures } from '#/modules/tasks/schedule.ts';
 import { taskProcedures } from '#/modules/tasks/tasks.ts';
 import { taskTransferProcedures } from '#/modules/tasks/transfer.ts';
 import { teamProcedures } from '#/modules/teams/teams.ts';
@@ -18,7 +19,7 @@ import { triageProcedures } from '#/modules/triages/triages.ts';
 export const router = {
   teams: teamProcedures,
   statuses: statusProcedures,
-  tasks: { ...taskProcedures, ...taskTransferProcedures },
+  tasks: { ...taskProcedures, ...taskScheduleProcedures, ...taskTransferProcedures },
   triages: triageProcedures,
   projects: { ...projectProcedures, ...projectTransferProcedures },
   milestones: milestoneProcedures,

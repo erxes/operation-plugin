@@ -78,6 +78,9 @@ const ProjectFilter = z.object({
   /** A customer's or company's Projects tab: projects for any of them. */
   customerIds: IdList.optional(),
   companyIds: IdList.optional(),
+  /** A customer's or company's Connect panel: projects not linked to them yet. */
+  excludeCustomerId: Id.optional(),
+  excludeCompanyId: Id.optional(),
   mine: z.boolean().optional(),
   /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
   active: z.boolean().optional(),
@@ -116,6 +119,12 @@ const projectConditions = (tx: Tx, memberId: string, input: z.infer<typeof Proje
           input.companyIds?.length ? inArray(projects.companyId, input.companyIds) : undefined,
           sql`false`,
         )
+      : undefined,
+    input.excludeCustomerId
+      ? sql`${projects.customerId} is distinct from ${input.excludeCustomerId}`
+      : undefined,
+    input.excludeCompanyId
+      ? sql`${projects.companyId} is distinct from ${input.excludeCompanyId}`
       : undefined,
     input.mine && !input.teamIds?.length
       ? or(

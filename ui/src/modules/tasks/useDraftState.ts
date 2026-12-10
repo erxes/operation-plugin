@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { fromIsoDay } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { orpc } from '~/orpc.ts';
 import { blank, type Draft } from './taskDraft.ts';
@@ -12,6 +13,10 @@ export type DraftContext = {
   defaultStatusId?: string;
   customerId?: string | null;
   companyId?: string | null;
+  milestoneId?: string;
+  /** `yyyy-MM-dd` */
+  startDate?: string;
+  targetDate?: string;
 };
 
 export const useDraftState = ({
@@ -22,6 +27,9 @@ export const useDraftState = ({
   defaultStatusId,
   customerId,
   companyId,
+  milestoneId,
+  startDate,
+  targetDate,
 }: DraftContext) => {
   const me = useMe();
   const [assigneeChosen, setAssigneeChosen] = useState(false);
@@ -39,6 +47,9 @@ export const useDraftState = ({
     statusId: defaultStatusId ?? null,
     customerId: customerId ?? null,
     companyId: companyId ?? null,
+    milestoneId: milestoneId ?? null,
+    startDate: fromIsoDay(startDate ?? null),
+    targetDate: fromIsoDay(targetDate ?? null),
   }));
 
   const [editorKey, setEditorKey] = useState(0);

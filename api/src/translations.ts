@@ -44,5 +44,10 @@ export const TRANSLATIONS = {
     'Connect Discord and choose the channels teams post to':
       'Discord холбож, багуудын мэдэгдэл илгээх сувгийг сонгох',
     'I am asked to link my Discord account': 'Discord бүртгэлээ холбохыг надаас хүссэн',
+    'Tasks & triages': 'Даалгавар ба хүсэлт',
+    'Task connection': 'Даалгаврын холбоос',
+    'Project connection': 'Төслийн холбоос',
+    'Connect task': 'Даалгавар холбох',
+    'Connect project': 'Төсөл холбох',
   },
 } satisfies PluginTranslations;

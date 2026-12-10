@@ -8,7 +8,7 @@ import { toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { chunks } from '~/lib/chunks.ts';
-import type { BulkTaskChanges, Task, TaskChanges, TaskPage } from '~/lib/types.ts';
+import type { BulkTaskChanges, Task, TaskChanges, TaskPage, TaskSchedule } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { inGroup, loadedTasks, type TaskCounts } from './useTasks.ts';
 
@@ -72,7 +72,7 @@ const recount = (counts: TaskCounts, moves: [before: Task, after: Task][]): Task
 };
 
 /**
- * Shows a change in every loaded task list before the API answers: a task whose status
+ * Shows a change in every loaded task list and timeline before the API answers: a task whose status
  * changes leaves its column or group, joins its new one, and the counts follow. A refusal puts
  * the lists back.
  */
@@ -82,19 +82,28 @@ const useOptimistic = () => {
   // Only the paged lists: a contact's Tasks tab is a plain query, refetched when the change settles.
   const queryKey = orpc.tasks.list.key({ type: 'infinite' });
   const countsKey = orpc.tasks.counts.key();
+  const scheduleKey = orpc.tasks.schedule.key();
 
   const apply = async (jobs: { ids: string[]; patch: Partial<Task> }[]) => {
     await Promise.all([
       queryClient.cancelQueries({ queryKey }),
       queryClient.cancelQueries({ queryKey: countsKey }),
+      queryClient.cancelQueries({ queryKey: scheduleKey }),
     ]);
+
+    const schedules = queryClient.getQueriesData<TaskSchedule>({ queryKey: scheduleKey });
 
     const before = [
       ...queryClient.getQueriesData<Lists>({ queryKey }),
       ...queryClient.getQueriesData<TaskCounts>({ queryKey: countsKey }),
+      ...schedules,
     ];
 
-    const loaded = loadedTasks(queryClient);
+    // A task on the timeline may be in no loaded list.
+    const loaded = new Map([
+      ...schedules.flatMap(([, data]) => data?.items.map((task) => [task.id, task] as const) ?? []),
+      ...loadedTasks(queryClient),
+    ]);
 
     const changed = new Map(
       jobs.flatMap((job) =>
@@ -109,6 +118,11 @@ const useOptimistic = () => {
     for (const [key, data] of queryClient.getQueriesData<Lists>({ queryKey })) {
       if (data) queryClient.setQueryData(key, patchList(data, key, changed));
     }
+
+    queryClient.setQueriesData<TaskSchedule>(
+      { queryKey: scheduleKey },
+      (data) => data && { ...data, items: data.items.map((task) => changed.get(task.id) ?? task) },
+    );
 
     const moves = [...changed.values()].flatMap((after) => {
       const task = loaded.get(after.id);
