@@ -1,10 +1,11 @@
-import { IconPlus } from '@tabler/icons-react';
+import { IconClipboardText, IconPlus } from '@tabler/icons-react';
 import { Button, Spinner, type TRecordSlotProps, useOpenRecord, usePanelExpanded } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { RecordRows } from '~/components/RecordRows.tsx';
 import { ErrorState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
 import type { Project } from '~/lib/types.ts';
+import { RelationSection, SectionButton } from '@/contacts/RelationSection.tsx';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
 import { useMembers } from '~/lib/members.ts';
 import { TaskRecordRow } from '@/tasks/TaskRecordRow.tsx';
@@ -14,7 +15,10 @@ import { Milestones } from '@/projects/Milestones.tsx';
 import { ProjectProgress } from '@/projects/ProjectProgress.tsx';
 import { useProject } from './projectRecord.ts';
 
-/** In the narrow panel: the project's tasks by status, a page at a time, each opening on top. */
+/**
+ * In the narrow panel: a Tasks header with its count and Add task, then the project's tasks by
+ * status, a page at a time, each opening on top.
+ */
 const TaskRows = ({ project }: { project: Project }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
@@ -25,24 +29,33 @@ const TaskRows = ({ project }: { project: Project }) => {
 
   return (
     <div className="flex flex-col gap-1 p-1">
-      {me.can('task.create') && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          onClick={() =>
-            openNew(TASK_TYPE, { projectId: project.id, projectTeamIds: project.teamIds })
-          }
-        >
-          <IconPlus />
-          {t('add-task', 'Add task')}
-        </Button>
-      )}
-      <RecordRows loading={query.isPending} error={query.error} empty={!tasks.length}>
-        {tasks.map((task) => (
-          <TaskRecordRow key={task.id} task={task} assignee={members.get(task.assigneeId ?? '')} />
-        ))}
-      </RecordRows>
+      <RelationSection
+        icon={<IconClipboardText />}
+        title={t('tasks', 'Tasks')}
+        count={query.data?.pages[0]?.totalCount}
+        actions={
+          me.can('task.create') && (
+            <SectionButton
+              label={t('add-task', 'Add task')}
+              text={t('add-task', 'Add task')}
+              icon={<IconPlus />}
+              onClick={() =>
+                openNew(TASK_TYPE, { projectId: project.id, projectTeamIds: project.teamIds })
+              }
+            />
+          )
+        }
+      >
+        <RecordRows loading={query.isPending} error={query.error} empty={!tasks.length}>
+          {tasks.map((task) => (
+            <TaskRecordRow
+              key={task.id}
+              task={task}
+              assignee={members.get(task.assigneeId ?? '')}
+            />
+          ))}
+        </RecordRows>
+      </RelationSection>
       {query.hasNextPage && (
         <Button
           variant="outline"
