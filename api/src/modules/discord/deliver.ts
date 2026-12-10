@@ -177,8 +177,12 @@ const send = async (post: Post, job: Delivery) => {
     return;
   }
 
-  // A new card that pings posts its reply too: the card itself never mentions anyone.
-  const reply = activity.channelMention ? payloads.reply : undefined;
+  // A new card posts its reply too when the reply pings someone or asks the assignee to link an
+  // account: the card itself never mentions anyone.
+  const reply =
+    activity.channelMention || activity.assigneeMention || activity.linkAccountUrl
+      ? payloads.reply
+      : undefined;
 
   if ((await postCard(post, payloads.card, reply)) === 'exists') {
     throw new CardBusy();

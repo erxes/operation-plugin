@@ -36,6 +36,16 @@ const assignReply = async ({ orgId, admin, team }: Org) => {
   return world.discord.messagesIn(GENERAL).at(-1)?.body;
 };
 
+/** Creates a task assigned to `assigneeId` and runs the jobs: what it posted in `#general`. */
+const createdFor = async ({ orgId, admin, team }: Org, assigneeId: string) => {
+  const before = world.discord.messagesIn(GENERAL).length;
+
+  await call(router.tasks.create, { teamId: team.id, name: 'Ship it', assigneeId }, as(admin));
+  await world.runJobs(orgId);
+
+  return world.discord.messagesIn(GENERAL).slice(before);
+};
+
 /** `dev` links the Discord account `user`; the fake server has only the accounts that joined it. */
 const linkDev = async (orgId: string, user: FakeDiscordUser) => {
   const dev = memberOf(orgId, 'dev', [PERMISSIONS.teamView]);
@@ -100,5 +110,39 @@ describe("an assignment's reply in Discord", () => {
       content: '👤 **Ada Admin** assigned the task to **Dev Person**',
     });
     expect(reply).not.toHaveProperty('components');
+  });
+
+  it("mentions a linked assignee when the assignment posts the task's first card", async () => {
+    const org = await world.linking();
+
+    world.discord.join(DISCORD_USERS.ada);
+    await linkDev(org.orgId, DISCORD_USERS.ada);
+
+    const [card, reply, ...rest] = await createdFor(org, 'dev');
+
+    expect(rest).toEqual([]);
+    expect(card?.body).not.toHaveProperty('content');
+    expect(reply?.body).toMatchObject({
+      content: `👤 **Ada Admin** assigned the task to <@${DISCORD_USERS.ada.id}>`,
+      allowed_mentions: { parse: [], users: [DISCORD_USERS.ada.id] },
+      message_reference: { message_id: card?.id },
+    });
+  });
+
+  it('asks an unlinked assignee to link an account under the first card', async () => {
+    const org = await world.linking();
+    const [card, reply, ...rest] = await createdFor(org, 'dev');
+
+    expect(rest).toEqual([]);
+    expect(reply?.body).toMatchObject({
+      components: [{ components: [{ label: 'Link Discord account' }] }],
+      message_reference: { message_id: card?.id },
+    });
+  });
+
+  it("posts a first card alone when its assignee can't be mentioned or asked to link", async () => {
+    const org = await world.connected();
+
+    expect(await createdFor(org, 'dev')).toHaveLength(1);
   });
 });
