@@ -137,10 +137,14 @@ jobs:
       - name: Keep the tested image for e2e and push
         run: docker save "$OPERATION_IMAGE" | gzip > operation-plugin.tar.gz
       - uses: actions/upload-artifact@v7
+        if: runner.environment == 'github-hosted'
         with:
           name: operation-image
           path: operation-plugin.tar.gz
           retention-days: 3
+      - name: Keep the image on this server for the next jobs
+        if: runner.environment == 'self-hosted'
+        run: mkdir -p /var/tmp/ci-images && cp operation-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz"
       - name: Stack logs
         if: always()
         run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail 300 || true
@@ -155,8 +159,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
+        if: runner.environment == 'github-hosted'
         with:
           name: operation-image
+      - name: The image kept on this server
+        if: runner.environment == 'self-hosted'
+        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz" operation-plugin.tar.gz
       - name: Start core's stack with the plugin
         run: |
           gunzip -c operation-plugin.tar.gz | docker load
@@ -226,9 +234,12 @@ jobs:
             echo "::notice title=Image not pushed::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN to push the tested image."
           fi
       - uses: actions/download-artifact@v8
-        if: steps.credentials.outputs.configured == 'true'
+        if: (steps.credentials.outputs.configured == 'true') && runner.environment == 'github-hosted'
         with:
           name: operation-image
+      - name: The image kept on this server
+        if: runner.environment == 'self-hosted'
+        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz" operation-plugin.tar.gz
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: steps.credentials.outputs.configured == 'true'
         with:
