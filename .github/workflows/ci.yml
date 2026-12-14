@@ -238,7 +238,7 @@ jobs:
         with:
           name: operation-image
       - name: The image kept on this server
-        if: runner.environment == 'self-hosted'
+        if: (steps.credentials.outputs.configured == 'true') && runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz" operation-plugin.tar.gz
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: steps.credentials.outputs.configured == 'true'
