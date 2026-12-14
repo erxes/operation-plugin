@@ -26,7 +26,7 @@ env:
 jobs:
   static:
     name: Static checks and build
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     env:
       # What the applied-migrations check compares with: the pull request's or merge group's base, or the push's previous head.
@@ -67,7 +67,7 @@ jobs:
 
   integration:
     name: Tests on Postgres
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     services:
       postgres:
@@ -76,13 +76,16 @@ jobs:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci-only-password
           POSTGRES_DB: postgres
-        ports: ['5432:5432']
+        ports: ['5432']
         options: >-
           --health-cmd "pg_isready -U ci"
           --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      DATA_TEST_URL: postgres://ci:ci-only-password@127.0.0.1:5432/postgres
     steps:
+      - name: Address of the job's Postgres
+        # The service publishes 5432 on any free host port: other jobs on a
+        # self-hosted runner's server run their own Postgres.
+        run: |
+          echo "DATA_TEST_URL=postgres://ci:ci-only-password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
@@ -98,7 +101,7 @@ jobs:
 
   images:
     name: Image, scan and smoke test in core's stack
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -134,10 +137,14 @@ jobs:
       - name: Keep the tested image for e2e and push
         run: docker save "$OPERATION_IMAGE" | gzip > operation-plugin.tar.gz
       - uses: actions/upload-artifact@v7
+        if: runner.environment == 'github-hosted'
         with:
           name: operation-image
           path: operation-plugin.tar.gz
           retention-days: 3
+      - name: Keep the image on this server for the next jobs
+        if: runner.environment == 'self-hosted'
+        run: mkdir -p /var/tmp/ci-images && cp operation-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz"
       - name: Stack logs
         if: always()
         run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail 300 || true
@@ -147,13 +154,17 @@ jobs:
     # in core's web with the plugin installed, on the image the images job tested.
     name: Daily flows in Chromium, light and dark, with axe
     needs: images
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
+        if: runner.environment == 'github-hosted'
         with:
           name: operation-image
+      - name: The image kept on this server
+        if: runner.environment == 'self-hosted'
+        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz" operation-plugin.tar.gz
       - name: Start core's stack with the plugin
         run: |
           gunzip -c operation-plugin.tar.gz | docker load
@@ -190,7 +201,7 @@ jobs:
     name: Check
     needs: [static, integration, images, e2e]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Every job passed
         env:
@@ -204,7 +215,7 @@ jobs:
     name: Push the image to Docker Hub
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -223,9 +234,12 @@ jobs:
             echo "::notice title=Image not pushed::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN to push the tested image."
           fi
       - uses: actions/download-artifact@v8
-        if: steps.credentials.outputs.configured == 'true'
+        if: (steps.credentials.outputs.configured == 'true') && runner.environment == 'github-hosted'
         with:
           name: operation-image
+      - name: The image kept on this server
+        if: (steps.credentials.outputs.configured == 'true') && runner.environment == 'self-hosted'
+        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-operation-image.tar.gz" operation-plugin.tar.gz
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: steps.credentials.outputs.configured == 'true'
         with:
