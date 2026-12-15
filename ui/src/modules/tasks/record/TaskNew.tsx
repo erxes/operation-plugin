@@ -42,7 +42,7 @@ const useTeamError = (state: DraftState) => {
   if (state.choicesError) return t('task-options-failed', 'Task options did not load.');
 
   if (!state.choicesPending && !state.current) {
-    return t('join-team-first', 'Join a team in Operation settings to create tasks.');
+    return t('no-teams-available', 'No teams are available in this workspace.');
   }
 
   return undefined;

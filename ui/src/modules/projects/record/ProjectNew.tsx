@@ -32,11 +32,11 @@ const TeamsRow = ({
   error: string;
 }) => {
   const { t } = useTranslation('operation');
-  const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
+  const teams = useQuery(orpc.teams.list.queryOptions({ input: {} }));
 
   const noTeam =
     teams.data?.length === 0
-      ? t('join-team-first-project', 'Join a team in Operation settings to create projects.')
+      ? t('no-teams-available', 'No teams are available in this workspace.')
       : '';
 
   return (

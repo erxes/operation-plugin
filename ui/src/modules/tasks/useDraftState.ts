@@ -33,7 +33,7 @@ export const useDraftState = ({
 }: DraftContext) => {
   const me = useMe();
   const [assigneeChosen, setAssigneeChosen] = useState(false);
-  const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
+  const teams = useQuery(orpc.teams.list.queryOptions({ input: {} }));
 
   const choices = (teams.data ?? []).filter(
     (team) => !projectTeamIds || projectTeamIds.includes(team.id),
