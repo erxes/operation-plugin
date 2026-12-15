@@ -52,6 +52,7 @@ const SETTINGS = [
   '/operation/settings/tags',
   '/operation/settings/general',
   '/operation/settings/github',
+  '/operation/settings/discord',
   '/operation/settings/receipts',
 ];
 

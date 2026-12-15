@@ -13989,6 +13989,3030 @@
           "operation.task.update"
         ]
       }
+    },
+    "/discord/connections": {
+      "post": {
+        "operationId": "discord.connections",
+        "summary": "List the Discord servers the organisation is connected to, without tokens",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "guildId": {
+                        "type": "string"
+                      },
+                      "guildName": {
+                        "type": "string"
+                      },
+                      "guildIconUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "applicationId": {
+                        "type": "string"
+                      },
+                      "publicKey": {
+                        "type": "string"
+                      },
+                      "botUserId": {
+                        "type": "string"
+                      },
+                      "botUsername": {
+                        "type": "string"
+                      },
+                      "memberLinkingPaused": {
+                        "type": "boolean"
+                      },
+                      "webOrigin": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "enum": [
+                          "active",
+                          "broken"
+                        ],
+                        "type": "string"
+                      },
+                      "statusReason": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "commandsRegisteredAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "commandsVersion": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "commandsError": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdBy": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "hasClientSecret": {
+                        "type": "boolean"
+                      },
+                      "oauthRedirectUri": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "guildId",
+                      "guildName",
+                      "guildIconUrl",
+                      "applicationId",
+                      "publicKey",
+                      "botUserId",
+                      "botUsername",
+                      "memberLinkingPaused",
+                      "webOrigin",
+                      "status",
+                      "statusReason",
+                      "commandsRegisteredAt",
+                      "commandsVersion",
+                      "commandsError",
+                      "createdBy",
+                      "createdAt",
+                      "updatedAt",
+                      "hasClientSecret",
+                      "oauthRedirectUri"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/botGuilds": {
+      "post": {
+        "operationId": "discord.botGuilds",
+        "summary": "Check a Discord bot token: the bot, its application, and a page of 200 servers it is in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "after": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}$"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bot": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^\\d{1,20}$"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username"
+                      ]
+                    },
+                    "application": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^\\d{1,20}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    },
+                    "guilds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^\\d{1,20}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "iconUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "connected": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "iconUrl",
+                          "connected"
+                        ]
+                      }
+                    },
+                    "next": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{1,20}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "bot",
+                    "application",
+                    "guilds",
+                    "next"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/connect": {
+      "post": {
+        "operationId": "discord.connect",
+        "summary": "Connect a Discord server with a bot token, or update its token; the token goes to the vault; records audit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "guildId": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}$"
+                  },
+                  "webOrigin": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "token",
+                  "guildId",
+                  "webOrigin"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "guildId": {
+                      "type": "string"
+                    },
+                    "guildName": {
+                      "type": "string"
+                    },
+                    "guildIconUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "applicationId": {
+                      "type": "string"
+                    },
+                    "publicKey": {
+                      "type": "string"
+                    },
+                    "botUserId": {
+                      "type": "string"
+                    },
+                    "botUsername": {
+                      "type": "string"
+                    },
+                    "memberLinkingPaused": {
+                      "type": "boolean"
+                    },
+                    "webOrigin": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "broken"
+                      ],
+                      "type": "string"
+                    },
+                    "statusReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsRegisteredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "hasClientSecret": {
+                      "type": "boolean"
+                    },
+                    "oauthRedirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "guildId",
+                    "guildName",
+                    "guildIconUrl",
+                    "applicationId",
+                    "publicKey",
+                    "botUserId",
+                    "botUsername",
+                    "memberLinkingPaused",
+                    "webOrigin",
+                    "status",
+                    "statusReason",
+                    "commandsRegisteredAt",
+                    "commandsVersion",
+                    "commandsError",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "hasClientSecret",
+                    "oauthRedirectUri"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/disconnect": {
+      "post": {
+        "operationId": "discord.disconnect",
+        "summary": "Disconnect a Discord server: removes its team channels, their cards' mapping and the bot token; records audit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/setClientSecret": {
+      "post": {
+        "operationId": "discord.setClientSecret",
+        "summary": "Save a Discord server's OAuth client secret, checked with Discord, so members can link their accounts; the secret goes to the vault",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "clientSecret": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "connectionId",
+                  "clientSecret"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "guildId": {
+                      "type": "string"
+                    },
+                    "guildName": {
+                      "type": "string"
+                    },
+                    "guildIconUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "applicationId": {
+                      "type": "string"
+                    },
+                    "publicKey": {
+                      "type": "string"
+                    },
+                    "botUserId": {
+                      "type": "string"
+                    },
+                    "botUsername": {
+                      "type": "string"
+                    },
+                    "memberLinkingPaused": {
+                      "type": "boolean"
+                    },
+                    "webOrigin": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "broken"
+                      ],
+                      "type": "string"
+                    },
+                    "statusReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsRegisteredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "hasClientSecret": {
+                      "type": "boolean"
+                    },
+                    "oauthRedirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "guildId",
+                    "guildName",
+                    "guildIconUrl",
+                    "applicationId",
+                    "publicKey",
+                    "botUserId",
+                    "botUsername",
+                    "memberLinkingPaused",
+                    "webOrigin",
+                    "status",
+                    "statusReason",
+                    "commandsRegisteredAt",
+                    "commandsVersion",
+                    "commandsError",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "hasClientSecret",
+                    "oauthRedirectUri"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/clearClientSecret": {
+      "post": {
+        "operationId": "discord.clearClientSecret",
+        "summary": "Remove a Discord server's OAuth client secret from the vault; members can no longer link through it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "connectionId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "guildId": {
+                      "type": "string"
+                    },
+                    "guildName": {
+                      "type": "string"
+                    },
+                    "guildIconUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "applicationId": {
+                      "type": "string"
+                    },
+                    "publicKey": {
+                      "type": "string"
+                    },
+                    "botUserId": {
+                      "type": "string"
+                    },
+                    "botUsername": {
+                      "type": "string"
+                    },
+                    "memberLinkingPaused": {
+                      "type": "boolean"
+                    },
+                    "webOrigin": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "broken"
+                      ],
+                      "type": "string"
+                    },
+                    "statusReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsRegisteredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "hasClientSecret": {
+                      "type": "boolean"
+                    },
+                    "oauthRedirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "guildId",
+                    "guildName",
+                    "guildIconUrl",
+                    "applicationId",
+                    "publicKey",
+                    "botUserId",
+                    "botUsername",
+                    "memberLinkingPaused",
+                    "webOrigin",
+                    "status",
+                    "statusReason",
+                    "commandsRegisteredAt",
+                    "commandsVersion",
+                    "commandsError",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "hasClientSecret",
+                    "oauthRedirectUri"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/setMemberLinking": {
+      "post": {
+        "operationId": "discord.setMemberLinking",
+        "summary": "Pause or resume member linking on a Discord server; resuming checks the saved client secret with Discord",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "connectionId",
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "guildId": {
+                      "type": "string"
+                    },
+                    "guildName": {
+                      "type": "string"
+                    },
+                    "guildIconUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "applicationId": {
+                      "type": "string"
+                    },
+                    "publicKey": {
+                      "type": "string"
+                    },
+                    "botUserId": {
+                      "type": "string"
+                    },
+                    "botUsername": {
+                      "type": "string"
+                    },
+                    "memberLinkingPaused": {
+                      "type": "boolean"
+                    },
+                    "webOrigin": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "broken"
+                      ],
+                      "type": "string"
+                    },
+                    "statusReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsRegisteredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "hasClientSecret": {
+                      "type": "boolean"
+                    },
+                    "oauthRedirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "guildId",
+                    "guildName",
+                    "guildIconUrl",
+                    "applicationId",
+                    "publicKey",
+                    "botUserId",
+                    "botUsername",
+                    "memberLinkingPaused",
+                    "webOrigin",
+                    "status",
+                    "statusReason",
+                    "commandsRegisteredAt",
+                    "commandsVersion",
+                    "commandsError",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "hasClientSecret",
+                    "oauthRedirectUri"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/channels": {
+      "post": {
+        "operationId": "discord.channels",
+        "summary": "List a connected Discord server's text channels, fetched from Discord",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "connectionId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^\\d{1,20}$"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/teamChannels": {
+      "post": {
+        "operationId": "discord.teamChannels",
+        "summary": "List a team's Discord channels, or every team's without teamId, and the events each posts, oldest first",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "connectionId": {
+                        "type": "string"
+                      },
+                      "channelId": {
+                        "type": "string"
+                      },
+                      "channelName": {
+                        "type": "string"
+                      },
+                      "events": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "triageCreated",
+                            "triageAccepted",
+                            "triageDeclined",
+                            "taskAssigned",
+                            "taskCompleted",
+                            "taskMoved",
+                            "taskReopened",
+                            "taskCancelled",
+                            "pullRequestMerged"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "mention": {
+                        "enum": [
+                          "none",
+                          "here",
+                          "everyone"
+                        ],
+                        "type": "string"
+                      },
+                      "mentionEvents": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "triageCreated",
+                            "triageAccepted",
+                            "triageDeclined",
+                            "taskAssigned",
+                            "taskCompleted",
+                            "taskMoved",
+                            "taskReopened",
+                            "taskCancelled",
+                            "pullRequestMerged"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      },
+                      "lastError": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lastSentAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "teamId",
+                      "connectionId",
+                      "channelId",
+                      "channelName",
+                      "events",
+                      "mention",
+                      "mentionEvents",
+                      "isActive",
+                      "lastError",
+                      "lastSentAt",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/saveTeamChannel": {
+      "post": {
+        "operationId": "discord.saveTeamChannel",
+        "summary": "Add a Discord channel a team posts to, or change its channel, events or whether it's on",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}$"
+                  },
+                  "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "enum": [
+                        "triageCreated",
+                        "triageAccepted",
+                        "triageDeclined",
+                        "taskAssigned",
+                        "taskCompleted",
+                        "taskMoved",
+                        "taskReopened",
+                        "taskCancelled",
+                        "pullRequestMerged"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "mention": {
+                    "enum": [
+                      "none",
+                      "here",
+                      "everyone"
+                    ],
+                    "type": "string"
+                  },
+                  "mentionEvents": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "triageCreated",
+                        "triageAccepted",
+                        "triageDeclined",
+                        "taskAssigned",
+                        "taskCompleted",
+                        "taskMoved",
+                        "taskReopened",
+                        "taskCancelled",
+                        "pullRequestMerged"
+                      ],
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "teamId",
+                  "connectionId",
+                  "channelId",
+                  "events"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "connectionId": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "type": "string"
+                    },
+                    "channelName": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "triageCreated",
+                          "triageAccepted",
+                          "triageDeclined",
+                          "taskAssigned",
+                          "taskCompleted",
+                          "taskMoved",
+                          "taskReopened",
+                          "taskCancelled",
+                          "pullRequestMerged"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "mention": {
+                      "enum": [
+                        "none",
+                        "here",
+                        "everyone"
+                      ],
+                      "type": "string"
+                    },
+                    "mentionEvents": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "triageCreated",
+                          "triageAccepted",
+                          "triageDeclined",
+                          "taskAssigned",
+                          "taskCompleted",
+                          "taskMoved",
+                          "taskReopened",
+                          "taskCancelled",
+                          "pullRequestMerged"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    },
+                    "lastError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastSentAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "teamId",
+                    "connectionId",
+                    "channelId",
+                    "channelName",
+                    "events",
+                    "mention",
+                    "mentionEvents",
+                    "isActive",
+                    "lastError",
+                    "lastSentAt",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/removeTeamChannel": {
+      "post": {
+        "operationId": "discord.removeTeamChannel",
+        "summary": "Stop a team posting to a Discord channel; its cards stay in Discord",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/sendTestMessage": {
+      "post": {
+        "operationId": "discord.sendTestMessage",
+        "summary": "Post a test message to a team's Discord channel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "connectionId": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "type": "string"
+                    },
+                    "channelName": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "triageCreated",
+                          "triageAccepted",
+                          "triageDeclined",
+                          "taskAssigned",
+                          "taskCompleted",
+                          "taskMoved",
+                          "taskReopened",
+                          "taskCancelled",
+                          "pullRequestMerged"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "mention": {
+                      "enum": [
+                        "none",
+                        "here",
+                        "everyone"
+                      ],
+                      "type": "string"
+                    },
+                    "mentionEvents": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "triageCreated",
+                          "triageAccepted",
+                          "triageDeclined",
+                          "taskAssigned",
+                          "taskCompleted",
+                          "taskMoved",
+                          "taskReopened",
+                          "taskCancelled",
+                          "pullRequestMerged"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    },
+                    "lastError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastSentAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "teamId",
+                    "connectionId",
+                    "channelId",
+                    "channelName",
+                    "events",
+                    "mention",
+                    "mentionEvents",
+                    "isActive",
+                    "lastError",
+                    "lastSentAt",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/startLink": {
+      "post": {
+        "operationId": "discord.startLink",
+        "summary": "Start linking the member's Discord account: the Discord sign-in URL to open; valid for 10 minutes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
+      }
+    },
+    "/discord/confirmLink": {
+      "post": {
+        "operationId": "discord.confirmLink",
+        "summary": "Link the Discord account the member's own sign-in returned; refuses one started by someone else",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "discordUserId": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "userId",
+                    "discordUserId",
+                    "username",
+                    "displayName",
+                    "avatarUrl",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
+      }
+    },
+    "/discord/myAccount": {
+      "post": {
+        "operationId": "discord.myAccount",
+        "summary": "Whether Discord account linking is on, and the member's linked account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "linkingEnabled": {
+                      "type": "boolean"
+                    },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "userId": {
+                              "type": "string"
+                            },
+                            "discordUserId": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "avatarUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "userId",
+                            "discordUserId",
+                            "username",
+                            "displayName",
+                            "avatarUrl",
+                            "createdAt",
+                            "updatedAt"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "linkingEnabled",
+                    "link"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/unlinkMine": {
+      "post": {
+        "operationId": "discord.unlinkMine",
+        "summary": "Unlink the member's own Discord account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "userId"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.team.view"
+        ]
+      }
+    },
+    "/discord/teamMembers": {
+      "post": {
+        "operationId": "discord.teamMembers",
+        "summary": "List a team's members with their linked Discord accounts and whether each is in the servers the team posts to",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "teamId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "linkingEnabled": {
+                      "type": "boolean"
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "link": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "userId": {
+                                    "type": "string"
+                                  },
+                                  "discordUserId": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "avatarUrl": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "x-native-type": "date"
+                                  },
+                                  "updatedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "x-native-type": "date"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "userId",
+                                  "discordUserId",
+                                  "username",
+                                  "displayName",
+                                  "avatarUrl",
+                                  "createdAt",
+                                  "updatedAt"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "inServer": {
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "userId",
+                          "link",
+                          "inServer"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "linkingEnabled",
+                    "members"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/unlinkMember": {
+      "post": {
+        "operationId": "discord.unlinkMember",
+        "summary": "Unlink a member's Discord account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "userId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "userId"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/remindMember": {
+      "post": {
+        "operationId": "discord.remindMember",
+        "summary": "Notify a team member who has not linked a Discord account to link one, from My account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "userId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "userId"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/enableCommands": {
+      "post": {
+        "operationId": "discord.enableCommands",
+        "summary": "Turn on Discord slash commands in a server: points the bot's Interactions Endpoint URL at erxes and registers /triage and /tasks. 409 when the bot's endpoint points elsewhere or it has commands of its own; takeOver: true turns them on anyway",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "takeOver": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "connectionId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "guildId": {
+                      "type": "string"
+                    },
+                    "guildName": {
+                      "type": "string"
+                    },
+                    "guildIconUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "applicationId": {
+                      "type": "string"
+                    },
+                    "publicKey": {
+                      "type": "string"
+                    },
+                    "botUserId": {
+                      "type": "string"
+                    },
+                    "botUsername": {
+                      "type": "string"
+                    },
+                    "memberLinkingPaused": {
+                      "type": "boolean"
+                    },
+                    "webOrigin": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "broken"
+                      ],
+                      "type": "string"
+                    },
+                    "statusReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsRegisteredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "hasClientSecret": {
+                      "type": "boolean"
+                    },
+                    "oauthRedirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "guildId",
+                    "guildName",
+                    "guildIconUrl",
+                    "applicationId",
+                    "publicKey",
+                    "botUserId",
+                    "botUsername",
+                    "memberLinkingPaused",
+                    "webOrigin",
+                    "status",
+                    "statusReason",
+                    "commandsRegisteredAt",
+                    "commandsVersion",
+                    "commandsError",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "hasClientSecret",
+                    "oauthRedirectUri"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/disableCommands": {
+      "post": {
+        "operationId": "discord.disableCommands",
+        "summary": "Turn off Discord slash commands in a server: deletes /triage and /tasks there",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "connectionId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "guildId": {
+                      "type": "string"
+                    },
+                    "guildName": {
+                      "type": "string"
+                    },
+                    "guildIconUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "applicationId": {
+                      "type": "string"
+                    },
+                    "publicKey": {
+                      "type": "string"
+                    },
+                    "botUserId": {
+                      "type": "string"
+                    },
+                    "botUsername": {
+                      "type": "string"
+                    },
+                    "memberLinkingPaused": {
+                      "type": "boolean"
+                    },
+                    "webOrigin": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "broken"
+                      ],
+                      "type": "string"
+                    },
+                    "statusReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsRegisteredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commandsError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "hasClientSecret": {
+                      "type": "boolean"
+                    },
+                    "oauthRedirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "guildId",
+                    "guildName",
+                    "guildIconUrl",
+                    "applicationId",
+                    "publicKey",
+                    "botUserId",
+                    "botUsername",
+                    "memberLinkingPaused",
+                    "webOrigin",
+                    "status",
+                    "statusReason",
+                    "commandsRegisteredAt",
+                    "commandsVersion",
+                    "commandsError",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "hasClientSecret",
+                    "oauthRedirectUri"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/customerChannels": {
+      "post": {
+        "operationId": "discord.customerChannels",
+        "summary": "List the Discord channels linked to companies, by company and channel name",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "connectionId": {
+                        "type": "string"
+                      },
+                      "channelId": {
+                        "type": "string"
+                      },
+                      "channelName": {
+                        "type": "string"
+                      },
+                      "companyId": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "lastError": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "connectionId",
+                      "channelId",
+                      "channelName",
+                      "companyId",
+                      "teamId",
+                      "lastError",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/discord/linkCustomerChannels": {
+      "post": {
+        "operationId": "discord.linkCustomerChannels",
+        "summary": "Link up to 25 Discord channels to a company and the team that receives its reports; all or none",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "channelIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\d{1,20}$"
+                    }
+                  },
+                  "companyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "connectionId",
+                  "channelIds",
+                  "companyId",
+                  "teamId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "connectionId": {
+                        "type": "string"
+                      },
+                      "channelId": {
+                        "type": "string"
+                      },
+                      "channelName": {
+                        "type": "string"
+                      },
+                      "companyId": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "lastError": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "connectionId",
+                      "channelId",
+                      "channelName",
+                      "companyId",
+                      "teamId",
+                      "lastError",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/saveCustomerChannel": {
+      "post": {
+        "operationId": "discord.saveCustomerChannel",
+        "summary": "Change a linked Discord channel's company or team; a new company removes its report threads",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "companyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id",
+                  "companyId",
+                  "teamId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "connectionId": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "type": "string"
+                    },
+                    "channelName": {
+                      "type": "string"
+                    },
+                    "companyId": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "lastError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "connectionId",
+                    "channelId",
+                    "channelName",
+                    "companyId",
+                    "teamId",
+                    "lastError",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/removeCustomerChannel": {
+      "post": {
+        "operationId": "discord.removeCustomerChannel",
+        "summary": "Unlink a Discord channel from its company; removes its report threads",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.discord.manage"
+        ]
+      }
+    },
+    "/discord/report": {
+      "post": {
+        "operationId": "discord.report",
+        "summary": "The Discord account that reported a task or triage request with /triage new, or null",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recordId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "recordId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "discordUserId": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "guildId": {
+                          "type": "string"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        }
+                      },
+                      "required": [
+                        "discordUserId",
+                        "username",
+                        "displayName",
+                        "guildId",
+                        "channelId",
+                        "createdAt"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
+      }
     }
   }
 }

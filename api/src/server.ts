@@ -18,7 +18,7 @@ import { runJob } from '#/jobs.ts';
 import { logger } from '#/logger.ts';
 import { isAction, runAction } from '#/modules/automations/actions.ts';
 import { applyContactEvent } from '#/modules/contacts/contacts.ts';
-import { publicCall } from '#/modules/github/public.ts';
+import { publicCall } from '#/public.ts';
 import { router } from '#/router.ts';
 
 const logFailure = (error: unknown) => {
@@ -100,7 +100,7 @@ export const createApp = (log = logger) => {
   app.post('/api/events', express.text({ type: '*/*', limit: '1mb' }), coreEvent);
   // Core's jobs (`api/src/jobs.ts`); the token signs the raw body, so it stays text.
   app.post('/api/jobs/:name', express.text({ type: '*/*' }), coreJob);
-  // Callers outside erxes (GitHub), forwarded by core; the token signs the raw body.
+  // Callers outside erxes (GitHub, Discord), forwarded by core; the token signs the raw body.
   app.all('/api/public/*path', express.text({ type: '*/*', limit: '1mb' }), publicCall);
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));

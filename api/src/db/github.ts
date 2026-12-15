@@ -197,6 +197,8 @@ export const githubPulls = table(
     repoId: bigint({ mode: 'number' }).notNull(),
     number: integer().notNull(),
     githubUpdatedAt: timestamp({ withTimezone: true, precision: 3 }).notNull(),
+    /** When Operation first saw it merged: a redelivered merge announces nothing again. */
+    mergedAt: date(),
   },
   (t) => [
     primaryKey({ name: 'operation_github_pulls_pkey', columns: [t.orgId, t.repoId, t.number] }),

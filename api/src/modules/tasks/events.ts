@@ -10,6 +10,8 @@ import {
   type TimelineActor,
   type TrackedFields,
 } from '#/modules/timeline.ts';
+import { queueMove } from '#/modules/discord/moves.ts';
+import { type DiscordHappening, queueDiscord } from '#/modules/discord/queue.ts';
 import { completionEvents } from './completion.ts';
 
 // What happens to a task, published in the transaction that changes it, on the task's
@@ -149,12 +151,44 @@ const FIELDS = [
   ['propertiesData', 'properties'],
 ] as const satisfies TrackedFields<Task>;
 
-/** A new task's assignee. */
-export const publishFirstAssignee = (tx: Tx, actor: TimelineActor, task: Task) =>
-  publishEvents(
+/** A new task's assignee; `discord: false` (an import) leaves its team's Discord channels out. */
+export const publishFirstAssignee = async (
+  tx: Tx,
+  actor: TimelineActor,
+  task: Task,
+  { discord }: { discord: boolean },
+) => {
+  await publishEvents(
     tx,
     assignmentEvents(actor, task, null).map((event) => aboutTask(actor, task, event)),
   );
+
+  if (discord) await queueDiscord(tx, task, actor, discordAssignment(task, null));
+};
+
+/** The task's team channels on Discord hear of a new assignee. */
+const discordAssignment = (task: Task, before: Task | null): DiscordHappening[] =>
+  task.assigneeId && task.assigneeId !== (before?.assigneeId ?? null)
+    ? [{ event: 'taskAssigned', assigneeId: task.assigneeId }]
+    : [];
+
+const isNewlyCompleted = (task: Task, before: Task) =>
+  task.statusType === STATUS_TYPES.completed && before.statusType !== STATUS_TYPES.completed;
+
+const CLOSED_TYPES = new Set<number>([STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
+
+/** Completed, cancelled, or open again after either: what the status change tells Discord. */
+const discordStatus = (task: Task, before: Task): DiscordHappening[] => {
+  if (task.statusType === before.statusType) return [];
+
+  if (isNewlyCompleted(task, before)) return [{ event: 'taskCompleted' }];
+
+  if (task.statusType === STATUS_TYPES.cancelled) return [{ event: 'taskCancelled' }];
+
+  return CLOSED_TYPES.has(before.statusType) && !CLOSED_TYPES.has(task.statusType)
+    ? [{ event: 'taskReopened' }]
+    : [];
+};
 
 /**
  * What a change did to the task: its fields, contacts, assignee and status, and what a newly
@@ -178,9 +212,14 @@ export const publishTaskChanges = async (
     events.map((event) => aboutTask(actor, task, event)),
   );
 
-  if (task.statusType === STATUS_TYPES.completed && before.statusType !== STATUS_TYPES.completed) {
-    await completionEvents(tx, actor, task);
-  }
+  if (task.teamId !== before.teamId) await queueMove(tx, task, before.teamId, actor);
+
+  await queueDiscord(tx, task, actor, [
+    ...discordAssignment(task, before),
+    ...discordStatus(task, before),
+  ]);
+
+  if (isNewlyCompleted(task, before)) await completionEvents(tx, actor, task);
 };
 
 /** On the task's timeline: the project it became. */
@@ -203,11 +242,16 @@ export const publishConverted = (
 const REASON_LENGTH = 400;
 
 /** On the task a triage request became: who accepted it, and why. */
-export const publishAccepted = (tx: Tx, actor: TimelineActor, task: Task, reason?: string) => {
+export const publishAccepted = async (
+  tx: Tx,
+  actor: TimelineActor,
+  task: Task,
+  reason?: string,
+) => {
   const why =
     reason && reason.length > REASON_LENGTH ? `${reason.slice(0, REASON_LENGTH)}…` : reason;
 
-  return publishEvent(
+  await publishEvent(
     tx,
     aboutTask(actor, task, {
       type: EVENTS.triageAccepted,
@@ -215,4 +259,5 @@ export const publishAccepted = (tx: Tx, actor: TimelineActor, task: Task, reason
       summary: why ? `Accepted the request: ${why}` : 'Accepted the request',
     }),
   );
+  await queueDiscord(tx, task, actor, [{ event: 'triageAccepted' }]);
 };

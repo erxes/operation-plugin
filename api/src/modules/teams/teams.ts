@@ -12,6 +12,7 @@ import {
   teamMembers,
   teams,
 } from '#/db/schema.ts';
+import { queueTeamRemoval } from '#/modules/discord/cleanup.ts';
 import { notFound, reads, writes } from '#/orpc.ts';
 import { Id, IdList, Removed, changesOf } from '#/modules/shared.ts';
 import { memberProcedures } from './members.ts';
@@ -206,6 +207,7 @@ const remove = writes(PERMISSIONS.teamRemove)
     // A project of this team only goes with it; projects of several teams drop it.
     const onlyThisTeam = sql`${projects.teamIds} = array[${input.id}]::text[]`;
 
+    await queueTeamRemoval(tx, member.orgId, input.id);
     await tx.delete(teams).where(eq(teams.id, input.id));
     await tx.delete(projects).where(onlyThisTeam);
     await tx

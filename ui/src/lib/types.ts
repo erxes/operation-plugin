@@ -62,6 +62,18 @@ export type GitHubLinks = Outputs['github']['taskLinks'];
 
 export type GitHubLink = GitHubLinks['links'][number];
 
+export type DiscordConnection = Outputs['discord']['connections'][number];
+
+export type DiscordTeamChannel = Outputs['discord']['teamChannels'][number];
+
+export type DiscordEvent = DiscordTeamChannel['events'][number];
+
+export type DiscordMention = DiscordTeamChannel['mention'];
+
+export type DiscordBotCheck = Outputs['discord']['botGuilds'];
+
+export type DiscordCustomerChannel = Outputs['discord']['customerChannels'][number];
+
 /** As in api/src/db/schema.ts; lists show them in this order. */
 export const STATUS_TYPES = {
   started: 1,
@@ -118,3 +130,7 @@ export const ESTIMATE_POINTS: Record<number, number[]> = {
   [ESTIMATE_TYPES.fibonacci]: [1, 2, 3, 5, 8],
   [ESTIMATE_TYPES.exponential]: [1, 2, 4, 8, 16],
 };
+
+export type DiscordAccount = Outputs['discord']['myAccount'];
+
+export type DiscordTeamMember = Outputs['discord']['teamMembers']['members'][number];

@@ -2,6 +2,7 @@ import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
+import { JOB_DEFINITIONS } from '#/jobNames.ts';
 import { actionDefinitions } from '#/modules/automations/manifest.ts';
 import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
 import { OBJECTS } from '#/objects.ts';
@@ -48,15 +49,7 @@ export const PERMISSIONS = {
   tagManage: 'operation.tag.manage',
   settingsManage: 'operation.settings.manage',
   githubManage: 'operation.github.manage',
-} as const;
-
-/** Background jobs core runs at `/api/jobs/<name>` (`src/jobs.ts`). */
-export const JOBS = {
-  cyclesCheck: 'cycles.check',
-  /** A webhook GitHub delivered (`modules/github/events.ts`). */
-  githubEvent: 'github.event',
-  /** A task's issue on GitHub catches up with the task (`modules/github/issues.ts`). */
-  githubSync: 'github.sync',
+  discordManage: 'operation.discord.manage',
 } as const;
 
 /**
@@ -96,6 +89,8 @@ export const EVENTS = {
   cycleChanged: 'operation.cycle.changed',
   cycleEnded: 'operation.cycle.ended',
   taskGithubLinked: 'operation.task.github_linked',
+  /** An admin asks a member to link their Discord account: a notification only. */
+  discordLinkRequested: 'operation.discord.link_requested',
 } as const;
 
 /** Audit log actions: changes people must account for (deletions, team access, settings). */
@@ -112,6 +107,8 @@ export const AUDIT = {
   settingsUpdated: 'operation.settings.updated',
   githubConnected: 'operation.github.connected',
   githubDisconnected: 'operation.github.disconnected',
+  discordConnected: 'operation.discord.connected',
+  discordDisconnected: 'operation.discord.disconnected',
 } as const;
 
 const group = 'Operation';
@@ -171,18 +168,13 @@ export const manifest = {
   },
   // Events, notifications, live signals and audit go through core's SQL
   // functions, which need no scope. customers:read: core sends customer and
-  // company merges and deletions (CONTACT_EVENTS).
-  scopes: ['customers:read'],
-  jobs: [
-    // Hourly, as the old plugin ran it: a team's day ends at its organisation's midnight, so
-    // the next hour ends its past cycles and starts the due ones. Retries stop before the next run.
-    { name: JOBS.cyclesCheck, cron: '0 * * * *', retry: { attempts: 3, delay: 60, maxDelay: 600 } },
-    // GitHub's webhooks and the issue updates Operation sends back; both are safe to repeat.
-    { name: JOBS.githubEvent, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
-    { name: JOBS.githubSync, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
-  ],
-  // GitHub calls these at the organisation's own address (`modules/github/public.ts`).
-  publicPaths: ['/github'],
+  // company merges and deletions (CONTACT_EVENTS), and Discord cards name a record's customer
+  // and company. users:read: Discord cards name who did it and the assignee. secrets:write: the
+  // Discord bot tokens are kept in core's vault.
+  scopes: ['customers:read', 'users:read', 'secrets:write'],
+  jobs: JOB_DEFINITIONS,
+  // GitHub and Discord call these at the organisation's own address (`src/public.ts`).
+  publicPaths: ['/github', '/discord'],
   subscriptions: [...CONTACT_EVENTS],
   // Tasks, projects and requests in core's customer filter (`relations.ts`).
   relations: RELATIONS,
@@ -218,6 +210,11 @@ export const manifest = {
     {
       action: PERMISSIONS.githubManage,
       label: 'Connect GitHub and choose its repositories',
+      group,
+    },
+    {
+      action: PERMISSIONS.discordManage,
+      label: 'Connect Discord and choose the channels teams post to',
       group,
     },
   ],
@@ -299,6 +296,7 @@ export const manifest = {
     { kind: EVENTS.taskAssigned, label: 'A task is assigned to me' },
     { kind: EVENTS.triageCreated, label: 'A triage request reaches my team' },
     { kind: EVENTS.teamMemberAdded, label: 'I am added to a team' },
+    { kind: EVENTS.discordLinkRequested, label: 'I am asked to link my Discord account' },
   ],
   events: [
     { type: EVENTS.taskCreated, label: 'Task created', subject: 'customer' },

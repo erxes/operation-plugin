@@ -82,6 +82,14 @@ export const afterCursor = (keys: SortKey[], values: unknown[] | null) => {
 
 export const Id = z.string().trim().min(1).max(64);
 
+/**
+ * `https://acme.erxes.io`: the address members open erxes at, with nothing after the host. The UI
+ * sends it when a member connects GitHub or Discord, and links back to erxes start with it.
+ */
+export const WebOrigin = z
+  .url({ protocol: /^https?$/ })
+  .refine((url) => new URL(url).origin === url, 'Send the address without a path');
+
 /** The fields an update sets. One that sets none is refused: SQL has no empty `set`. */
 export const changesOf = <T extends Record<string, unknown>>(fields: T) => {
   if (Object.values(fields).every((value) => value === undefined)) {

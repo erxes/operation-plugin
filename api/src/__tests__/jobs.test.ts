@@ -1,6 +1,6 @@
 import { call } from '@orpc/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { JOBS } from '#/core.ts';
+import { JOBS } from '#/jobNames.ts';
 import { router } from '#/router.ts';
 import { createApp } from '#/server.ts';
 import { as, memberOf, newOrg } from '#/test/helpers.ts';

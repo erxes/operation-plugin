@@ -1,6 +1,6 @@
 import { enqueueJob } from '@erxes/plugin-sdk';
 import { and, eq, inArray } from 'drizzle-orm';
-import { JOBS } from '#/core.ts';
+import { JOBS } from '#/jobNames.ts';
 import type { Tx } from '#/db/client.ts';
 import { githubLinks, githubRepos } from '#/db/github.ts';
 import { STATUS_TYPES, type tasks } from '#/db/schema.ts';
