@@ -1,5 +1,6 @@
 import {
   type Icon,
+  IconActivityHeartbeat,
   IconAlertSquareRounded,
   IconCalendar,
   IconCalendarDue,
@@ -19,7 +20,9 @@ import {
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
-import { PriorityPicker, ProjectStatusPicker } from '~/components/pickers.tsx';
+import { PriorityPicker } from '~/components/pickers.tsx';
+import { HealthMark } from '~/components/projectIcons.tsx';
+import { ProjectStatusPicker } from '~/components/projectPickers.tsx';
 import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { ProjectChanges, ProjectSummary } from '~/lib/types.ts';
@@ -141,6 +144,13 @@ const ProgressColumnCell = ({ project, list }: CellProps) => (
   </RecordTableInlineCell>
 );
 
+/** The latest update's health; none until one is posted. */
+const HealthCell = ({ project }: CellProps) => (
+  <RecordTableInlineCell>
+    {project.health && <HealthMark health={project.health} label />}
+  </RecordTableInlineCell>
+);
+
 /** The table's columns; each cell gets the row and the list (its progress). */
 const useColumns = (list: ProjectListData, showTeams: boolean) => {
   const { t } = useTranslation('operation');
@@ -160,6 +170,12 @@ const useColumns = (list: ProjectListData, showTeams: boolean) => {
   return [
     column('name', { label: t('name', 'Name'), icon: IconLabelFilled }, NameCell, 280),
     column('status', { label: t('status', 'Status'), icon: IconProgressCheck }, StatusCell, 170),
+    column(
+      'health',
+      { label: t('health', 'Health'), icon: IconActivityHeartbeat },
+      HealthCell,
+      140,
+    ),
     column(
       'priority',
       { label: t('priority', 'Priority'), icon: IconAlertSquareRounded },

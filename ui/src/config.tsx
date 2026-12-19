@@ -1,4 +1,5 @@
 import {
+  IconActivityHeartbeat,
   IconAlignLeft,
   IconBriefcase,
   IconChartLine,
@@ -33,6 +34,7 @@ import {
   ProjectMilestonesTab,
   ProjectNew,
   ProjectProgressTab,
+  ProjectUpdatesTab,
   ProjectsTab,
   ProjectTasksTab,
   ProjectTitle,
@@ -86,6 +88,8 @@ getI18n().addResourceBundle(
     Projects: 'Төслүүд',
     Milestones: 'Үе шатууд',
     Progress: 'Явц',
+    Updates: 'Явцын мэдээ',
+    Initiatives: 'Санаачилгууд',
     Report: 'Тайлан',
     Teams: 'Багууд',
     Tags: 'Шошго',
@@ -151,6 +155,12 @@ export const CONFIG: IUIConfig = {
       New: ProjectNew,
       tabs: [
         { ...DESCRIPTION_TAB, component: ProjectDescriptionTab },
+        {
+          value: 'updates',
+          label: 'Updates',
+          icon: IconActivityHeartbeat,
+          component: ProjectUpdatesTab,
+        },
         { value: 'tasks', label: 'Tasks', icon: IconListCheck, component: ProjectTasksTab },
         {
           value: 'milestones',

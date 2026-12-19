@@ -3,15 +3,15 @@ import { Button, RecordList, stored } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { StatusIcon } from '~/components/icons.tsx';
+import { ProjectStatusIcon } from '~/components/projectIcons.tsx';
 import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { useMe } from '~/lib/me.ts';
 import {
-  STATUS_TYPE_COLORS,
-  STATUS_TYPE_LABELS,
-  STATUS_TYPES,
-  type ProjectSummary,
-} from '~/lib/types.ts';
+  PROJECT_STATUS_LABELS,
+  PROJECT_STATUS_ORDER,
+  type ProjectStatus,
+} from '~/lib/projectStatus.ts';
+import type { ProjectSummary } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { useTeamsById } from '@/tasks/useTasks.ts';
 import { ProjectRow } from './ProjectRow.tsx';
@@ -23,15 +23,6 @@ const foldedGroups = stored({
   schema: z.array(z.number().int()).max(20),
   initial: [],
 });
-
-/** The groups in the API's status order: in progress first, cancelled last. */
-const GROUPS = [
-  STATUS_TYPES.started,
-  STATUS_TYPES.unstarted,
-  STATUS_TYPES.backlog,
-  STATUS_TYPES.completed,
-  STATUS_TYPES.cancelled,
-];
 
 type Props = { teamId: string | undefined; showTeams: boolean };
 
@@ -45,7 +36,7 @@ const GroupSection = ({
   total,
   teamId,
   showTeams,
-}: Props & { status: number; total: number }) => {
+}: Props & { status: ProjectStatus; total: number }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const wide = useWide();
@@ -58,8 +49,7 @@ const GroupSection = ({
     enabled: open,
   });
 
-  const [key, english] = STATUS_TYPE_LABELS[status] ?? ['', ''];
-  const label = t(key, english);
+  const label = t(...PROJECT_STATUS_LABELS[status]);
   const panelId = `operation-projects-${status}`;
 
   // A project whose status just changed leaves its group before the lists refetch.
@@ -86,7 +76,7 @@ const GroupSection = ({
           }
         >
           {open ? <IconChevronDown aria-hidden /> : <IconChevronRight aria-hidden />}
-          <StatusIcon type={status} color={STATUS_TYPE_COLORS[status]} />
+          <ProjectStatusIcon status={status} />
           {label}
           <span className="text-muted-foreground tabular-nums">{total}</span>
         </Button>
@@ -124,8 +114,10 @@ const GroupSection = ({
 export const ProjectList = ({ counts, ...props }: Props & { counts: ProjectCounts }) => {
   const { sort, descending } = useProjectSort();
   const totals = new Map(counts?.statusCounts.map((row) => [row.status, row.count]));
-  // Ordered by status and flipped: cancelled first.
-  const order = sort === 'status' && descending ? GROUPS.toReversed() : GROUPS;
+
+  // The API's status order, in progress first; flipped, cancelled first.
+  const order =
+    sort === 'status' && descending ? PROJECT_STATUS_ORDER.toReversed() : PROJECT_STATUS_ORDER;
 
   return (
     <RecordList.Provider listId="operation_projects">

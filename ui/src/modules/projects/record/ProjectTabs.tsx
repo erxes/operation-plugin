@@ -13,6 +13,7 @@ import { TaskBoard } from '@/tasks/TasksPage.tsx';
 import { useTasks } from '@/tasks/useTasks.ts';
 import { Milestones } from '@/projects/Milestones.tsx';
 import { ProjectProgress } from '@/projects/ProjectProgress.tsx';
+import { ProjectUpdates } from '@/projects/ProjectUpdates.tsx';
 import { useProject } from './projectRecord.ts';
 
 /**
@@ -106,6 +107,21 @@ export const ProjectProgressTab = ({ contentId }: TRecordSlotProps) => {
   return (
     <div className="p-3">
       <ProjectProgress project={project} />
+    </div>
+  );
+};
+
+/** Updates: how the project is going, newest first, and a form to post one. */
+export const ProjectUpdatesTab = ({ contentId }: TRecordSlotProps) => {
+  const { project, error, retry } = useProject(contentId);
+
+  if (error) return <ErrorState error={error} retry={retry} />;
+
+  if (!project) return <Spinner />;
+
+  return (
+    <div className="p-3">
+      <ProjectUpdates project={project} />
     </div>
   );
 };

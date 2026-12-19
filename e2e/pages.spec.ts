@@ -44,7 +44,7 @@ const opensThroughSidebar = async (page: Page, href: string, errors: string[]) =
 /** The list in a stable order, to compare with what a sidebar shows. */
 const sorted = (list: string[]) => list.toSorted((a, b) => a.localeCompare(b));
 
-const MAIN = ['/operation/projects', '/operation/tasks'];
+const MAIN = ['/operation/projects', '/operation/initiatives', '/operation/tasks'];
 const TEAM_PAGES = ['triage', 'projects', 'tasks', 'cycles'];
 
 const SETTINGS = [

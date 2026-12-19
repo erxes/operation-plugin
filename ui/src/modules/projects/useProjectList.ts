@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { z } from 'zod';
 import { memberName, useMembers } from '~/lib/members.ts';
 import { fits } from '~/lib/query.ts';
+import { PROJECT_STATUS_ORDER, type ProjectStatus } from '~/lib/projectStatus.ts';
 import type { ProjectSummary } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -43,12 +44,14 @@ export const useProjectSort = () => {
   };
 };
 
+const rank = (status: ProjectStatus) => PROJECT_STATUS_ORDER.indexOf(status);
+
 const byLead = (names: Map<string, string>, descending: boolean, grouped: boolean) => {
   const sign = descending ? -1 : 1;
   const name = (project: ProjectSummary) => (project.leadId ? names.get(project.leadId) : '') ?? '';
 
   return (a: ProjectSummary, b: ProjectSummary) =>
-    (grouped ? a.status - b.status : 0) ||
+    (grouped ? rank(a.status) - rank(b.status) : 0) ||
     // Projects without a lead go last either way.
     Number(!a.leadId) - Number(!b.leadId) ||
     sign * name(a).localeCompare(name(b));
@@ -82,7 +85,7 @@ export type ProjectCounts = ReturnType<typeof useProjectCounts>['data'];
 export const useProjectList = (
   teamId: string | undefined,
   grouped: boolean,
-  { status, enabled = true }: { status?: number; enabled?: boolean } = {},
+  { status, enabled = true }: { status?: ProjectStatus; enabled?: boolean } = {},
 ) => {
   const { sort, descending } = useProjectSort();
   const filter = useProjectFilter(teamId);

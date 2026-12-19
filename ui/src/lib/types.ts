@@ -35,6 +35,12 @@ export type ProjectSummary = Outputs['projects']['list']['items'][number];
 
 export type ProjectChanges = Omit<Inputs['projects']['update'], 'id'>;
 
+export type ProjectUpdate = Outputs['projects']['updates'][number];
+
+export type Initiative = Outputs['initiatives']['get'];
+
+export type InitiativeChanges = Omit<Inputs['initiatives']['update'], 'id'>;
+
 export type MilestoneProgress = Outputs['milestones']['progress'][number];
 
 export type Cycle = Outputs['cycles']['get'];

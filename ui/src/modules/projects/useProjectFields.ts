@@ -1,4 +1,5 @@
 import {
+  IconActivityHeartbeat,
   IconAlertSquareRounded,
   IconCalendarDue,
   IconCalendarEvent,
@@ -14,7 +15,8 @@ import {
 import type { TListFilterField } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useContactFields } from '@/contacts/contactFields.ts';
-import { usePriorityOptions, useStatusTypeOptions } from '~/components/pickers.tsx';
+import { usePriorityOptions } from '~/components/pickers.tsx';
+import { useHealthOptions, useProjectStatusOptions } from '~/components/projectPickers.tsx';
 import { useTagChoices } from '@/tasks/useTaskFields.tsx';
 import { useTeamsById } from '@/tasks/useTasks.ts';
 
@@ -28,7 +30,8 @@ const choices = (options: { value: string; label: string }[]) =>
  */
 export const useProjectFields = (teamId: string | undefined): TListFilterField[] => {
   const { t } = useTranslation('operation');
-  const statuses = choices(useStatusTypeOptions());
+  const statuses = choices(useProjectStatusOptions());
+  const healths = choices(useHealthOptions());
   const priorities = choices(usePriorityOptions());
   const teams = [...useTeamsById().values()].map((team) => ({ value: team.id, label: team.name }));
   const tags = useTagChoices();
@@ -41,6 +44,13 @@ export const useProjectFields = (teamId: string | undefined): TListFilterField[]
       type: 'select',
       options: statuses,
       icon: IconProgressCheck,
+    },
+    {
+      path: 'subject.health',
+      label: t('health', 'Health'),
+      type: 'select',
+      options: healths,
+      icon: IconActivityHeartbeat,
     },
     {
       path: 'subject.priority',

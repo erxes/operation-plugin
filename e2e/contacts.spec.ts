@@ -49,7 +49,8 @@ test('a company’s Projects tab adds a project for the company and opens it', a
   await page.keyboard.press('Escape');
   await panel(page).getByRole('button', { name: 'Create project', exact: true }).click();
 
-  await expect(tab.getByRole('button', { name, exact: true })).toBeVisible();
+  // A record row is named by what it shows: its name, then its details.
+  await expect(tab.getByRole('button', { name: new RegExp(`^${name} `) })).toBeVisible();
   await expect
     .poll(async () => (await operation.projects.list({ search: name })).items[0]?.companyId)
     .toBe(company.id);
@@ -66,8 +67,8 @@ test('a customer connects an existing task from its panel, then unlinks it after
   const task = await operation.tasks.create({ teamId: team.id, name });
   const tab = page.getByRole('tabpanel', { name: 'Tasks & triages' });
 
-  // The row reads "<team key>-<number> <name>"; its Unlink button reads "Unlink <name>".
-  const row = tab.getByRole('button', { name: new RegExp(`-${task.number} ${name}$`) });
+  // The row reads "<team key>-<number> <name>" and its details; its Unlink button "Unlink <name>".
+  const row = tab.getByRole('button', { name: new RegExp(`-${task.number} ${name} `) });
 
   await page.goto(`/contacts/customers/${customer.id}`);
   await page.getByRole('tab', { name: 'Tasks & triages' }).click();

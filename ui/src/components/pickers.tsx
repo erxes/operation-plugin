@@ -14,6 +14,7 @@ import { orpc } from '~/orpc.ts';
 import { useCycleName } from '@/cycles/record/cycleRecord.ts';
 import { PriorityIcon, StatusIcon } from './icons.tsx';
 import { MultiPicker, Picker } from './Picker.tsx';
+import { ProjectStatusIcon } from './projectIcons.tsx';
 
 export type Variant = {
   variant?: 'ghost' | 'outline' | 'cell';
@@ -81,7 +82,7 @@ export const useProjectOptions = (teamId: string | undefined, keepId?: string | 
   return (data?.items ?? []).map((project) => ({
     value: project.id,
     label: project.name,
-    icon: <StatusIcon type={project.status} color={STATUS_TYPE_COLORS[project.status]} />,
+    icon: <ProjectStatusIcon status={project.status} />,
   }));
 };
 
@@ -100,25 +101,6 @@ export const StatusPicker = ({
       value={value}
       onChange={(id) => id && onChange(id)}
       options={useStatusOptions(teamId)}
-    />
-  );
-};
-
-/** A project's status: one of the five status types. */
-export const ProjectStatusPicker = ({
-  value,
-  onChange,
-  ...rest
-}: Variant & { value: number; onChange: (type: number) => void }) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <Picker
-      {...rest}
-      label={t('status', 'Status')}
-      value={String(value)}
-      onChange={(next) => next && onChange(Number(next))}
-      options={useStatusTypeOptions()}
     />
   );
 };

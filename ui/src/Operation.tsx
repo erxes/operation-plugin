@@ -24,6 +24,17 @@ registerTranslations();
 // Each page is its own chunk, fetched when it first opens.
 const TasksPage = lazyNamed(() => import('@/tasks/TasksPage.tsx'), 'TasksPage');
 const ProjectsPage = lazyNamed(() => import('@/projects/ProjectsPage.tsx'), 'ProjectsPage');
+
+const InitiativesPage = lazyNamed(
+  () => import('@/initiatives/InitiativesPage.tsx'),
+  'InitiativesPage',
+);
+
+const InitiativePage = lazyNamed(
+  () => import('@/initiatives/InitiativePage.tsx'),
+  'InitiativePage',
+);
+
 const TeamTriage = lazyNamed(() => import('@/triages/TriagePage.tsx'), 'TriagePage');
 const CyclesPage = lazyNamed(() => import('@/cycles/CyclesPage.tsx'), 'CyclesPage');
 const SettingsRoutes = lazyNamed(() => import('@/settings/SettingsRoutes.tsx'), 'SettingsRoutes');
@@ -129,6 +140,8 @@ const MainRoutes = () => {
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:projectId" element={<ProjectPage />} />
           <Route path="projects/:projectId/:tab" element={<OldProjectLink />} />
+          <Route path="initiatives" element={<InitiativesPage />} />
+          <Route path="initiatives/:initiativeId" element={<InitiativePage />} />
           <Route path="team/:teamId" element={<OldTeamHome />} />
           <Route path="team/:teamId/tasks" element={<TeamTasks />} />
           <Route path="team/:teamId/tasks/:taskId" element={<TaskPage />} />

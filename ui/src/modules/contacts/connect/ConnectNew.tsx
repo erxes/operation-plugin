@@ -3,9 +3,9 @@ import { toast, type TRecordDraftProps, useOpenRecord } from 'erxes-ui';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
+import { ProjectStatusIcon } from '~/components/projectIcons.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
-import { STATUS_TYPE_COLORS } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
@@ -115,13 +115,7 @@ const ProjectConnect = ({ target, onClose }: { target: ConnectTarget; onClose: (
   const candidates: ConnectCandidate[] = (found.data?.items ?? []).map((project) => ({
     id: project.id,
     name: project.name,
-    icon: (
-      <StatusIcon
-        type={project.status}
-        color={STATUS_TYPE_COLORS[project.status]}
-        className="size-3.5 flex-none"
-      />
-    ),
+    icon: <ProjectStatusIcon status={project.status} className="size-3.5 flex-none" />,
     detail: project.teamIds
       .map((id) => teams.get(id)?.name ?? '')
       .filter(Boolean)

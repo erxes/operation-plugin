@@ -83,6 +83,11 @@ export const ProjectMilestonesTab = lazyNamed(
   'ProjectMilestonesTab',
 );
 
+export const ProjectUpdatesTab = lazyNamed(
+  withText(() => import('@/projects/record/ProjectTabs.tsx')),
+  'ProjectUpdatesTab',
+);
+
 export const ProjectProgressTab = lazyNamed(
   withText(() => import('@/projects/record/ProjectTabs.tsx')),
   'ProjectProgressTab',

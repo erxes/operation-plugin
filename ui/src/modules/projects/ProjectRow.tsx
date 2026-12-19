@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { MemberAvatar } from '~/components/MemberAvatar.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
-import { PriorityPicker, ProjectStatusPicker } from '~/components/pickers.tsx';
+import { PriorityPicker } from '~/components/pickers.tsx';
+import { HealthMark } from '~/components/projectIcons.tsx';
+import { ProjectStatusPicker } from '~/components/projectPickers.tsx';
+import { isProjectClosed } from '~/lib/projectStatus.ts';
 import { ProgressBar } from '~/components/Progress.tsx';
 import { paths } from '~/layout/paths.ts';
 import { fromIsoDay, isoDayOf, percent } from '~/lib/format.ts';
@@ -109,6 +112,9 @@ export const ProjectRow = ({
         onChange={(status) => change({ status })}
       />
       <ProjectLink project={project} />
+      {project.health && !isProjectClosed(project.status) && (
+        <HealthMark health={project.health} label={wide} />
+      )}
       {wide && teamNames !== null && (
         <span className={cn(COLUMNS.teams, 'truncate text-xs text-muted-foreground')}>
           {teamNames}

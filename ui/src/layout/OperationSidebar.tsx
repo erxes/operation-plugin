@@ -1,4 +1,5 @@
 import {
+  IconTargetArrow,
   IconAlertTriangle,
   IconCaretLeftRight,
   IconCaretRightFilled,
@@ -206,6 +207,11 @@ export const OperationSidebar = () => {
               to={paths.projects}
               name={t('projects', 'Projects')}
               icon={IconClipboard}
+            />
+            <NavigationMenuLinkItem
+              to={paths.initiatives}
+              name={t('initiatives', 'Initiatives')}
+              icon={IconTargetArrow}
             />
             {/* Only the list itself: a task's page belongs to its team's Tasks. */}
             <Sidebar.MenuItem>

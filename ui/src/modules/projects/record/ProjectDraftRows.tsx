@@ -14,9 +14,10 @@ import { DateField, Editor, PanelFormRow, type TDataValue } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { MemberPicker, MembersPicker } from '~/components/MemberPicker.tsx';
-import { PriorityPicker, ProjectStatusPicker, TagsPicker } from '~/components/pickers.tsx';
+import { PriorityPicker, TagsPicker } from '~/components/pickers.tsx';
+import { ProjectStatusPicker } from '~/components/projectPickers.tsx';
 import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
-import { STATUS_TYPES } from '~/lib/types.ts';
+import { PROJECT_STATUSES, type ProjectStatus } from '~/lib/projectStatus.ts';
 import { picker } from '@/tasks/record/TaskDraftRows.tsx';
 
 // The new-project form's rows after the name and teams, as core's draft rows.
@@ -24,7 +25,7 @@ import { picker } from '@/tasks/record/TaskDraftRows.tsx';
 export type ProjectDraft = {
   name: string;
   teamIds: string[];
-  status: number;
+  status: ProjectStatus;
   priority: number;
   leadId: string | null;
   memberIds: string[];
@@ -45,7 +46,7 @@ export const blankProject = (start: {
 }): ProjectDraft => ({
   name: '',
   teamIds: start.teamId ? [start.teamId] : [],
-  status: STATUS_TYPES.backlog,
+  status: PROJECT_STATUSES.backlog,
   priority: 0,
   leadId: null,
   memberIds: [],

@@ -52,9 +52,9 @@ export const RecordRow = ({
   action?: ReactNode;
 }) => (
   <li className="group flex items-center gap-1 rounded-md hover:bg-accent">
+    {/* Named by what it shows, details included, so the name matches the visible text. */}
     <button
       type="button"
-      aria-label={reference ? `${reference} ${name}` : name}
       onClick={onOpen}
       className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
@@ -67,10 +67,10 @@ export const RecordRow = ({
       <span className="flex min-w-0 flex-col gap-1">
         <span className={cn('truncate text-sm font-medium', closed && 'text-muted-foreground')}>
           {reference && (
-            <span className="mr-1.5 font-normal text-muted-foreground tabular-nums">
-              {reference}
-            </span>
+            <span className="font-normal text-muted-foreground tabular-nums">{reference}</span>
           )}
+          {/* A real space, so the name reads as two words, not "E-11Fix". */}
+          {reference && ' '}
           {name}
         </span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

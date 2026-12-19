@@ -4,6 +4,8 @@ export const paths = {
   task: (id: string) => `/operation/tasks/${id}`,
   projects: '/operation/projects',
   project: (id: string) => `/operation/projects/${id}`,
+  initiatives: '/operation/initiatives',
+  initiative: (id: string) => `/operation/initiatives/${id}`,
   teamTasks: (teamId: string) => `/operation/team/${teamId}/tasks`,
   teamTriage: (teamId: string) => `/operation/team/${teamId}/triage`,
   teamCycles: (teamId: string) => `/operation/team/${teamId}/cycles`,

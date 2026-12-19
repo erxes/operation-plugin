@@ -16,7 +16,8 @@ import {
   readCsv,
 } from '~/lib/csv.ts';
 import { useMe } from '~/lib/me.ts';
-import { type ProjectImportRow, type ProjectSummary, STATUS_TYPE_LABELS } from '~/lib/types.ts';
+import { PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER } from '~/lib/projectStatus.ts';
+import type { ProjectImportRow, ProjectSummary } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /** The columns an import reads, by the headers an export writes (and Mongolian ones). */
@@ -32,19 +33,14 @@ const COLUMNS = {
   targetDate: ['target date', 'due date', 'due', 'дуусах огноо'],
 } as const;
 
-/** A project status by its English label or number (`In progress`, `1`); triage is no project's. */
+/** A project status by its English label or number (`In progress`, `1`). */
 const statusOf = (text: string | undefined) => {
-  if (!text) return undefined;
+  const wanted = text?.toLowerCase();
 
-  const wanted = text.toLowerCase();
-
-  const found = Object.entries(STATUS_TYPE_LABELS).find(
-    ([value, [, english]]) => value === wanted || english.toLowerCase() === wanted,
-  )?.[0];
-
-  const status = Number(found);
-
-  return status >= 1 && status <= 5 ? status : undefined;
+  return PROJECT_STATUS_ORDER.find(
+    (status) =>
+      String(status) === wanted || PROJECT_STATUS_LABELS[status][1].toLowerCase() === wanted,
+  );
 };
 
 /** A CSV file's rows as the import takes them; the lead is a team member's email or name. */
@@ -107,7 +103,7 @@ const exportRows = async (input: Parameters<typeof allProjects>[0]) => {
 
   return projects.map((project) => ({
     Name: project.name,
-    Status: STATUS_TYPE_LABELS[project.status]?.[1] ?? '',
+    Status: PROJECT_STATUS_LABELS[project.status][1],
     Priority: priorityLabel(project.priority),
     Teams: project.teamIds.flatMap((id) => teamNames.get(id) ?? []).join(', '),
     Lead: (project.leadId && emails.get(project.leadId)) || '',
