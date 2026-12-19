@@ -9,6 +9,7 @@ import {
   IconListCheck,
   IconRefresh,
   IconClipboardText,
+  IconSubtask,
 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
@@ -39,6 +40,7 @@ import {
   TaskConnectNew,
   TaskDetail,
   TaskNew,
+  TaskSubTasksTab,
   TasksTab,
   TaskTitle,
   TriageActions,
@@ -80,6 +82,7 @@ getI18n().addResourceBundle(
     Cycle: 'Мөчлөг',
     Request: 'Хүсэлт',
     Tasks: 'Даалгаврууд',
+    'Sub-tasks': 'Дэд даалгаврууд',
     Projects: 'Төслүүд',
     Milestones: 'Үе шатууд',
     Progress: 'Явц',
@@ -130,6 +133,9 @@ export const CONFIG: IUIConfig = {
       Actions: TaskActions,
       Detail: TaskDetail,
       New: TaskNew,
+      tabs: [
+        { value: 'sub-tasks', label: 'Sub-tasks', icon: IconSubtask, component: TaskSubTasksTab },
+      ],
       contacts: taskContacts,
       activity: TASK_TIMELINE,
       dataFields: taskDataFields,

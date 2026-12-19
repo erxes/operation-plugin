@@ -10,6 +10,7 @@ import { paths } from '~/layout/paths.ts';
 import { fromIsoDay, isoDayOf, taskRef } from '~/lib/format.ts';
 import type { Status, Tag, Task, Team } from '~/lib/types.ts';
 import { overdue } from './TaskCells.tsx';
+import { TaskMarks, type TaskSummary } from './TaskMarks.tsx';
 import { type RowChanges, useTaskUpdate } from './useTaskChanges.ts';
 import { plainClick, useOpenTask } from './useOpenTask.ts';
 
@@ -105,6 +106,7 @@ type Props = {
   /** The task's team's statuses: a new status shows its type (and group) at once. */
   statuses: Status[];
   tags: Tag[];
+  summary: TaskSummary | undefined;
   wide: boolean;
   /** Projects show unless the list is a project's. */
   showProject: boolean;
@@ -112,7 +114,16 @@ type Props = {
 };
 
 /** One line of the task list; each property changes in place, the name opens the task. */
-export const TaskRow = ({ task, team, statuses, tags, wide, showProject, canUpdate }: Props) => {
+export const TaskRow = ({
+  task,
+  team,
+  statuses,
+  tags,
+  summary,
+  wide,
+  showProject,
+  canUpdate,
+}: Props) => {
   const update = useTaskUpdate();
   const openTask = useOpenTask();
   const ref = taskRef(team?.key, task.number);
@@ -162,6 +173,7 @@ export const TaskRow = ({ task, team, statuses, tags, wide, showProject, canUpda
         {!wide && <span className="sr-only">{ref} </span>}
         {task.name}
       </Link>
+      <TaskMarks summary={summary} />
       {wide && <RowTags tags={tags} />}
       {!wide && task.priority > 0 && priority}
       {wide && (

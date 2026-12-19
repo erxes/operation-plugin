@@ -8,7 +8,6 @@ import {
   ListFilter,
   PageContainer,
   PageHeader,
-  TabButton,
   type TListDisplay,
   useListDisplay,
   useListFilterParams,
@@ -36,6 +35,7 @@ import { type TaskScope, useTaskFields } from './useTaskFields.tsx';
 import { TASKS_SCOPE, useTasksScope } from './useTaskKeys.ts';
 import { totalOf, useTaskCounts, useTasks } from './useTasks.ts';
 import { useTaskSearch } from './useTaskSearch.ts';
+import { ArchivedToggle, WhoTabs } from './TaskScopeButtons.tsx';
 
 /** The list's name for its filter bar and Display menu, kept per browser. */
 const LIST = 'operation-tasks';
@@ -173,38 +173,11 @@ const useBoardFilter = ({ mine, teamId, projectId, cycleId }: BoardProps) => {
     ...scope,
     ...(bar.filter && { filter: bar.filter }),
     ...(bar.search && { search: bar.search }),
+    ...(search.archived && { archived: true }),
     sort,
   };
 
-  return { scope, filter, filtered: Boolean(bar.filter || bar.search) };
-};
-
-/** On "My tasks": the ones assigned to me, or the ones I created. */
-const WhoTabs = () => {
-  const { t } = useTranslation('operation');
-  const [search, set] = useTaskSearch();
-  const who = search.who ?? 'assigned';
-
-  return (
-    <>
-      <TabButton
-        type="button"
-        active={who === 'assigned'}
-        aria-current={who === 'assigned' ? 'page' : undefined}
-        onClick={() => void set({ who: null })}
-      >
-        {t('assigned', 'Assigned')}
-      </TabButton>
-      <TabButton
-        type="button"
-        active={who === 'created'}
-        aria-current={who === 'created' ? 'page' : undefined}
-        onClick={() => void set({ who: 'created' })}
-      >
-        {t('created', 'Created')}
-      </TabButton>
-    </>
-  );
+  return { scope, filter, filtered: Boolean(bar.filter || bar.search || search.archived) };
 };
 
 /**
@@ -262,6 +235,7 @@ export const TaskBoard = (props: BoardProps) => {
           >
             {/* The timeline orders by date. */}
             {view !== 'timeline' && <SortMenu />}
+            <ArchivedToggle />
             <DisplayMenu list={LIST} displays={displays} />
             {/* Embedded in a project or cycle page there is no page header with Add task. */}
             {!title && create && (

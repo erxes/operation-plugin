@@ -33,6 +33,11 @@ export const TaskNew = lazyNamed(
   'TaskNew',
 );
 
+export const TaskSubTasksTab = lazyNamed(
+  withText(() => import('@/tasks/record/TaskTabs.tsx')),
+  'TaskSubTasksTab',
+);
+
 export const TasksTab = lazyNamed(
   withText(() => import('@/contacts/RelationTabs.tsx')),
   'TasksTab',

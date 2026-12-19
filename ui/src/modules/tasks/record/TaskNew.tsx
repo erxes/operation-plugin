@@ -15,7 +15,7 @@ import { TASK_TIMELINE } from './taskRecord.ts';
 
 /**
  * What an opener may start a task with: a list's team, project or cycle (and a board column's
- * status), or a customer's or company's Tasks tab.
+ * status), a customer's or company's Tasks tab, or a task's Sub-tasks tab.
  */
 const Defaults = z
   .object({
@@ -27,6 +27,8 @@ const Defaults = z
     customerId: z.string().nullable(),
     companyId: z.string().nullable(),
     milestoneId: z.string(),
+    /** A task's Sub-tasks tab: the new task goes under it. */
+    parentId: z.string(),
     /** `yyyy-MM-dd`: the timeline's day a new task starts and is due on. */
     startDate: z.iso.date(),
     targetDate: z.iso.date(),
@@ -180,6 +182,7 @@ export const TaskNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
             teamId: current,
             name: draft.name.trim(),
             statusId: draft.statusId ?? undefined,
+            parentId: start.parentId,
           },
           { onSuccess: (task) => onCreated(task.id) },
         );

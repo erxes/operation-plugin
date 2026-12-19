@@ -26,6 +26,9 @@ export type BulkTaskChanges = Inputs['tasks']['updateMany']['changes'];
 
 export type TaskChanges = Omit<Inputs['tasks']['update'], 'id'>;
 
+/** A task's relation, from its own side: blocks, blocked by, related, duplicate of or by. */
+export type TaskRelation = Outputs['tasks']['relations'][number];
+
 export type Project = Outputs['projects']['get'];
 
 export type ProjectSummary = Outputs['projects']['list']['items'][number];

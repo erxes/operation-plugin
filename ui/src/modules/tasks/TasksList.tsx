@@ -91,6 +91,7 @@ const Rows = ({
           team={lookups.teams.get(task.teamId)}
           statuses={lookups.statuses.get(task.teamId) ?? []}
           tags={task.tagIds.flatMap((tag) => lookups.tagsById.get(tag) ?? [])}
+          summary={lookups.summaries.get(task.id)}
           wide={wide}
           showProject={showProject}
           canUpdate={me.can('task.update')}

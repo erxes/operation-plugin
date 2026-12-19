@@ -33,6 +33,9 @@ export const STATUS_TYPES = {
 /** How a team estimates tasks; `notInUse` hides estimates and clears them. */
 export const ESTIMATE_TYPES = { notInUse: 1, linear: 2, fibonacci: 3, exponential: 4 } as const;
 
+/** How many months after closing a team's done and cancelled tasks are archived; 0 never. */
+export const AUTO_ARCHIVE_MONTHS = [0, 1, 3, 6, 12] as const;
+
 export const teams = table(
   'teams',
   {
@@ -45,7 +48,7 @@ export const teams = table(
     cycleEnabled: boolean().notNull().default(false),
     triageEnabled: boolean().notNull().default(false),
     /** Done and cancelled tasks are archived this many months after they closed; 0 never. */
-    autoArchiveMonths: integer().notNull().default(0),
+    autoArchiveMonths: integer().$type<(typeof AUTO_ARCHIVE_MONTHS)[number]>().notNull().default(0),
     ...timestamps,
   },
   (t) => [

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
 import {
+  AUTO_ARCHIVE_MONTHS,
   ESTIMATE_TYPES,
   projects,
   statuses,
@@ -32,7 +33,12 @@ export const DEFAULT_STATUSES = [
   { name: 'Cancelled', type: STATUS_TYPES.cancelled, color: '#EF4444' },
 ];
 
-const Team = createSelectSchema(teams).omit({ orgId: true }).extend({ key: z.string() });
+/** Months after which done and cancelled tasks are archived; 0 never. */
+const AutoArchiveMonths = z.literal(AUTO_ARCHIVE_MONTHS);
+
+const Team = createSelectSchema(teams, { autoArchiveMonths: AutoArchiveMonths })
+  .omit({ orgId: true })
+  .extend({ key: z.string() });
 
 const Fields = z.object({
   name: z.string().trim().min(1).max(200),
@@ -41,14 +47,7 @@ const Fields = z.object({
   estimateType: z.number().int().min(1).max(4),
   cycleEnabled: z.boolean(),
   triageEnabled: z.boolean(),
-  /** Months after which done and cancelled tasks are archived; 0 never. */
-  autoArchiveMonths: z.union([
-    z.literal(0),
-    z.literal(1),
-    z.literal(3),
-    z.literal(6),
-    z.literal(12),
-  ]),
+  autoArchiveMonths: AutoArchiveMonths,
 });
 
 /**

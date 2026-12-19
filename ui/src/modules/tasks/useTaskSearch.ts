@@ -9,6 +9,8 @@ const PARSERS = {
   sort: fits(z.enum(['status', 'updated', 'created'])),
   /** On "My tasks": the ones assigned to me, or the ones I created. */
   who: fits(z.enum(['assigned', 'created'])),
+  /** Archived tasks instead of the rest. */
+  archived: fits(z.enum(['yes'])),
 };
 
 /** Each key's value, or null when the address hasn't one. */

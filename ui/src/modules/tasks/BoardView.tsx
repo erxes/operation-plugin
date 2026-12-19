@@ -65,6 +65,7 @@ const Column = memo(function Column({
           team={lookups.teams.get(task.teamId)}
           tags={task.tagIds.flatMap((id) => lookups.tagsById.get(id) ?? [])}
           assignee={task.assigneeId ? members.get(task.assigneeId) : undefined}
+          summary={lookups.summaries.get(task.id)}
         />
       ))}
     </Board.Column>

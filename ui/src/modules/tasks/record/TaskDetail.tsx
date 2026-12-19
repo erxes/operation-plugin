@@ -40,6 +40,7 @@ import { useMe } from '~/lib/me.ts';
 import { ESTIMATE_TYPES, type Task, type TaskChanges, type Team } from '~/lib/types.ts';
 import { TaskGitHub } from '@/github/GitHubSection.tsx';
 import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
+import { ArchivedNote, ParentField, RelationsSection } from './TaskLinks.tsx';
 import { useTask, useTaskSave } from './taskRecord.ts';
 
 type RowsProps = {
@@ -119,6 +120,7 @@ const PlacementRows = ({ task, team, save, disabled }: RowsProps) => {
       <PanelField label={t('team', 'Team')} icon={IconUsersGroup}>
         <TeamCell task={task} />
       </PanelField>
+      <ParentField task={task} disabled={disabled} save={save} />
       <PanelField label={t('project', 'Project')} icon={IconBriefcase}>
         <ProjectPicker
           variant="cell"
@@ -214,9 +216,11 @@ export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
 
   return (
     <div className="flex flex-col gap-4 p-3">
+      <ArchivedNote task={task} disabled={rows.disabled} />
       <StateRows {...rows} />
       <TaskGitHub task={task} teamKey={team.key} disabled={rows.disabled} />
       <PlacementRows {...rows} />
+      <RelationsSection task={task} disabled={rows.disabled} />
       <ContactRows {...rows} />
       <PanelDescriptionField
         label={t('description', 'Description')}

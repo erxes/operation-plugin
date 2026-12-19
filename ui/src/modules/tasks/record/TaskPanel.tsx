@@ -1,4 +1,12 @@
-import { IconBriefcase, IconCopy, IconLink, IconTrash } from '@tabler/icons-react';
+import {
+  IconArchive,
+  IconBell,
+  IconBellOff,
+  IconBriefcase,
+  IconCopy,
+  IconLink,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Command, Skeleton, TextField, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +44,10 @@ export const TaskTitle = ({ contentId }: TRecordSlotProps) => {
   );
 };
 
-/** The menu's items: copy the link or the ID, make a copy, convert to a project, delete. */
+/**
+ * The menu's items: copy the link or the ID, make a copy, convert to a project, subscribe,
+ * archive, delete.
+ */
 const TaskMenuItems = ({
   task,
   team,
@@ -46,8 +57,21 @@ const TaskMenuItems = ({
   team: Team;
   run: (action: () => void) => () => void;
 }) => {
-  const { t, me, remove, convert, copy, clipboard, duplicate, convertTask, deleteTask } =
-    useTaskActions(task, team);
+  const {
+    t,
+    me,
+    remove,
+    convert,
+    copy,
+    clipboard,
+    duplicate,
+    convertTask,
+    deleteTask,
+    archive,
+    toggleArchived,
+    following,
+    toggleFollowing,
+  } = useTaskActions(task, team);
 
   const { open } = useOpenRecord();
 
@@ -87,6 +111,16 @@ const TaskMenuItems = ({
             {t('convert-to-project', 'Convert to project')}
           </Command.Item>
         )
+      )}
+      <Command.Item onSelect={run(toggleFollowing)}>
+        {following ? <IconBellOff /> : <IconBell />}
+        {following ? t('unsubscribe', 'Unsubscribe') : t('subscribe', 'Subscribe')}
+      </Command.Item>
+      {me.can('task.update') && (
+        <Command.Item disabled={archive.isPending} onSelect={run(toggleArchived)}>
+          <IconArchive />
+          {task.archivedAt ? t('restore-task', 'Restore task') : t('archive-task', 'Archive task')}
+        </Command.Item>
       )}
       {me.can('task.remove') && (
         <Command.Item variant="destructive" disabled={remove.isPending} onSelect={run(deleteTask)}>

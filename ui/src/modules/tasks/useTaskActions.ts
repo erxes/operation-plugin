@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast, useConfirm, useOpenRecord, useRecordPanel } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useClipboard } from '~/lib/clipboard.ts';
@@ -92,6 +92,48 @@ const useDuplicate = (task: Task) => {
   return { copy, duplicate };
 };
 
+/** Archive (with its sub-tasks) or restore; the panel stays open on an archived task. */
+const useArchive = (task: Task) => {
+  const { t } = useTranslation('operation');
+
+  const archive = useMutation(
+    orpc.tasks.archive.mutationOptions(
+      useMutationHandlers([orpc.tasks.key()], () => done(t('task-archived', 'Task archived'))),
+    ),
+  );
+
+  const restore = useMutation(
+    orpc.tasks.restore.mutationOptions(
+      useMutationHandlers([orpc.tasks.key()], () => done(t('task-restored', 'Task restored'))),
+    ),
+  );
+
+  return {
+    archive: task.archivedAt ? restore : archive,
+    toggleArchived: () => (task.archivedAt ? restore : archive).mutate({ ids: [task.id] }),
+  };
+};
+
+/** Whether the member follows the task, and following or stopping. */
+const useFollow = (task: Task) => {
+  const me = useMe();
+  const input = { input: { id: task.id } };
+  const subscribers = useQuery(orpc.tasks.subscribers.queryOptions(input));
+  const keys = [orpc.tasks.subscribers.key(input)];
+  const subscribe = useMutation(orpc.tasks.subscribe.mutationOptions(useMutationHandlers(keys)));
+
+  const unsubscribe = useMutation(
+    orpc.tasks.unsubscribe.mutationOptions(useMutationHandlers(keys)),
+  );
+
+  const following = Boolean(me.userId && subscribers.data?.memberIds.includes(me.userId));
+
+  return {
+    following,
+    toggleFollowing: () => (following ? unsubscribe : subscribe).mutate({ id: task.id }),
+  };
+};
+
 /**
  * A copy and a converted task's project open on top in core's panel. A deleted task leaves it:
  * back to the record under it, or, on its own page, to its list.
@@ -122,6 +164,8 @@ export const useTaskActions = (task: Task, team: Team) => {
 
   const clipboard = useClipboard();
   const { copy, duplicate } = useDuplicate(task);
+  const { archive, toggleArchived } = useArchive(task);
+  const { following, toggleFollowing } = useFollow(task);
 
   const convertTask = () =>
     convert.mutate(
@@ -156,5 +200,9 @@ export const useTaskActions = (task: Task, team: Team) => {
     duplicate,
     convertTask,
     deleteTask,
+    archive,
+    toggleArchived,
+    following,
+    toggleFollowing,
   };
 };

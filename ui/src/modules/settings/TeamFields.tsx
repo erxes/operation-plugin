@@ -11,6 +11,57 @@ const ESTIMATES: [value: number, key: string, english: string][] = [
   [ESTIMATE_TYPES.exponential, 'estimate-exponential', 'Exponential (1, 2, 4, 8, 16)'],
 ];
 
+/** How long a done or cancelled task stays in lists before it is archived; 0 never. */
+const ARCHIVE_MONTHS = [0, 1, 3, 6, 12] as const satisfies TeamValues['autoArchiveMonths'][];
+
+/** Done and cancelled tasks leave lists this long after they closed. */
+const AutoArchiveField = ({ disabled }: { disabled: boolean }) => {
+  const { t } = useTranslation('operation');
+  const { control } = useFormContext<TeamValues>();
+
+  return (
+    <Form.Field
+      control={control}
+      name="autoArchiveMonths"
+      render={({ field }) => (
+        <Form.Item>
+          <Form.Label>{t('auto-archive', 'Auto-archive')}</Form.Label>
+          <Form.Description>
+            {t(
+              'auto-archive-hint',
+              'Archive done and cancelled tasks this long after they closed. They can be restored.',
+            )}
+          </Form.Description>
+          <Select
+            disabled={disabled}
+            value={String(field.value)}
+            onValueChange={(value) => {
+              const months = ARCHIVE_MONTHS.find((each) => String(each) === value);
+
+              if (months !== undefined) field.onChange(months);
+            }}
+          >
+            <Form.Control>
+              <Select.Trigger className="h-8 w-full max-w-md">
+                <Select.Value />
+              </Select.Trigger>
+            </Form.Control>
+            <Select.Content>
+              {ARCHIVE_MONTHS.map((months) => (
+                <Select.Item key={months} value={String(months)}>
+                  {months === 0
+                    ? t('auto-archive-never', 'Never')
+                    : t('auto-archive-months', 'After {{count}} months', { count: months })}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select>
+        </Form.Item>
+      )}
+    />
+  );
+};
+
 /** Icon, name and description: how the team shows in the sidebar and pickers. */
 export const TeamDetailsSection = ({ disabled = false }: { disabled?: boolean }) => {
   const { t } = useTranslation('operation');
@@ -101,7 +152,7 @@ const SwitchField = ({
   );
 };
 
-/** Estimates, cycles and triage. */
+/** Estimates, cycles, triage and auto-archive. */
 export const TeamWorkflowSection = ({ disabled = false }: { disabled?: boolean }) => {
   const { t } = useTranslation('operation');
   const { control } = useFormContext<TeamValues>();
@@ -156,6 +207,7 @@ export const TeamWorkflowSection = ({ disabled = false }: { disabled?: boolean }
         )}
         disabled={disabled}
       />
+      <AutoArchiveField disabled={disabled} />
     </Form.Section>
   );
 };

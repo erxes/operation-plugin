@@ -5,6 +5,7 @@ import {
   IconProgressCheck,
   IconRepeat,
   IconTrash,
+  IconArchive,
   IconUser,
   IconUserCircle,
 } from '@tabler/icons-react';
@@ -21,6 +22,7 @@ import {
 } from '~/components/pickers.tsx';
 import { useMe } from '~/lib/me.ts';
 import type { Task } from '~/lib/types.ts';
+import { useBulkArchive } from './useBulkArchive.ts';
 import { useBulkRemove } from './useBulkRemove.ts';
 import { type BulkJob, useBulkUpdate } from './useTaskChanges.ts';
 import { useTeamStatuses } from './useTasks.ts';
@@ -100,6 +102,8 @@ const ActionPages = ({
 }) => {
   const bulk = useBulkUpdate();
   const remove = useBulkRemove(onClear);
+  const archive = useBulkArchive(onClear);
+  const archived = tasks.every((task) => task.archivedAt);
   const ids = tasks.map((task) => task.id);
   const teamIds = [...new Set(tasks.map((task) => task.teamId))];
   const [onlyTeam] = teamIds.length === 1 ? teamIds : [];
@@ -157,6 +161,11 @@ const ActionPages = ({
       onlyTeam={onlyTeam}
       setPage={setPage}
       all={all}
+      archived={archived}
+      onArchive={() => {
+        done();
+        void archive(ids, archived);
+      }}
       onDelete={() => {
         done();
         remove(ids);
@@ -170,11 +179,16 @@ const MainPage = ({
   onlyTeam,
   setPage,
   all,
+  archived,
+  onArchive,
   onDelete,
 }: {
   onlyTeam: string | undefined;
   setPage: (page: Page) => void;
   all: (changes: BulkJob['changes']) => void;
+  /** Every selected task is archived: the item restores them. */
+  archived: boolean;
+  onArchive: () => void;
   onDelete: () => void;
 }) => {
   const { t } = useTranslation('operation');
@@ -210,6 +224,10 @@ const MainPage = ({
                 {t('add-to-project', 'Add to project…')}
               </Command.Item>
             )}
+            <Command.Item onSelect={onArchive}>
+              <IconArchive />
+              {archived ? t('restore', 'Restore') : t('archive', 'Archive')}
+            </Command.Item>
           </Command.Group>
         )}
         {me.can('task.remove') && (

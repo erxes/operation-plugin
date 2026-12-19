@@ -15,6 +15,7 @@ import {
   useTeamStatuses,
   useTeamsById,
 } from './useTasks.ts';
+import { useTaskSummaries } from './TaskMarks.tsx';
 
 /** A status (one team) or a status type (several): a board column or a list group. */
 export type TaskGroup = {
@@ -30,7 +31,7 @@ export type TaskGroup = {
   total: number;
 };
 
-/** Teams, tags and statuses the rows and cards show. */
+/** Teams, tags, statuses and summaries (sub-tasks, blocked) the rows and cards show. */
 export const useRowLookups = (tasks: Task[], teamId: string | undefined) => {
   const teams = useTeamsById();
   const tags = useQuery(orpc.tags.list.queryOptions({ input: {} }));
@@ -41,7 +42,9 @@ export const useRowLookups = (tasks: Task[], teamId: string | undefined) => {
     ...tasks.map((task) => task.teamId),
   ]);
 
-  return { teams, tagsById, statuses };
+  const summaries = useTaskSummaries(tasks.map((task) => task.id));
+
+  return { teams, tagsById, statuses, summaries };
 };
 
 /**

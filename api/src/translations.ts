@@ -10,6 +10,7 @@ export const TRANSLATIONS = {
     Operation: 'Үйл ажиллагаа',
     Task: 'Даалгавар',
     Tasks: 'Даалгаврууд',
+    'Sub-tasks': 'Дэд даалгаврууд',
     Project: 'Төсөл',
     Projects: 'Төслүүд',
     Cycle: 'Мөчлөг',
