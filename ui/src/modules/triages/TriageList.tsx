@@ -1,7 +1,7 @@
 import { IconInbox } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button, cn, Kbd, Skeleton, useFormat } from 'erxes-ui';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PriorityIcon } from '~/components/icons.tsx';
 import { MemberAvatar } from '~/components/MemberAvatar.tsx';
@@ -11,12 +11,14 @@ import { type Member, useMembers } from '~/lib/members.ts';
 import type { Triage } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { orpc } from '~/orpc.ts';
-import { DECLINED } from './record/triageRecord.ts';
+import { DECLINED, snoozedUntil } from './record/triageRecord.ts';
 
 /** What the triage page lists: its team, the bar's filter and search, and the declined toggle. */
 export type TriageFilter = {
   teamId: string;
   includeDeclined: boolean;
+  /** Only the snoozed requests; otherwise those asleep stay out. */
+  snoozed: boolean;
   filter?: string;
   search?: string;
 };
@@ -49,6 +51,9 @@ const TriageItem = ({
   const format = useFormat();
   const ref = useRef<HTMLButtonElement>(null);
   const declined = item.status === DECLINED;
+  // Asleep as of when the row first drew; a woken request drops the line on the next load.
+  const [drawnAt] = useState(Date.now);
+  const asleep = snoozedUntil(item, drawnAt);
 
   useEffect(() => {
     if (picked) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -83,6 +88,11 @@ const TriageItem = ({
             {t('declined-because', 'Declined: {{reason}}', {
               reason: item.declineReason || t('no-reason', 'No reason was given.'),
             })}
+          </span>
+        )}
+        {!declined && asleep && (
+          <span className="truncate text-xs text-muted-foreground">
+            {t('snoozed-until', 'Snoozed until {{date}}', { date: format.dateTime(asleep) })}
           </span>
         )}
       </button>

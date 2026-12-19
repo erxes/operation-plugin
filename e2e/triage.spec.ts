@@ -76,3 +76,64 @@ test('Decline needs a reason, and a declined request shows it under Show decline
   await expect(panel(page).getByText('Already planned')).toBeVisible();
   expect((await operation.triages.get({ id: triage.id })).declineReason).toBe('Already planned');
 });
+
+test('Accept puts the new task straight into a project', async ({ page, operation, team }) => {
+  const project = await operation.projects.create({ name: 'Reports', teamIds: [team.id] });
+  const triage = await operation.triages.create({ teamId: team.id, name: 'Export to PDF' });
+
+  await page.goto(teamPage(team.id, 'triage'));
+  await request(page, 'Export to PDF').getByRole('button').first().click();
+  await panel(page).getByRole('button', { name: 'Accept', exact: true }).click();
+  await page.getByRole('button', { name: /^Project/ }).click();
+  await page.getByRole('option', { name: 'Reports' }).click();
+  await page.getByRole('button', { name: 'Accept', exact: true }).last().click();
+
+  await expect(request(page, 'Export to PDF')).toHaveCount(0);
+  await expect
+    .poll(async () => (await operation.tasks.get({ id: triage.id })).projectId)
+    .toBe(project.id);
+});
+
+test('Mark as duplicate closes the request against a task', async ({ page, operation, team }) => {
+  const task = await operation.tasks.create({ teamId: team.id, name: 'Login loop' });
+  const triage = await operation.triages.create({ teamId: team.id, name: 'Cannot sign in' });
+
+  await page.goto(teamPage(team.id, 'triage'));
+  await request(page, 'Cannot sign in').getByRole('button').first().click();
+  await panel(page).getByRole('button', { name: 'Request actions' }).click();
+  await page.getByRole('option', { name: 'Mark as duplicate' }).click();
+  await page.getByRole('button', { name: /^Duplicate of/ }).click();
+  // The picker's search takes the keys as it opens.
+  await page.keyboard.type('Login loop');
+  await page.getByRole('option', { name: 'Login loop' }).click();
+  await page.getByRole('button', { name: 'Mark as duplicate', exact: true }).last().click();
+
+  await expect(request(page, 'Cannot sign in')).toHaveCount(0);
+  expect(await operation.triages.get({ id: triage.id })).toMatchObject({
+    duplicateOfId: task.id,
+    declineReason: 'Duplicate of Login loop',
+  });
+});
+
+test('Snooze hides a request until it wakes, and Snoozed lists it', async ({
+  page,
+  operation,
+  team,
+}) => {
+  await operation.triages.create({ teamId: team.id, name: 'Renew the certificate' });
+
+  await page.goto(teamPage(team.id, 'triage'));
+  await request(page, 'Renew the certificate').getByRole('button').first().click();
+  await panel(page).getByRole('button', { name: 'Request actions' }).click();
+  await page.getByRole('option', { name: 'Snooze until tomorrow' }).click();
+
+  await expect(request(page, 'Renew the certificate')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Snoozed' }).click();
+  await expect(request(page, 'Renew the certificate')).toContainText('Snoozed until');
+  await request(page, 'Renew the certificate').getByRole('button').first().click();
+  await panel(page).getByRole('button', { name: 'Request actions' }).click();
+  await page.getByRole('option', { name: 'Wake it now' }).click();
+  await expect(request(page, 'Renew the certificate')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Snoozed' }).click();
+  await expect(request(page, 'Renew the certificate')).toHaveCount(1);
+});

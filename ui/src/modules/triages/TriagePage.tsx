@@ -36,26 +36,26 @@ const LIST = 'operation-triage';
 
 const DISPLAYS = ['list', 'table'] as const;
 
-/** The declined toggle, among the bar's own controls. */
-const DeclinedToggle = ({
+/** A switch among the bar's own controls: Show declined, Snoozed. */
+const BarToggle = ({
+  id,
+  label,
   checked,
   onCheckedChange,
 }: {
+  id: string;
+  label: string;
   checked: boolean;
   onCheckedChange: (show: boolean) => void;
-}) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <div className="flex items-center gap-2">
-      <Switch id="triage-declined" checked={checked} onCheckedChange={onCheckedChange} />
-      {/* Native label: erxes-ui's Label is an uppercase form caption. */}
-      <label htmlFor="triage-declined" className="text-xs text-muted-foreground">
-        {t('show-declined', 'Show declined')}
-      </label>
-    </div>
-  );
-};
+}) => (
+  <div className="flex items-center gap-2">
+    <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    {/* Native label: erxes-ui's Label is an uppercase form caption. */}
+    <label htmlFor={id} className="text-xs text-muted-foreground">
+      {label}
+    </label>
+  </div>
+);
 
 /** New request; an icon on a phone, where the header is narrow. */
 const NewRequest = ({ onClick }: { onClick: () => void }) => {
@@ -129,8 +129,9 @@ const TriageBody = ({
   const setReview = useSetAtom(reviewAtom);
   const bar = useListFilterParams();
   const [showDeclined, setShowDeclined] = useState(false);
+  const [snoozed, setSnoozed] = useState(false);
   const current = shown?.contentType === TRIAGE_TYPE ? shown.contentId : null;
-  const triages = useTriages({ teamId, includeDeclined: showDeclined, ...bar });
+  const triages = useTriages({ teamId, includeDeclined: showDeclined, snoozed, ...bar });
   const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
 
   const openTriage = (id: string) => open({ contentType: TRIAGE_TYPE, contentId: id });
@@ -160,7 +161,18 @@ const TriageBody = ({
           totalCount={triages.data?.pages[0]?.totalCount}
           totalCapped={triages.data?.pages[0]?.totalCapped}
         >
-          <DeclinedToggle checked={showDeclined} onCheckedChange={setShowDeclined} />
+          <BarToggle
+            id="triage-snoozed"
+            label={t('show-snoozed', 'Snoozed')}
+            checked={snoozed}
+            onCheckedChange={setSnoozed}
+          />
+          <BarToggle
+            id="triage-declined"
+            label={t('show-declined', 'Show declined')}
+            checked={showDeclined}
+            onCheckedChange={setShowDeclined}
+          />
           <DisplayMenu list={LIST} displays={DISPLAYS} />
         </ListFilter>
       </ViewBar>

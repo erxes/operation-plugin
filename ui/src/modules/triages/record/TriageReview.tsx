@@ -1,16 +1,27 @@
-import { IconCircleCheck, IconMessage, IconX } from '@tabler/icons-react';
+import {
+  IconAlarmSnooze,
+  IconBriefcase,
+  IconCircleCheck,
+  IconMessage,
+  IconRefresh,
+  IconUser,
+  IconX,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Alert, PanelFormLayout, PanelFormRow, Textarea, toast, useRecordPanel } from 'erxes-ui';
+import { Alert, PanelFormRow, Textarea, toast, useFormat, useRecordPanel } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusPicker } from '~/components/pickers.tsx';
+import { MemberPicker } from '~/components/MemberPicker.tsx';
+import { CyclePicker, ProjectPicker, StatusPicker } from '~/components/pickers.tsx';
 import { useMe } from '~/lib/me.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { STATUS_TYPES, type Triage } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
-import { DECLINED, markAccepted, reviewAtom } from './triageRecord.ts';
+import { ReviewForm } from './ReviewForm.tsx';
+import { DuplicateForm } from './TriageDuplicate.tsx';
+import { DECLINED, markAccepted, reviewAtom, snoozedUntil } from './triageRecord.ts';
 
 /** The team's first backlog status: where an accepted request starts unless picked. */
 const useStartStatus = (teamId: string) => {
@@ -21,36 +32,57 @@ const useStartStatus = (teamId: string) => {
     .toSorted((a, b) => a.order - b.order)[0]?.id;
 };
 
-/** A review form's frame: its rows, then Cancel and the action. */
-const ReviewForm = ({
-  title,
-  saveLabel,
-  saving,
-  onSubmit,
-  onCancel,
-  children,
+type Placement = { assigneeId: string | null; projectId: string | null; cycleId: string | null };
+
+const NO_PLACEMENT: Placement = { assigneeId: null, projectId: null, cycleId: null };
+
+/** Who takes the accepted task and where it goes; a cycle only for a team that uses them. */
+const PlacementRows = ({
+  triage,
+  placement,
+  onChange,
 }: {
-  title: string;
-  saveLabel: string;
-  saving: boolean;
-  onSubmit: () => void;
-  onCancel: () => void;
-  children: ReactNode;
-}) => (
-  <form
-    noValidate
-    className="flex min-h-0 w-full flex-1 flex-col"
-    onSubmit={(event) => {
-      event.preventDefault();
-      onSubmit();
-    }}
-  >
-    <PanelFormLayout onCancel={onCancel} saving={saving} saveLabel={saveLabel}>
-      <h2 className="pb-2 text-sm font-medium">{title}</h2>
-      {children}
-    </PanelFormLayout>
-  </form>
-);
+  triage: Triage;
+  placement: Placement;
+  onChange: (placement: Placement) => void;
+}) => {
+  const { t } = useTranslation('operation');
+  const { data: team } = useQuery(orpc.teams.get.queryOptions({ input: { id: triage.teamId } }));
+
+  return (
+    <>
+      <PanelFormRow label={t('assignee', 'Assignee')} icon={IconUser}>
+        <MemberPicker
+          variant="outline"
+          className="w-full"
+          teamIds={[triage.teamId]}
+          value={placement.assigneeId}
+          onChange={(assigneeId) => onChange({ ...placement, assigneeId })}
+        />
+      </PanelFormRow>
+      <PanelFormRow label={t('project', 'Project')} icon={IconBriefcase}>
+        <ProjectPicker
+          variant="outline"
+          className="w-full"
+          teamId={triage.teamId}
+          value={placement.projectId}
+          onChange={(projectId) => onChange({ ...placement, projectId })}
+        />
+      </PanelFormRow>
+      {team?.cycleEnabled && (
+        <PanelFormRow label={t('cycle', 'Cycle')} icon={IconRefresh}>
+          <CyclePicker
+            variant="outline"
+            className="w-full"
+            teamId={triage.teamId}
+            value={placement.cycleId}
+            onChange={(cycleId) => onChange({ ...placement, cycleId })}
+          />
+        </PanelFormRow>
+      )}
+    </>
+  );
+};
 
 /** Accept: the request becomes a task of the team, with its history, in the request's place. */
 const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) => {
@@ -60,6 +92,7 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
   const [picked, setPicked] = useState<string | null>(null);
   const statusId = picked ?? fallback;
   const [note, setNote] = useState('');
+  const [placement, setPlacement] = useState<Placement>(NO_PLACEMENT);
 
   // The lists, not the request: it is gone, so asking for it again would answer 404.
   const accept = useMutation(
@@ -80,7 +113,12 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
         const undo = markAccepted(triage.id);
 
         accept.mutate(
-          { id: triage.id, statusId, reason: note.trim() || undefined },
+          {
+            id: triage.id,
+            statusId,
+            reason: note.trim() || undefined,
+            ...placement,
+          },
           {
             onSuccess: (task) => {
               toast({ variant: 'success', title: t('request-accepted', 'Accepted as a task') });
@@ -102,6 +140,7 @@ const AcceptForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) 
           onChange={setPicked}
         />
       </PanelFormRow>
+      <PlacementRows triage={triage} placement={placement} onChange={setPlacement} />
       <PanelFormRow
         label={t('accept-note', 'Note')}
         icon={IconMessage}
@@ -175,7 +214,7 @@ const useReview = (triage: Triage) => {
   const allowed =
     mode === 'accept'
       ? me.can('triage.convert')
-      : mode === 'decline' && triage.status !== DECLINED && me.can('triage.update');
+      : mode !== null && triage.status !== DECLINED && me.can('triage.update');
 
   return {
     form: allowed ? mode : null,
@@ -191,21 +230,41 @@ export const TriageReview = ({ triage, children }: { triage: Triage; children: R
 
   if (form === 'decline') return <DeclineForm triage={triage} onDone={done} />;
 
+  if (form === 'duplicate') return <DuplicateForm triage={triage} onDone={done} />;
+
   return <>{children}</>;
 };
 
 /** The top of a request's Detail tab: why it was declined. Accept and Decline sit in the header. */
 export const TriageReviewBar = ({ triage }: { triage: Triage }) => {
   const { t } = useTranslation('operation');
+  const format = useFormat();
+  // When the panel opened: a request that wakes while it is open shows as awake on the next one.
+  const [openedAt] = useState(Date.now);
+  const until = snoozedUntil(triage, openedAt);
 
-  if (triage.status !== DECLINED) return null;
+  if (triage.status === DECLINED) {
+    return (
+      <Alert variant="warning">
+        <IconX />
+        <Alert.Title>{t('declined', 'Declined')}</Alert.Title>
+        <Alert.Description>
+          {triage.declineReason || t('no-reason', 'No reason was given.')}
+        </Alert.Description>
+      </Alert>
+    );
+  }
+
+  if (!until) return null;
 
   return (
-    <Alert variant="warning">
-      <IconX />
-      <Alert.Title>{t('declined', 'Declined')}</Alert.Title>
+    <Alert>
+      <IconAlarmSnooze />
+      <Alert.Title>
+        {t('snoozed-until', 'Snoozed until {{date}}', { date: format.dateTime(until) })}
+      </Alert.Title>
       <Alert.Description>
-        {triage.declineReason || t('no-reason', 'No reason was given.')}
+        {t('snoozed-hint', 'It is out of the inbox until then, and comes back by itself.')}
       </Alert.Description>
     </Alert>
   );

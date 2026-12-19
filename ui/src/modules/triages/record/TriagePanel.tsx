@@ -1,4 +1,4 @@
-import { IconCircleCheck, IconCopy, IconLink, IconX } from '@tabler/icons-react';
+import { IconCircleCheck, IconCopy, IconCopyCheck, IconLink, IconX } from '@tabler/icons-react';
 import {
   Button,
   Command,
@@ -13,7 +13,15 @@ import { RecordMenu } from '~/components/RecordMenu.tsx';
 import { linkTo, useClipboard } from '~/lib/clipboard.ts';
 import { taskRef } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
-import { DECLINED, reviewAtom, triagePath, useTriage, useTriageSave } from './triageRecord.ts';
+import { SnoozeItems } from './TriageSnooze.tsx';
+import {
+  DECLINED,
+  type ReviewMode,
+  reviewAtom,
+  triagePath,
+  useTriage,
+  useTriageSave,
+} from './triageRecord.ts';
 
 /** The panel header's title: the request's name, renamed in place. */
 export const TriageTitle = ({ contentId }: TRecordSlotProps) => {
@@ -50,7 +58,7 @@ export const TriageActions = ({ contentId }: TRecordSlotProps) => {
 
   if (!triage || !team) return null;
 
-  const review = (mode: 'accept' | 'decline') => () => {
+  const review = (mode: ReviewMode) => () => {
     setReview({ id: triage.id, mode });
     panel?.setTab('detail');
   };
@@ -81,6 +89,15 @@ export const TriageActions = ({ contentId }: TRecordSlotProps) => {
       <RecordMenu label={t('request-actions', 'Request actions')}>
         {(run) => (
           <>
+            {canDecline && (
+              <>
+                <Command.Item onSelect={run(review('duplicate'))}>
+                  <IconCopyCheck />
+                  {t('mark-duplicate', 'Mark as duplicate')}
+                </Command.Item>
+                <SnoozeItems triage={triage} run={run} />
+              </>
+            )}
             <Command.Item onSelect={run(() => void clipboard(linkTo(triagePath(triage.id))))}>
               <IconLink />
               {t('copy-link', 'Copy link')}

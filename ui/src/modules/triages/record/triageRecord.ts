@@ -19,11 +19,17 @@ export const triagePath = paths.triage;
 /** A declined request's status; it stays, with its reason, under "Show declined". */
 export const DECLINED = STATUS_TYPES.cancelled;
 
+export type ReviewMode = 'accept' | 'decline' | 'duplicate';
+
 /**
- * The request whose Accept or Decline form shows on its Detail tab: started from the header's
- * menu, the tab's buttons or the triage page's `a` and `d` keys.
+ * The request whose Accept, Decline or Mark as duplicate form shows on its Detail tab: started
+ * from the header's menu, the tab's buttons or the triage page's `a` and `d` keys.
  */
-export const reviewAtom = atom<{ id: string; mode: 'accept' | 'decline' } | null>(null);
+export const reviewAtom = atom<{ id: string; mode: ReviewMode } | null>(null);
+
+/** Asleep until a time still to come: out of the inbox until then. */
+export const snoozedUntil = (triage: { snoozedUntil: Date | null }, now: number) =>
+  triage.snoozedUntil && triage.snoozedUntil.getTime() > now ? triage.snoozedUntil : null;
 
 /**
  * Requests accepted here. Each is gone, so its views (and core's query of its contacts) keep what
