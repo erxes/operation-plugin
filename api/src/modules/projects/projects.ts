@@ -37,7 +37,7 @@ import { publishConverted } from '#/modules/tasks/events.ts';
 import { getTask } from '#/modules/tasks/queries.ts';
 import { publishProjectChanges, publishProjectCreated } from './events.ts';
 import { counts, list, summaries } from './list.ts';
-import { Project, projectColumns, ProjectProgress } from './schemas.ts';
+import { Project, projectColumns, ProjectProgress, ProjectStatus } from './schemas.ts';
 
 export const getProject = async (tx: Tx, id: string) => {
   const [project] = await tx.select().from(projects).where(eq(projects.id, id));
@@ -51,7 +51,7 @@ const Fields = z.object({
   name: z.string().trim().min(1).max(500),
   description: z.string().max(200_000).nullable(),
   icon: z.string().trim().max(60).nullable(),
-  status: z.number().int().min(1).max(5),
+  status: ProjectStatus,
   priority: Priority,
   teamIds: UniqueIds,
   tagIds: IdList,

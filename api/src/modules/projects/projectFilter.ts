@@ -11,6 +11,7 @@ export const PROJECT_FILTER_FIELDS = {
   'subject.name': { type: 'text', expr: projects.name },
   'subject.status': { type: 'select', expr: sql`${projects.status}::text` },
   'subject.priority': { type: 'select', expr: sql`${projects.priority}::text` },
+  'subject.health': { type: 'select', expr: projects.health },
   'subject.leadId': { type: 'member', expr: projects.leadId },
   'subject.memberIds': { type: 'member', expr: projects.memberIds, array: true },
   'subject.teamIds': { type: 'select', expr: projects.teamIds, array: true },

@@ -22,6 +22,8 @@ export const EVENTS = {
   projectCreated: 'operation.project.created',
   projectChanged: 'operation.project.changed',
   projectCompleted: 'operation.project.completed',
+  projectUpdatePosted: 'operation.project.update_posted',
+  projectUpdateDue: 'operation.project.update_due',
   milestoneCreated: 'operation.milestone.created',
   milestoneRemoved: 'operation.milestone.removed',
   milestoneReached: 'operation.milestone.reached',
@@ -72,6 +74,18 @@ export const ACTIVITY_TYPES = [
     icon: 'IconBriefcase',
     color: GREEN,
   },
+  {
+    type: EVENTS.projectUpdatePosted,
+    label: 'Project update',
+    icon: 'IconHeartbeat',
+    color: BLUE,
+  },
+  {
+    type: EVENTS.projectUpdateDue,
+    label: 'Project update due',
+    icon: 'IconHeartbeat',
+    color: YELLOW,
+  },
   { type: EVENTS.milestoneCreated, label: 'Milestone added', icon: 'IconStar', color: BLUE },
   { type: EVENTS.milestoneRemoved, label: 'Milestone removed', icon: 'IconStar', color: GREY },
   { type: EVENTS.milestoneReached, label: 'Milestone reached', icon: 'IconStar', color: GREEN },
@@ -97,6 +111,8 @@ export const NOTIFICATION_KINDS = [
   { kind: EVENTS.taskChanged, label: 'A task I subscribe to changes priority' },
   { kind: EVENTS.triageCreated, label: 'A triage request reaches my team' },
   { kind: EVENTS.teamMemberAdded, label: 'I am added to a team' },
+  { kind: EVENTS.projectUpdatePosted, label: 'A project I lead or am in gets an update' },
+  { kind: EVENTS.projectUpdateDue, label: 'A project I lead is due an update' },
 ] satisfies PluginManifest['notificationKinds'];
 
 /** Every event, for automations (the manifest's `events`). */
@@ -121,6 +137,8 @@ export const EVENT_TYPES = [
   { type: EVENTS.projectCreated, label: 'Project created', subject: 'customer' },
   { type: EVENTS.projectChanged, label: 'Project changed' },
   { type: EVENTS.projectCompleted, label: 'Project completed' },
+  { type: EVENTS.projectUpdatePosted, label: 'Project update posted, with its health' },
+  { type: EVENTS.projectUpdateDue, label: 'Project update due: none for a week' },
   { type: EVENTS.milestoneCreated, label: 'Milestone added' },
   { type: EVENTS.milestoneRemoved, label: 'Milestone removed' },
   { type: EVENTS.milestoneReached, label: 'Milestone reached' },

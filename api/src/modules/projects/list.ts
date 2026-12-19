@@ -14,7 +14,9 @@ import {
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { Progress } from '#/db/columns.ts';
-import { projects, STATUS_TYPES, tasks, teamMembers } from '#/db/schema.ts';
+import { initiativeProjects } from '#/db/planning.ts';
+import { PROJECT_STATUSES } from '#/db/projectStatus.ts';
+import { projects, tasks, teamMembers } from '#/db/schema.ts';
 import { reads } from '#/orpc.ts';
 import { totals } from '#/modules/progress.ts';
 import {
@@ -31,12 +33,16 @@ import {
   type SortKey,
 } from '#/modules/shared.ts';
 import { PROJECT_FILTER_FIELDS } from './projectFilter.ts';
-import { Project, projectColumns } from './schemas.ts';
+import { Project, projectColumns, ProjectStatus } from './schemas.ts';
 
 /** Completed share of the project's scope, in thousandths; bigint, so a large scope times 1000 can't overflow. */
 const completedShare = sql`coalesce((select (${totals.totalCompletedScope})::bigint * 1000 / nullif(${totals.totalScope}, 0) from ${tasks} where ${tasks.projectId} = ${projects.id}), 0)::int`;
 
-const STATUS: SortKey = { column: projects.status, cast: 'int' };
+/** In progress, paused, planned, backlog, completed, cancelled: what needs eyes first. */
+const STATUS: SortKey = {
+  column: sql`array_position(array[1, 6, 2, 3, 4, 5], ${projects.status})`,
+  cast: 'int',
+};
 
 /** Each sort's key in its natural direction: A–Z, urgent first, soonest, least done. */
 const SORTS = {
@@ -85,8 +91,10 @@ const ProjectFilter = z.object({
   /** Not completed or cancelled; `keepId` stays in the list, as a picker's current value. */
   active: z.boolean().optional(),
   keepId: Id.optional(),
-  /** One status type (STATUS_TYPES): a list group's projects. */
-  status: z.number().int().min(1).max(6).optional(),
+  /** One status: a list group's projects. */
+  status: ProjectStatus.optional(),
+  /** An initiative's projects. */
+  initiativeId: Id.optional(),
   /** The bar's rules (`ui/src/modules/projects/useProjectFields.ts`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
 });
@@ -107,7 +115,15 @@ const projectConditions = (tx: Tx, memberId: string, input: z.infer<typeof Proje
     .from(teamMembers)
     .where(eq(teamMembers.memberId, memberId));
 
-  const active = notInArray(projects.status, [STATUS_TYPES.completed, STATUS_TYPES.cancelled]);
+  const active = notInArray(projects.status, [
+    PROJECT_STATUSES.completed,
+    PROJECT_STATUSES.cancelled,
+  ]);
+
+  const inInitiative = tx
+    .select({ projectId: initiativeProjects.projectId })
+    .from(initiativeProjects)
+    .where(eq(initiativeProjects.initiativeId, input.initiativeId ?? ''));
 
   return and(
     input.ids ? inArray(projects.id, input.ids) : undefined,
@@ -135,6 +151,7 @@ const projectConditions = (tx: Tx, memberId: string, input: z.infer<typeof Proje
       : undefined,
     input.active ? (input.keepId ? or(active, eq(projects.id, input.keepId)) : active) : undefined,
     input.status === undefined ? undefined : eq(projects.status, input.status),
+    input.initiativeId ? inArray(projects.id, inInitiative) : undefined,
     compileFilter(PROJECT_FILTER_FIELDS, input.filter, { me: memberId }),
   );
 };
@@ -147,7 +164,7 @@ const projectConditions = (tx: Tx, memberId: string, input: z.infer<typeof Proje
 export const list = reads(PERMISSIONS.projectView)
   .route({
     summary:
-      'List projects by ids, name search, teams, contact, mine, active, status or filter; sorted by status by default, up to 100 a page',
+      'List projects by ids, name search, teams, contact, mine, active, status, initiative or filter; sorted by status by default, up to 100 a page',
   })
   .input(ListInput)
   .output(CountedPage(Project))
@@ -193,7 +210,7 @@ export const counts = reads(PERMISSIONS.projectView)
     z.object({
       totalCount: z.number(),
       totalCapped: z.boolean(),
-      statusCounts: z.array(z.object({ status: z.number(), count: z.number() })),
+      statusCounts: z.array(z.object({ status: ProjectStatus, count: z.number() })),
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {

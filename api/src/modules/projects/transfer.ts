@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { STATUS_TYPES, tags, teams } from '#/db/schema.ts';
+import { PROJECT_STATUSES } from '#/db/projectStatus.ts';
+import { teams } from '#/db/schema.ts';
+import { tags } from '#/db/org.ts';
+import { ProjectStatus } from './schemas.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { DateInput, Id, Priority } from '#/modules/shared.ts';
@@ -12,8 +15,8 @@ const ImportRow = z.object({
   line: z.number().int().min(1),
   name: z.string().trim().min(1).max(500),
   description: z.string().max(200_000).optional(),
-  /** A status type, as the UI reads its label: 1 in progress … 5 cancelled; backlog without. */
-  status: z.number().int().min(1).max(5).optional(),
+  /** A status, as the UI reads its label: 1 in progress … 6 paused; backlog without. */
+  status: ProjectStatus.optional(),
   priority: Priority.optional(),
   /** Teams by name; without them the import's `teamIds`. */
   teamNames: z.array(z.string().trim().max(200)).max(100).optional(),
@@ -79,7 +82,7 @@ const importProjects = writes(PERMISSIONS.projectCreate)
       createProject(tx, member, {
         name: row.name,
         description: row.description ?? null,
-        status: row.status ?? STATUS_TYPES.backlog,
+        status: row.status ?? PROJECT_STATUSES.backlog,
         priority: row.priority,
         teamIds,
         leadId: row.leadId ?? null,

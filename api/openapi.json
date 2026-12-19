@@ -7017,10 +7017,945 @@
         ]
       }
     },
+    "/initiatives/list": {
+      "post": {
+        "operationId": "initiatives.list",
+        "summary": "List initiatives with their projects’ progress and worst health, by name search, status or project",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "status": {
+                    "enum": [
+                      "planned",
+                      "active",
+                      "completed"
+                    ],
+                    "type": "string"
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "planned",
+                          "active",
+                          "completed"
+                        ],
+                        "type": "string"
+                      },
+                      "ownerId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdBy": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "projectCount": {
+                        "type": "number"
+                      },
+                      "completedProjectCount": {
+                        "type": "number"
+                      },
+                      "health": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "onTrack",
+                              "atRisk",
+                              "offTrack"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "progress": {
+                        "type": "object",
+                        "properties": {
+                          "totalScope": {
+                            "type": "number"
+                          },
+                          "totalStartedScope": {
+                            "type": "number"
+                          },
+                          "totalCompletedScope": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalScope",
+                          "totalStartedScope",
+                          "totalCompletedScope"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "description",
+                      "status",
+                      "ownerId",
+                      "targetDate",
+                      "createdBy",
+                      "createdAt",
+                      "updatedAt",
+                      "projectCount",
+                      "completedProjectCount",
+                      "health",
+                      "progress"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/initiatives/get": {
+      "post": {
+        "operationId": "initiatives.get",
+        "summary": "Get one initiative with its rollup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planned",
+                        "active",
+                        "completed"
+                      ],
+                      "type": "string"
+                    },
+                    "ownerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "projectCount": {
+                      "type": "number"
+                    },
+                    "completedProjectCount": {
+                      "type": "number"
+                    },
+                    "health": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "onTrack",
+                            "atRisk",
+                            "offTrack"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "progress": {
+                      "type": "object",
+                      "properties": {
+                        "totalScope": {
+                          "type": "number"
+                        },
+                        "totalStartedScope": {
+                          "type": "number"
+                        },
+                        "totalCompletedScope": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "totalScope",
+                        "totalStartedScope",
+                        "totalCompletedScope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "status",
+                    "ownerId",
+                    "targetDate",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "projectCount",
+                    "completedProjectCount",
+                    "health",
+                    "progress"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/initiatives/create": {
+      "post": {
+        "operationId": "initiatives.create",
+        "summary": "Create an initiative, optionally with its first projects",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "planned",
+                      "active",
+                      "completed"
+                    ],
+                    "type": "string"
+                  },
+                  "ownerId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "targetDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "projectIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planned",
+                        "active",
+                        "completed"
+                      ],
+                      "type": "string"
+                    },
+                    "ownerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "projectCount": {
+                      "type": "number"
+                    },
+                    "completedProjectCount": {
+                      "type": "number"
+                    },
+                    "health": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "onTrack",
+                            "atRisk",
+                            "offTrack"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "progress": {
+                      "type": "object",
+                      "properties": {
+                        "totalScope": {
+                          "type": "number"
+                        },
+                        "totalStartedScope": {
+                          "type": "number"
+                        },
+                        "totalCompletedScope": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "totalScope",
+                        "totalStartedScope",
+                        "totalCompletedScope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "status",
+                    "ownerId",
+                    "targetDate",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "projectCount",
+                    "completedProjectCount",
+                    "health",
+                    "progress"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.create"
+        ]
+      }
+    },
+    "/initiatives/update": {
+      "post": {
+        "operationId": "initiatives.update",
+        "summary": "Change an initiative's name, description, status, owner or target date",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "planned",
+                      "active",
+                      "completed"
+                    ],
+                    "type": "string"
+                  },
+                  "ownerId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "targetDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planned",
+                        "active",
+                        "completed"
+                      ],
+                      "type": "string"
+                    },
+                    "ownerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "projectCount": {
+                      "type": "number"
+                    },
+                    "completedProjectCount": {
+                      "type": "number"
+                    },
+                    "health": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "onTrack",
+                            "atRisk",
+                            "offTrack"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "progress": {
+                      "type": "object",
+                      "properties": {
+                        "totalScope": {
+                          "type": "number"
+                        },
+                        "totalStartedScope": {
+                          "type": "number"
+                        },
+                        "totalCompletedScope": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "totalScope",
+                        "totalStartedScope",
+                        "totalCompletedScope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "status",
+                    "ownerId",
+                    "targetDate",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "projectCount",
+                    "completedProjectCount",
+                    "health",
+                    "progress"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
+      }
+    },
+    "/initiatives/remove": {
+      "post": {
+        "operationId": "initiatives.remove",
+        "summary": "Delete an initiative; its projects stay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.remove"
+        ]
+      }
+    },
+    "/initiatives/addProjects": {
+      "post": {
+        "operationId": "initiatives.addProjects",
+        "summary": "Add projects to an initiative; ones already in it are kept",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "projectIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "projectIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "added"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
+      }
+    },
+    "/initiatives/removeProject": {
+      "post": {
+        "operationId": "initiatives.removeProject",
+        "summary": "Take a project out of an initiative; the project stays",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id",
+                  "projectId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "removed"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
+      }
+    },
     "/projects/list": {
       "post": {
         "operationId": "projects.list",
-        "summary": "List projects by ids, name search, teams, contact, mine, active, status or filter; sorted by status by default, up to 100 a page",
+        "summary": "List projects by ids, name search, teams, contact, mine, active, status, initiative or filter; sorted by status by default, up to 100 a page",
         "requestBody": {
           "required": true,
           "content": {
@@ -7100,9 +8035,19 @@
                     "maxLength": 64
                   },
                   "status": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 6
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6
+                    ]
+                  },
+                  "initiativeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "filter": {
                     "type": "string"
@@ -7169,9 +8114,41 @@
                             ]
                           },
                           "status": {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5,
+                              6
+                            ]
+                          },
+                          "health": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "onTrack",
+                                  "atRisk",
+                                  "offTrack"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "healthUpdatedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "priority": {
                             "type": "integer",
@@ -7294,6 +8271,8 @@
                           "description",
                           "icon",
                           "status",
+                          "health",
+                          "healthUpdatedAt",
                           "priority",
                           "teamIds",
                           "tagIds",
@@ -7418,9 +8397,19 @@
                     "maxLength": 64
                   },
                   "status": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 6
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6
+                    ]
+                  },
+                  "initiativeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "filter": {
                     "type": "string"
@@ -7450,7 +8439,14 @@
                         "type": "object",
                         "properties": {
                           "status": {
-                            "type": "number"
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5,
+                              6
+                            ]
                           },
                           "count": {
                             "type": "number"
@@ -7607,9 +8603,41 @@
                       ]
                     },
                     "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    },
+                    "health": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "onTrack",
+                            "atRisk",
+                            "offTrack"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "healthUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "priority": {
                       "type": "integer",
@@ -7732,6 +8760,8 @@
                     "description",
                     "icon",
                     "status",
+                    "health",
+                    "healthUpdatedAt",
                     "priority",
                     "teamIds",
                     "tagIds",
@@ -7819,9 +8849,41 @@
                           ]
                         },
                         "status": {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647
+                          "enum": [
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            6
+                          ]
+                        },
+                        "health": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "onTrack",
+                                "atRisk",
+                                "offTrack"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "healthUpdatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "priority": {
                           "type": "integer",
@@ -7944,6 +9006,8 @@
                         "description",
                         "icon",
                         "status",
+                        "health",
+                        "healthUpdatedAt",
                         "priority",
                         "teamIds",
                         "tagIds",
@@ -8014,9 +9078,14 @@
                     ]
                   },
                   "status": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6
+                    ]
                   },
                   "priority": {
                     "type": "integer",
@@ -8255,9 +9324,41 @@
                       ]
                     },
                     "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    },
+                    "health": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "onTrack",
+                            "atRisk",
+                            "offTrack"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "healthUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "priority": {
                       "type": "integer",
@@ -8380,6 +9481,8 @@
                     "description",
                     "icon",
                     "status",
+                    "health",
+                    "healthUpdatedAt",
                     "priority",
                     "teamIds",
                     "tagIds",
@@ -8444,9 +9547,14 @@
                     ]
                   },
                   "status": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6
+                    ]
                   },
                   "priority": {
                     "type": "integer",
@@ -8589,9 +9697,41 @@
                       ]
                     },
                     "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    },
+                    "health": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "onTrack",
+                            "atRisk",
+                            "offTrack"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "healthUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "priority": {
                       "type": "integer",
@@ -8714,6 +9854,8 @@
                     "description",
                     "icon",
                     "status",
+                    "health",
+                    "healthUpdatedAt",
                     "priority",
                     "teamIds",
                     "tagIds",
@@ -9409,9 +10551,14 @@
                           "maxLength": 200000
                         },
                         "status": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 5
+                          "enum": [
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            6
+                          ]
                         },
                         "priority": {
                           "type": "integer",
@@ -9509,6 +10656,354 @@
         },
         "x-erxes-permissions": [
           "operation.project.create"
+        ]
+      }
+    },
+    "/projects/updates": {
+      "post": {
+        "operationId": "projects.updates",
+        "summary": "List a project's updates, newest first",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "projectId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "projectId": {
+                        "type": "string"
+                      },
+                      "health": {
+                        "enum": [
+                          "onTrack",
+                          "atRisk",
+                          "offTrack"
+                        ],
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      },
+                      "createdBy": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "projectId",
+                      "health",
+                      "body",
+                      "createdBy",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/projects/postUpdate": {
+      "post": {
+        "operationId": "projects.postUpdate",
+        "summary": "Post an update on a project with its health; it becomes the project's health, and its lead and members hear of it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "health": {
+                    "enum": [
+                      "onTrack",
+                      "atRisk",
+                      "offTrack"
+                    ],
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "health",
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "health": {
+                      "enum": [
+                        "onTrack",
+                        "atRisk",
+                        "offTrack"
+                      ],
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "projectId",
+                    "health",
+                    "body",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
+      }
+    },
+    "/projects/editUpdate": {
+      "post": {
+        "operationId": "projects.editUpdate",
+        "summary": "Change your own project update: its health or text",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "health": {
+                    "enum": [
+                      "onTrack",
+                      "atRisk",
+                      "offTrack"
+                    ],
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "health": {
+                      "enum": [
+                        "onTrack",
+                        "atRisk",
+                        "offTrack"
+                      ],
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "projectId",
+                    "health",
+                    "body",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
+        ]
+      }
+    },
+    "/projects/removeUpdate": {
+      "post": {
+        "operationId": "projects.removeUpdate",
+        "summary": "Delete your own project update; the project takes the health before it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.project.update"
         ]
       }
     },

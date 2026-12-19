@@ -97,13 +97,26 @@ read(
   'projects.progress',
   'projects.chart',
   'projects.properties',
+  'projects.updates',
+  'initiatives.list',
+  'initiatives.get',
 );
 
-change(P.projectCreate, 'projects.create', 'projects.import');
+change(P.projectCreate, 'projects.create', 'projects.import', 'initiatives.create');
 
-change(P.projectUpdate, 'projects.update', 'projects.setProperties');
+change(
+  P.projectUpdate,
+  'projects.update',
+  'projects.setProperties',
+  'projects.postUpdate',
+  'projects.editUpdate',
+  'projects.removeUpdate',
+  'initiatives.update',
+  'initiatives.addProjects',
+  'initiatives.removeProject',
+);
 
-change(P.projectRemove, 'projects.remove');
+change(P.projectRemove, 'projects.remove', 'initiatives.remove');
 
 read(P.milestoneView, 'milestones.list', 'milestones.get', 'milestones.progress');
 

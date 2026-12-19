@@ -15,6 +15,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { type CycleStatistics, date, id, priority, timestamps } from './columns.ts';
+import { HEALTHS, PROJECT_STATUSES, type ProjectStatus } from './projectStatus.ts';
 import { table } from './table.ts';
 
 // Every table has `org_id` (the core organisation) under row-level security
@@ -116,8 +117,11 @@ export const projects = table(
     name: text().notNull(),
     description: text(),
     icon: text(),
-    /** A status type (STATUS_TYPES), not a team status: projects span teams. */
-    status: integer().notNull().default(STATUS_TYPES.backlog),
+    /** PROJECT_STATUSES: projects span teams, so not a team's status. */
+    status: integer().$type<ProjectStatus>().notNull().default(PROJECT_STATUSES.backlog),
+    /** The latest update's health, and when it was posted; none until one is. */
+    health: text({ enum: HEALTHS }),
+    healthUpdatedAt: date(),
     priority: priority(),
     teamIds: text().array().notNull(),
     tagIds: text().array().notNull().default([]),
@@ -141,6 +145,8 @@ export const projects = table(
       .on(t.convertedFromId)
       .where(sql`${t.convertedFromId} is not null`),
     check('operation_projects_has_team', sql`cardinality(${t.teamIds}) > 0`),
+    check('operation_projects_status_check', sql`${t.status} between 1 and 6`),
+    check('operation_projects_health_check', sql`${t.health} in ('onTrack', 'atRisk', 'offTrack')`),
   ],
 );
 
@@ -324,17 +330,4 @@ export const templates = table(
     teamKey('templates', t),
     index('operation_templates_team_idx').on(t.teamId, t.createdAt.desc()),
   ],
-);
-
-/** Tags for tasks and projects: core's tags are for customers and companies. */
-export const tags = table(
-  'tags',
-  {
-    id: id(),
-    orgId: text().notNull(),
-    name: text().notNull(),
-    color: text().notNull().default('#6B7280'),
-    ...timestamps,
-  },
-  (t) => [uniqueIndex('operation_tags_org_name_key').on(t.orgId, sql`lower(${t.name})`)],
 );

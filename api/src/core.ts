@@ -60,6 +60,8 @@ export const JOBS = {
   githubSync: 'github.sync',
   /** Archives each team's tasks closed longer ago than its auto-archive setting (`modules/tasks/archive.ts`). */
   tasksArchive: 'tasks.archive',
+  /** Reminds leads of started projects with no update for a week (`modules/projects/updates.ts`). */
+  projectUpdatesRemind: 'projects.remind-updates',
 } as const;
 
 /**
@@ -148,6 +150,12 @@ export const manifest = {
     {
       name: JOBS.tasksArchive,
       cron: '30 3 * * *',
+      retry: { attempts: 3, delay: 60, maxDelay: 600 },
+    },
+    // Monday morning, as Linear asks for weekly updates; the week is in each reminder's dedupe key.
+    {
+      name: JOBS.projectUpdatesRemind,
+      cron: '0 1 * * 1',
       retry: { attempts: 3, delay: 60, maxDelay: 600 },
     },
     // GitHub's webhooks and the issue updates Operation sends back; both are safe to repeat.

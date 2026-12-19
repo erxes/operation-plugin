@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withOrg, type Tx } from '#/db/client.ts';
 import { actionRuns } from '#/db/org.ts';
 import { createProject, updateProject } from '#/modules/projects/projects.ts';
+import { ProjectStatus } from '#/modules/projects/schemas.ts';
 import { DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { createTask, type Task, updateTask } from '#/modules/tasks/service.ts';
 import { ACTIONS } from './manifest.ts';
@@ -50,7 +51,7 @@ const TaskUpdate = TaskFields.extend({ taskId: Id, name: optional(z.string().tri
 
 const ProjectFields = z.object({
   description: optional(z.string().max(200_000)),
-  status: optional(z.coerce.number().int().min(1).max(5)),
+  status: optional(z.coerce.number().pipe(ProjectStatus)),
   priority: optional(z.coerce.number().pipe(Priority)),
   leadId: optional(OneMember),
   memberIds: optional(Ids),

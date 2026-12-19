@@ -1,5 +1,5 @@
 import type { PluginManifest } from '@erxes/core-contract';
-import { STATUS_TYPES } from '#/db/schema.ts';
+import { PROJECT_STATUSES } from '#/db/projectStatus.ts';
 
 /** Automation actions core can call at `/automations/actions/<type>`. */
 export const ACTIONS = {
@@ -43,11 +43,12 @@ const PROJECT_STATUS: Field = {
   type: 'select',
   required: false,
   options: [
-    { value: String(STATUS_TYPES.backlog), label: 'Backlog' },
-    { value: String(STATUS_TYPES.unstarted), label: 'Planned' },
-    { value: String(STATUS_TYPES.started), label: 'In progress' },
-    { value: String(STATUS_TYPES.completed), label: 'Completed' },
-    { value: String(STATUS_TYPES.cancelled), label: 'Cancelled' },
+    { value: String(PROJECT_STATUSES.backlog), label: 'Backlog' },
+    { value: String(PROJECT_STATUSES.planned), label: 'Planned' },
+    { value: String(PROJECT_STATUSES.started), label: 'In progress' },
+    { value: String(PROJECT_STATUSES.paused), label: 'Paused' },
+    { value: String(PROJECT_STATUSES.completed), label: 'Completed' },
+    { value: String(PROJECT_STATUSES.cancelled), label: 'Cancelled' },
   ],
 };
 

@@ -35,6 +35,8 @@ export const TRANSLATIONS = {
     'Project started': 'Төсөл эхэлсэн',
     'Project changed': 'Төсөл өөрчлөгдсөн',
     'Project completed': 'Төсөл дууссан',
+    'Project update': 'Төслийн явцын мэдээ',
+    'Project update due': 'Төслийн явцын мэдээ хоцорсон',
     'Milestone added': 'Үе шат нэмэгдсэн',
     'Milestone removed': 'Үе шат хасагдсан',
     'Milestone reached': 'Үе шат биелсэн',
