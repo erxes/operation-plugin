@@ -174,7 +174,7 @@ test('the table lists the newest task first until another order is picked', asyn
 
   await expect.poll(order).toEqual(['last', 'first']);
 
-  await page.getByRole('button', { name: 'Ordering', exact: true }).click();
+  await page.getByRole('button', { name: 'View options', exact: true }).click();
   await page.getByRole('menuitemradio', { name: 'Status' }).click();
 
   await expect.poll(order).toEqual(['first', 'last']);

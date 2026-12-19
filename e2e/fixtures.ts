@@ -86,19 +86,33 @@ export const pluginClient = async (
  */
 export const expectAccessible = async (page: Page) => {
   // Colours are checked at rest, on the loaded page: no skeleton shows, and every animation that
-  // ends has ended (spinners loop forever).
+  // ends has ended (spinners loop forever), three checks 100 ms apart in a row, so a part that
+  // loads late (a list's saved views) has settled too.
+  await page.evaluate(() => {
+    document.body.dataset.e2eCalm = '0';
+  });
   await page.waitForFunction(
-    () =>
-      ![...document.querySelectorAll('.animate-pulse')].some((element) =>
-        element.checkVisibility(),
-      ) &&
-      document
-        .getAnimations()
-        .every(
-          (animation) =>
-            animation.playState !== 'running' ||
-            animation.effect?.getTiming().iterations === Infinity,
-        ),
+    () => {
+      const settled =
+        ![...document.querySelectorAll('.animate-pulse')].some((element) =>
+          element.checkVisibility(),
+        ) &&
+        document
+          .getAnimations()
+          .every(
+            (animation) =>
+              animation.playState !== 'running' ||
+              animation.effect?.getTiming().iterations === Infinity,
+          );
+
+      const calm = settled ? Number(document.body.dataset.e2eCalm ?? 0) + 1 : 0;
+
+      document.body.dataset.e2eCalm = String(calm);
+
+      return calm >= 3;
+    },
+    undefined,
+    { polling: 100 },
   );
 
   const { violations } = await new AxeBuilder({ page }).analyze();

@@ -18,7 +18,7 @@ const Choice = <Value extends string>({
   names: Record<Value, string>;
   onChange: (value: Value) => void;
 }) => (
-  <DropdownMenu.Group>
+  <DropdownMenu.Group aria-label={label}>
     <DropdownMenu.Label>{label}</DropdownMenu.Label>
     <DropdownMenu.RadioGroup
       value={value}
