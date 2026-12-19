@@ -1,5 +1,6 @@
 import { asc, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { TIMELINES } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/core-functions.ts';
 import { milestones, projects, STATUS_TYPES, tasks, teams } from '#/db/schema.ts';

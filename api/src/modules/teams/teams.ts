@@ -1,4 +1,4 @@
-import { and, arrayContains, asc, eq, exists, inArray, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, exists, inArray, ne, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
@@ -41,6 +41,14 @@ const Fields = z.object({
   estimateType: z.number().int().min(1).max(4),
   cycleEnabled: z.boolean(),
   triageEnabled: z.boolean(),
+  /** Months after which done and cancelled tasks are archived; 0 never. */
+  autoArchiveMonths: z.union([
+    z.literal(0),
+    z.literal(1),
+    z.literal(3),
+    z.literal(6),
+    z.literal(12),
+  ]),
 });
 
 /**
@@ -206,6 +214,19 @@ const remove = writes(PERMISSIONS.teamRemove)
     // A project of this team only goes with it; projects of several teams drop it.
     const onlyThisTeam = sql`${projects.teamIds} = array[${input.id}]::text[]`;
 
+    // Other teams' sub-tasks of this team's tasks stay, as top-level tasks.
+    await tx
+      .update(tasks)
+      .set({ parentId: null })
+      .where(
+        and(
+          ne(tasks.teamId, input.id),
+          inArray(
+            tasks.parentId,
+            tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.teamId, input.id)),
+          ),
+        ),
+      );
     await tx.delete(teams).where(eq(teams.id, input.id));
     await tx.delete(projects).where(onlyThisTeam);
     await tx

@@ -74,6 +74,11 @@
                       "triageEnabled": {
                         "type": "boolean"
                       },
+                      "autoArchiveMonths": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
                       "createdAt": {
                         "type": "string",
                         "format": "date-time",
@@ -96,6 +101,7 @@
                       "estimateType",
                       "cycleEnabled",
                       "triageEnabled",
+                      "autoArchiveMonths",
                       "createdAt",
                       "updatedAt",
                       "key"
@@ -167,6 +173,11 @@
                     "triageEnabled": {
                       "type": "boolean"
                     },
+                    "autoArchiveMonths": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -195,6 +206,7 @@
                     "estimateType",
                     "cycleEnabled",
                     "triageEnabled",
+                    "autoArchiveMonths",
                     "createdAt",
                     "updatedAt",
                     "key",
@@ -246,6 +258,25 @@
                   },
                   "triageEnabled": {
                     "type": "boolean"
+                  },
+                  "autoArchiveMonths": {
+                    "anyOf": [
+                      {
+                        "const": 0
+                      },
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 3
+                      },
+                      {
+                        "const": 6
+                      },
+                      {
+                        "const": 12
+                      }
+                    ]
                   },
                   "memberIds": {
                     "type": "array",
@@ -320,6 +351,11 @@
                     "triageEnabled": {
                       "type": "boolean"
                     },
+                    "autoArchiveMonths": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -342,6 +378,7 @@
                     "estimateType",
                     "cycleEnabled",
                     "triageEnabled",
+                    "autoArchiveMonths",
                     "createdAt",
                     "updatedAt",
                     "key"
@@ -392,6 +429,25 @@
                   "triageEnabled": {
                     "type": "boolean"
                   },
+                  "autoArchiveMonths": {
+                    "anyOf": [
+                      {
+                        "const": 0
+                      },
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 3
+                      },
+                      {
+                        "const": 6
+                      },
+                      {
+                        "const": 12
+                      }
+                    ]
+                  },
                   "id": {
                     "type": "string",
                     "minLength": 1,
@@ -436,6 +492,11 @@
                     "triageEnabled": {
                       "type": "boolean"
                     },
+                    "autoArchiveMonths": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -458,6 +519,7 @@
                     "estimateType",
                     "cycleEnabled",
                     "triageEnabled",
+                    "autoArchiveMonths",
                     "createdAt",
                     "updatedAt",
                     "key"
@@ -1312,6 +1374,14 @@
                     "type": "string",
                     "maxLength": 200
                   },
+                  "parentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "archived": {
+                    "type": "boolean"
+                  },
                   "cursor": {
                     "type": "string",
                     "maxLength": 4000
@@ -1520,6 +1590,28 @@
                               }
                             ]
                           },
+                          "parentId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "propertiesData": {
                             "type": "object",
                             "propertyNames": {
@@ -1559,6 +1651,8 @@
                           "projectId",
                           "milestoneId",
                           "estimatePoint",
+                          "parentId",
+                          "archivedAt",
                           "propertiesData",
                           "createdAt",
                           "updatedAt"
@@ -1666,6 +1760,14 @@
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "parentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "archived": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -1918,6 +2020,28 @@
                         }
                       ]
                     },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -1957,6 +2081,8 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "parentId",
+                    "archivedAt",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -2120,6 +2246,18 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "parentId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
                       },
                       {
                         "type": "null"
@@ -2404,6 +2542,28 @@
                         }
                       ]
                     },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -2443,6 +2603,8 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "parentId",
+                    "archivedAt",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -2605,6 +2767,18 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "parentId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
                       },
                       {
                         "type": "null"
@@ -2798,6 +2972,28 @@
                         }
                       ]
                     },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -2837,6 +3033,8 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "parentId",
+                    "archivedAt",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -3115,6 +3313,28 @@
                           }
                         ]
                       },
+                      "parentId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "archivedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "propertiesData": {
                         "type": "object",
                         "propertyNames": {
@@ -3154,6 +3374,8 @@
                       "projectId",
                       "milestoneId",
                       "estimatePoint",
+                      "parentId",
+                      "archivedAt",
                       "propertiesData",
                       "createdAt",
                       "updatedAt"
@@ -3717,6 +3939,14 @@
                     "type": "string",
                     "maxLength": 200
                   },
+                  "parentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "archived": {
+                    "type": "boolean"
+                  },
                   "from": {
                     "type": "string",
                     "format": "date-time",
@@ -3910,6 +4140,28 @@
                               }
                             ]
                           },
+                          "parentId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "propertiesData": {
                             "type": "object",
                             "propertyNames": {
@@ -3949,6 +4201,8 @@
                           "projectId",
                           "milestoneId",
                           "estimatePoint",
+                          "parentId",
+                          "archivedAt",
                           "propertiesData",
                           "createdAt",
                           "updatedAt"
@@ -4075,6 +4329,14 @@
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "parentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "archived": {
+                    "type": "boolean"
                   },
                   "cursor": {
                     "type": "string",
@@ -4388,6 +4650,694 @@
         },
         "x-erxes-permissions": [
           "operation.task.create"
+        ]
+      }
+    },
+    "/tasks/summaries": {
+      "post": {
+        "operationId": "tasks.summaries",
+        "summary": "For up to 200 tasks: how many sub-tasks, how many closed, and open tasks blocking it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "subTasks": {
+                        "type": "number"
+                      },
+                      "subTasksClosed": {
+                        "type": "number"
+                      },
+                      "blockedBy": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "subTasks",
+                      "subTasksClosed",
+                      "blockedBy"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/tasks/relations": {
+      "post": {
+        "operationId": "tasks.relations",
+        "summary": "List a task's relations: blocks, blocked by, related, duplicate of or by",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "related",
+                          "duplicate",
+                          "duplicated_by"
+                        ],
+                        "type": "string"
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "statusId": {
+                            "type": "string"
+                          },
+                          "statusType": {
+                            "type": "number"
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "teamId",
+                          "number",
+                          "name",
+                          "statusId",
+                          "statusType",
+                          "archivedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "task"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/tasks/relate": {
+      "post": {
+        "operationId": "tasks.relate",
+        "summary": "Relate a task to another (blocks, blocked by, related, duplicate), replacing their old relation; a duplicate is cancelled",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "relatedId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "type": {
+                    "enum": [
+                      "blocks",
+                      "blocked_by",
+                      "related",
+                      "duplicate"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "relatedId",
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "related",
+                          "duplicate",
+                          "duplicated_by"
+                        ],
+                        "type": "string"
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "statusId": {
+                            "type": "string"
+                          },
+                          "statusType": {
+                            "type": "number"
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "teamId",
+                          "number",
+                          "name",
+                          "statusId",
+                          "statusType",
+                          "archivedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "task"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
+      }
+    },
+    "/tasks/unrelate": {
+      "post": {
+        "operationId": "tasks.unrelate",
+        "summary": "Remove one of a task's relations",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "relationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id",
+                  "relationId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "related",
+                          "duplicate",
+                          "duplicated_by"
+                        ],
+                        "type": "string"
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "statusId": {
+                            "type": "string"
+                          },
+                          "statusType": {
+                            "type": "number"
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "teamId",
+                          "number",
+                          "name",
+                          "statusId",
+                          "statusType",
+                          "archivedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "task"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
+      }
+    },
+    "/tasks/subscribers": {
+      "post": {
+        "operationId": "tasks.subscribers",
+        "summary": "List the members subscribed to a task's changes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "memberIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/tasks/subscribe": {
+      "post": {
+        "operationId": "tasks.subscribe",
+        "summary": "Subscribe the signed-in member to a task: they hear of status and priority",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "memberIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
+      }
+    },
+    "/tasks/unsubscribe": {
+      "post": {
+        "operationId": "tasks.unsubscribe",
+        "summary": "Unsubscribe the signed-in member from a task",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "memberIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ]
+      }
+    },
+    "/tasks/archive": {
+      "post": {
+        "operationId": "tasks.archive",
+        "summary": "Archive up to 100 tasks with their sub-tasks: they leave lists until restored; returns the archived ids",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "ids"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
+      }
+    },
+    "/tasks/restore": {
+      "post": {
+        "operationId": "tasks.restore",
+        "summary": "Restore up to 100 archived tasks with their sub-tasks; returns the restored ids",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "ids"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
         ]
       }
     },
@@ -5523,6 +6473,28 @@
                         }
                       ]
                     },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -5562,6 +6534,8 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "parentId",
+                    "archivedAt",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -11507,6 +12481,18 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "parentId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     }
                   }
@@ -11733,6 +12719,18 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "parentId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                           },
                           {
                             "type": "null"

@@ -1,6 +1,7 @@
 import { eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { TIMELINES } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal, publishEvents } from '#/db/core-functions.ts';
 import { githubApps, githubInstallations, githubLinks } from '#/db/github.ts';

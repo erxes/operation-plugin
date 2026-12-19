@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { AUDIT, EVENTS, TIMELINES } from '#/core.ts';
+import { AUDIT, TIMELINES } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal, publishEvents, recordAudit } from '#/db/core-functions.ts';
 import { STATUS_TYPES, tasks } from '#/db/schema.ts';
@@ -25,6 +26,8 @@ import {
   openCycleOn,
   statusFor,
 } from './queries.ts';
+import { checkParent } from './family.ts';
+import { subscribe } from './subscribers.ts';
 
 export type Task = typeof tasks.$inferSelect;
 
@@ -46,6 +49,8 @@ export const TaskFields = z.object({
   projectId: Id.nullable(),
   milestoneId: Id.nullable(),
   estimatePoint: z.number().int().min(0).max(1000).nullable(),
+  /** Makes it a sub-task of that task, in any team; null makes it a top-level task again. */
+  parentId: Id.nullable(),
 });
 
 export const NewTask = TaskFields.partial().extend({ teamId: Id, name: TaskFields.shape.name });
@@ -78,6 +83,7 @@ export const createTask = async (
   await checkProject(tx, input.projectId, input.teamId);
   await checkCycle(tx, input.cycleId, input.teamId);
   await checkMilestone(tx, input.milestoneId, input.projectId);
+  await checkParent(tx, null, input.parentId ?? null);
 
   const status = await statusFor(
     tx,
@@ -102,6 +108,7 @@ export const createTask = async (
 
   if (!task) throw notFound('task');
 
+  await subscribe(tx, actor.orgId, task.id, [task.createdBy, task.assigneeId]);
   await publishTaskCreated(tx, actor, task);
   await publishFirstAssignee(tx, actor, task);
   await queueIssueCreate(tx, task);
@@ -158,6 +165,10 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
 
   if (input.milestoneId) await checkMilestone(tx, input.milestoneId, projectId);
 
+  if (input.parentId && input.parentId !== before.parentId) {
+    await checkParent(tx, id, input.parentId);
+  }
+
   const statusChanged = changes.statusId !== undefined && changes.statusId !== before.statusId;
 
   if (statusChanged && changes.statusId) {
@@ -177,6 +188,10 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
 
   if (!task) throw notFound('task');
 
+  if (task.assigneeId !== before.assigneeId) {
+    await subscribe(tx, actor.orgId, task.id, [task.assigneeId]);
+  }
+
   await publishTaskChanges(tx, actor, task, before);
   await queueIssueSync(tx, [task]);
 
@@ -185,12 +200,17 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
   return task;
 };
 
-/** Deletes the tasks; returns the ids it deleted. */
+/** Deletes the tasks; returns the ids it deleted. Their sub-tasks stay, as top-level tasks. */
 export const removeTasks = async (
   tx: Tx,
   actor: { orgId: string; userId: string },
   ids: string[],
 ) => {
+  await tx
+    .update(tasks)
+    .set({ parentId: null })
+    .where(and(inArray(tasks.parentId, ids), sql`not ${inArray(tasks.id, ids)}`));
+
   const rows = await tx
     .delete(tasks)
     .where(inArray(tasks.id, ids))

@@ -4,6 +4,7 @@ import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { actionDefinitions } from '#/modules/automations/manifest.ts';
 import { CONTACT_EVENTS } from '#/modules/contacts/contacts.ts';
+import { ACTIVITY_TYPES, EVENT_TYPES, NOTIFICATION_KINDS } from '#/events.ts';
 import { OBJECTS } from '#/objects.ts';
 import { RELATIONS } from '#/relations.ts';
 import { TRANSLATIONS } from '#/translations.ts';
@@ -57,6 +58,8 @@ export const JOBS = {
   githubEvent: 'github.event',
   /** A task's issue on GitHub catches up with the task (`modules/github/issues.ts`). */
   githubSync: 'github.sync',
+  /** Archives each team's tasks closed longer ago than its auto-archive setting (`modules/tasks/archive.ts`). */
+  tasksArchive: 'tasks.archive',
 } as const;
 
 /**
@@ -68,34 +71,6 @@ export const TIMELINES = {
   project: 'operation.project',
   cycle: 'operation.cycle',
   triage: 'operation.triage',
-} as const;
-
-/** Events the plugin publishes: automations start from them, the timelines show them, and those with `notify` reach inboxes. */
-export const EVENTS = {
-  taskCreated: 'operation.task.created',
-  taskChanged: 'operation.task.changed',
-  taskAssigned: 'operation.task.assigned',
-  taskUnassigned: 'operation.task.unassigned',
-  taskStatusChanged: 'operation.task.status_changed',
-  taskCompleted: 'operation.task.completed',
-  taskLinked: 'operation.task.linked',
-  taskConverted: 'operation.task.converted',
-  triageCreated: 'operation.triage.created',
-  triageChanged: 'operation.triage.changed',
-  triageDeclined: 'operation.triage.declined',
-  triageAccepted: 'operation.triage.accepted',
-  teamMemberAdded: 'operation.team.member_added',
-  projectCreated: 'operation.project.created',
-  projectChanged: 'operation.project.changed',
-  projectCompleted: 'operation.project.completed',
-  milestoneCreated: 'operation.milestone.created',
-  milestoneRemoved: 'operation.milestone.removed',
-  milestoneReached: 'operation.milestone.reached',
-  teamWorkCompleted: 'operation.team.work_completed',
-  cycleCreated: 'operation.cycle.created',
-  cycleChanged: 'operation.cycle.changed',
-  cycleEnded: 'operation.cycle.ended',
-  taskGithubLinked: 'operation.task.github_linked',
 } as const;
 
 /** Audit log actions: changes people must account for (deletions, team access, settings). */
@@ -115,14 +90,6 @@ export const AUDIT = {
 } as const;
 
 const group = 'Operation';
-
-// The colours of Operation's entries on a timeline, as sales colours its own.
-const BLUE = '#3B85F4';
-const GREEN = '#27AE60';
-const YELLOW = '#F7CE53';
-const RED = '#EA475D';
-const PURPLE = '#7C3AED';
-const GREY = '#888888';
 
 // The bundles an owner adds to a role in one click; each one builds on the one before.
 const VIEW = [
@@ -177,6 +144,12 @@ export const manifest = {
     // Hourly, as the old plugin ran it: a team's day ends at its organisation's midnight, so
     // the next hour ends its past cycles and starts the due ones. Retries stop before the next run.
     { name: JOBS.cyclesCheck, cron: '0 * * * *', retry: { attempts: 3, delay: 60, maxDelay: 600 } },
+    // Daily; a task archived a day late is no harm.
+    {
+      name: JOBS.tasksArchive,
+      cron: '30 3 * * *',
+      retry: { attempts: 3, delay: 60, maxDelay: 600 },
+    },
     // GitHub's webhooks and the issue updates Operation sends back; both are safe to repeat.
     { name: JOBS.githubEvent, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
     { name: JOBS.githubSync, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
@@ -251,81 +224,9 @@ export const manifest = {
     { type: TIMELINES.cycle, label: 'Cycle', permission: PERMISSIONS.cycleView },
     { type: TIMELINES.triage, label: 'Triage request', permission: PERMISSIONS.triageView },
   ],
-  activityTypes: [
-    { type: EVENTS.taskCreated, label: 'Task created', icon: 'IconChecklist', color: BLUE },
-    { type: EVENTS.taskChanged, label: 'Task changed', icon: 'IconFileText', color: GREY },
-    {
-      type: EVENTS.taskStatusChanged,
-      label: 'Status changed',
-      icon: 'IconChecklist',
-      color: YELLOW,
-    },
-    { type: EVENTS.taskCompleted, label: 'Task completed', icon: 'IconChecklist', color: GREEN },
-    { type: EVENTS.taskAssigned, label: 'Assigned', icon: 'IconUserCheck', color: BLUE },
-    { type: EVENTS.taskUnassigned, label: 'Unassigned', icon: 'IconUserCheck', color: GREY },
-    { type: EVENTS.taskLinked, label: 'Linked', icon: 'IconUsers', color: BLUE },
-    {
-      type: EVENTS.taskConverted,
-      label: 'Converted to a project',
-      icon: 'IconBriefcase',
-      color: PURPLE,
-    },
-    { type: EVENTS.projectCreated, label: 'Project started', icon: 'IconBriefcase', color: PURPLE },
-    { type: EVENTS.projectChanged, label: 'Project changed', icon: 'IconFileText', color: GREY },
-    {
-      type: EVENTS.projectCompleted,
-      label: 'Project completed',
-      icon: 'IconBriefcase',
-      color: GREEN,
-    },
-    { type: EVENTS.milestoneCreated, label: 'Milestone added', icon: 'IconStar', color: BLUE },
-    { type: EVENTS.milestoneRemoved, label: 'Milestone removed', icon: 'IconStar', color: GREY },
-    { type: EVENTS.milestoneReached, label: 'Milestone reached', icon: 'IconStar', color: GREEN },
-    { type: EVENTS.cycleCreated, label: 'Cycle created', icon: 'IconCalendarEvent', color: BLUE },
-    { type: EVENTS.cycleChanged, label: 'Cycle changed', icon: 'IconCalendarEvent', color: GREY },
-    { type: EVENTS.cycleEnded, label: 'Cycle ended', icon: 'IconCalendarEvent', color: GREEN },
-    { type: EVENTS.triageCreated, label: 'Request sent', icon: 'IconMessage', color: YELLOW },
-    { type: EVENTS.triageChanged, label: 'Request changed', icon: 'IconFileText', color: GREY },
-    { type: EVENTS.triageDeclined, label: 'Request declined', icon: 'IconMessage', color: RED },
-    { type: EVENTS.triageAccepted, label: 'Request accepted', icon: 'IconChecklist', color: GREEN },
-    {
-      type: EVENTS.taskGithubLinked,
-      label: 'Linked on GitHub',
-      icon: 'IconBrandGithub',
-      color: GREY,
-    },
-  ],
-  notificationKinds: [
-    { kind: EVENTS.taskAssigned, label: 'A task is assigned to me' },
-    { kind: EVENTS.triageCreated, label: 'A triage request reaches my team' },
-    { kind: EVENTS.teamMemberAdded, label: 'I am added to a team' },
-  ],
-  events: [
-    { type: EVENTS.taskCreated, label: 'Task created', subject: 'customer' },
-    { type: EVENTS.taskChanged, label: 'Task changed' },
-    { type: EVENTS.taskAssigned, label: 'Task assigned' },
-    { type: EVENTS.taskUnassigned, label: 'Task unassigned' },
-    { type: EVENTS.taskStatusChanged, label: 'Task status changed' },
-    { type: EVENTS.taskCompleted, label: 'Task completed' },
-    { type: EVENTS.taskLinked, label: 'Customer or company linked to a task', subject: 'customer' },
-    { type: EVENTS.taskConverted, label: 'Task converted to a project' },
-    { type: EVENTS.triageCreated, label: 'Triage request created', subject: 'customer' },
-    { type: EVENTS.triageChanged, label: 'Triage request changed' },
-    { type: EVENTS.triageDeclined, label: 'Triage request declined' },
-    { type: EVENTS.triageAccepted, label: 'Triage request accepted' },
-    { type: EVENTS.teamMemberAdded, label: 'Member added to a team' },
-    { type: EVENTS.projectCreated, label: 'Project created', subject: 'customer' },
-    { type: EVENTS.projectChanged, label: 'Project changed' },
-    { type: EVENTS.projectCompleted, label: 'Project completed' },
-    { type: EVENTS.milestoneCreated, label: 'Milestone added' },
-    { type: EVENTS.milestoneRemoved, label: 'Milestone removed' },
-    { type: EVENTS.milestoneReached, label: 'Milestone reached' },
-    { type: EVENTS.teamWorkCompleted, label: 'Team work completed' },
-    { type: EVENTS.cycleCreated, label: 'Cycle created' },
-    { type: EVENTS.cycleChanged, label: 'Cycle changed' },
-    { type: EVENTS.cycleEnded, label: 'Cycle ended' },
-    { type: EVENTS.taskGithubLinked, label: 'GitHub issue or pull request linked to a task' },
-  ],
+  activityTypes: ACTIVITY_TYPES,
+  notificationKinds: NOTIFICATION_KINDS,
+  events: EVENT_TYPES,
   actions: actionDefinitions,
   assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

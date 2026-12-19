@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { withOrg, type Tx } from '#/db/client.ts';
-import { actionRuns } from '#/db/schema.ts';
+import { actionRuns } from '#/db/org.ts';
 import { createProject, updateProject } from '#/modules/projects/projects.ts';
 import { DateInput, Id, IdList, Priority } from '#/modules/shared.ts';
 import { createTask, type Task, updateTask } from '#/modules/tasks/service.ts';

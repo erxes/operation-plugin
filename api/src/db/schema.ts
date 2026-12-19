@@ -44,12 +44,18 @@ export const teams = table(
     estimateType: integer().notNull().default(ESTIMATE_TYPES.notInUse),
     cycleEnabled: boolean().notNull().default(false),
     triageEnabled: boolean().notNull().default(false),
+    /** Done and cancelled tasks are archived this many months after they closed; 0 never. */
+    autoArchiveMonths: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [
     unique('operation_teams_org_id_key').on(t.orgId, t.id),
     index('operation_teams_org_created_idx').on(t.orgId, t.createdAt),
     check('operation_teams_estimate_type_check', sql`${t.estimateType} between 1 and 4`),
+    check(
+      'operation_teams_auto_archive_months_check',
+      sql`${t.autoArchiveMonths} in (0, 1, 3, 6, 12)`,
+    ),
   ],
 );
 
@@ -219,11 +225,20 @@ export const tasks = table(
     /** Removing the milestone clears it (`milestones.remove`). */
     milestoneId: text(),
     estimatePoint: integer(),
+    /** The task this one is a sub-task of, in any team. Deleting the parent clears it. */
+    parentId: text(),
+    /** Archived tasks leave lists and boards until restored. */
+    archivedAt: date(),
     propertiesData: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     ...timestamps,
   },
   (t) => [
     unique('operation_tasks_org_id_key').on(t.orgId, t.id),
+    foreignKey({
+      name: 'operation_tasks_parent_fkey',
+      columns: [t.orgId, t.parentId],
+      foreignColumns: [t.orgId, t.id],
+    }),
     teamKey('tasks', t),
     foreignKey({
       name: 'operation_tasks_status_fkey',
@@ -253,6 +268,7 @@ export const tasks = table(
     index('operation_tasks_project_idx').on(t.projectId),
     index('operation_tasks_cycle_idx').on(t.cycleId),
     index('operation_tasks_milestone_idx').on(t.milestoneId),
+    index('operation_tasks_parent_idx').on(t.parentId),
   ],
 );
 
@@ -315,24 +331,3 @@ export const tags = table(
   },
   (t) => [uniqueIndex('operation_tags_org_name_key').on(t.orgId, sql`lower(${t.name})`)],
 );
-
-/** Automation actions already run, by core's `Idempotency-Key`: a retry answers the same. */
-export const actionRuns = table(
-  'action_runs',
-  {
-    orgId: text().notNull(),
-    key: text().notNull(),
-    type: text().notNull(),
-    output: jsonb().$type<Record<string, unknown>>().notNull(),
-    createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ name: 'operation_action_runs_pkey', columns: [t.orgId, t.key] })],
-);
-
-/** One row per organisation. */
-export const settings = table('settings', {
-  orgId: text().primaryKey(),
-  /** IANA zone the daily cycle check and charts use. */
-  timezone: text().notNull().default('UTC'),
-  ...timestamps,
-});

@@ -1,6 +1,7 @@
 import { call, ORPCError } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
-import { AUDIT, EVENTS } from '#/core.ts';
+import { AUDIT } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import { router } from '#/router.ts';
 import { as, auditOf, eventsOf, memberOf, newOrg } from '#/test/helpers.ts';
 import { checkOrgCycles } from '../job.ts';

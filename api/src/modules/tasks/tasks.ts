@@ -1,5 +1,16 @@
 import { FilterParam } from '@erxes/plugin-sdk/filter';
-import { and, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  getTableColumns,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -54,13 +65,19 @@ export const TaskFilter = z.object({
   /** The bar's rules (`ui/src/modules/tasks/useTaskFields.tsx`): erxes-ui's `useListFilterParams().filter`. */
   filter: FilterParam.optional(),
   search: z.string().trim().max(200).optional(),
+  /** A task's sub-tasks. */
+  parentId: Id.optional(),
+  /** Only archived tasks; without it, only the rest. */
+  archived: z.boolean().optional(),
 });
 
 export type TaskFilter = z.infer<typeof TaskFilter>;
 
 export const taskConditions = (userId: string, filter: TaskFilter): SQL | undefined =>
   and(
+    filter.archived ? isNotNull(tasks.archivedAt) : isNull(tasks.archivedAt),
     filter.search ? ilike(tasks.name, contains(filter.search)) : undefined,
+    filter.parentId ? eq(tasks.parentId, filter.parentId) : undefined,
     // A project's view shows the tasks of all its teams.
     filter.teamId && !filter.projectId ? eq(tasks.teamId, filter.teamId) : undefined,
     filter.projectId ? eq(tasks.projectId, filter.projectId) : undefined,

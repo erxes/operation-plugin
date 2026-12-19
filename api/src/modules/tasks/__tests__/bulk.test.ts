@@ -1,6 +1,7 @@
 import { call } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
-import { EVENTS, PERMISSIONS } from '#/core.ts';
+import { PERMISSIONS } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import { STATUS_TYPES } from '#/db/schema.ts';
 import { router } from '#/router.ts';
 import { as, eventsOf, memberOf, newOrg, signalsOf } from '#/test/helpers.ts';

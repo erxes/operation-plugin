@@ -1,6 +1,7 @@
 import { eq, getTableColumns } from 'drizzle-orm';
 import { z } from 'zod';
-import { AUDIT, EVENTS } from '#/core.ts';
+import { AUDIT } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/core-functions.ts';
 import { teamMembers, teams } from '#/db/schema.ts';

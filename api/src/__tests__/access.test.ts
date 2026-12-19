@@ -52,13 +52,29 @@ read(
   'tasks.get',
   'tasks.properties',
   'tasks.export',
+  'tasks.summaries',
+  'tasks.relations',
+  'tasks.subscribers',
 );
+
+// Following a task is the member's own choice: seeing tasks is enough.
+change(P.taskView, 'tasks.subscribe', 'tasks.unsubscribe');
 
 read(P.taskView, 'templates.list', 'templates.get', 'tags.list');
 
 change(P.taskCreate, 'tasks.create', 'tasks.import', 'templates.create');
 
-change(P.taskUpdate, 'tasks.update', 'tasks.updateMany', 'tasks.setProperties', 'templates.update');
+change(
+  P.taskUpdate,
+  'tasks.update',
+  'tasks.updateMany',
+  'tasks.setProperties',
+  'tasks.relate',
+  'tasks.unrelate',
+  'tasks.archive',
+  'tasks.restore',
+  'templates.update',
+);
 
 change(P.taskRemove, 'tasks.remove', 'tasks.removeMany', 'templates.remove');
 

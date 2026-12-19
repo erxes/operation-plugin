@@ -1,5 +1,6 @@
 import { inArray } from 'drizzle-orm';
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { TIMELINES } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, publishEvents, subjectOf } from '#/db/core-functions.ts';
 import { STATUS_TYPES, statuses, type tasks } from '#/db/schema.ts';
@@ -11,6 +12,7 @@ import {
   type TrackedFields,
 } from '#/modules/timeline.ts';
 import { completionEvents } from './completion.ts';
+import { subscriberIds } from './subscribers.ts';
 
 // What happens to a task, published in the transaction that changes it, on the task's
 // timeline (`operation.task`). Created and linked also name its customer or company, so they
@@ -33,7 +35,8 @@ const fieldsOf = ({
   ...task,
 });
 
-const aboutTask = (actor: TimelineActor, task: Task, event: RecordEvent) =>
+/** `event` on the task's timeline. */
+export const aboutTask = (actor: TimelineActor, task: Task, event: RecordEvent) =>
   about(
     actor,
     { entityType: TIMELINES.task, id: task.id, link: taskLink(task.id), fields: fieldsOf(task) },
@@ -75,8 +78,17 @@ const assignmentEvents = (actor: TimelineActor, task: Task, before: Task | null)
   ];
 };
 
+/** Subscribers hear of it, except whoever made the change. */
+const toSubscribers = (followers: string[], task: Task, title: string) =>
+  followers.length ? { userIds: followers, title, link: taskLink(task.id) } : undefined;
+
 /** Moved to another status, told with both statuses' names. */
-const statusEvents = async (tx: Tx, task: Task, before: Task): Promise<RecordEvent[]> => {
+const statusEvents = async (
+  tx: Tx,
+  task: Task,
+  before: Task,
+  followers: string[],
+): Promise<RecordEvent[]> => {
   if (task.statusId === before.statusId) return [];
 
   const names = new Map(
@@ -88,11 +100,14 @@ const statusEvents = async (tx: Tx, task: Task, before: Task): Promise<RecordEve
     ).map((status) => [status.id, status.name]),
   );
 
+  const summary = `${task.name} moved from ${names.get(before.statusId) ?? 'a removed status'} to ${names.get(task.statusId) ?? 'a removed status'}`;
+
   const moved = {
     type: EVENTS.taskStatusChanged,
     payload: { previousStatusId: before.statusId },
-    summary: `${task.name} moved from ${names.get(before.statusId) ?? 'a removed status'} to ${names.get(task.statusId) ?? 'a removed status'}`,
+    summary,
     dedupeKey: `task:${task.id}:status:${task.statusId}:${task.updatedAt.getTime()}`,
+    notify: toSubscribers(followers, task, summary),
   };
 
   if (task.statusType !== STATUS_TYPES.completed || before.statusType === STATUS_TYPES.completed) {
@@ -147,7 +162,25 @@ const FIELDS = [
   ['customerId', 'customer'],
   ['companyId', 'company'],
   ['propertiesData', 'properties'],
+  ['parentId', 'parent task'],
 ] as const satisfies TrackedFields<Task>;
+
+const PRIORITIES = ['no priority', 'urgent', 'high', 'medium', 'low'];
+
+/** The changed events; a new priority reaches the subscribers. */
+const changedEvents = (before: Task, task: Task, followers: string[]) =>
+  fieldChanges(EVENTS.taskChanged, before, task, FIELDS).map((event) =>
+    event.payload?.field === 'priority'
+      ? {
+          ...event,
+          notify: toSubscribers(
+            followers,
+            task,
+            `${task.name} is now ${PRIORITIES[task.priority] ?? 'no priority'}`,
+          ),
+        }
+      : event,
+  );
 
 /** A new task's assignee. */
 export const publishFirstAssignee = (tx: Tx, actor: TimelineActor, task: Task) =>
@@ -166,11 +199,13 @@ export const publishTaskChanges = async (
   task: Task,
   before: Task,
 ) => {
+  const followers = (await subscriberIds(tx, task.id)).filter((id) => id !== actor.userId);
+
   const events = [
-    ...fieldChanges(EVENTS.taskChanged, before, task, FIELDS),
+    ...changedEvents(before, task, followers),
     ...linkEvents(task, before),
     ...assignmentEvents(actor, task, before),
-    ...(await statusEvents(tx, task, before)),
+    ...(await statusEvents(tx, task, before, followers)),
   ];
 
   await publishEvents(

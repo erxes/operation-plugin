@@ -3,6 +3,7 @@ import { JOBS } from '#/core.ts';
 import { checkOrgCycles } from '#/modules/cycles/job.ts';
 import { applyEvent } from '#/modules/github/events.ts';
 import { syncIssue } from '#/modules/github/issues.ts';
+import { autoArchive } from '#/modules/tasks/archive.ts';
 
 /**
  * What each of the manifest's jobs does. Core POSTs a job to `/api/jobs/<name>` and retries until
@@ -12,6 +13,7 @@ const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.cyclesCheck]: (job) => checkOrgCycles(job.orgId),
   [JOBS.githubEvent]: (job) => applyEvent(job.orgId, job.payload),
   [JOBS.githubSync]: (job) => syncIssue(job.orgId, job.payload),
+  [JOBS.tasksArchive]: (job) => autoArchive(job.orgId),
 };
 
 export const runJob = async (job: PluginJobDelivery) => {

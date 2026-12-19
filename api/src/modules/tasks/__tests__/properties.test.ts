@@ -1,6 +1,7 @@
 import { call, ORPCError } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
-import { EVENTS, TIMELINES } from '#/core.ts';
+import { TIMELINES } from '#/core.ts';
+import { EVENTS } from '#/events.ts';
 import { withOrg } from '#/db/client.ts';
 import { type CheckProperties, patchProperties } from '#/modules/properties.ts';
 import { getTask } from '#/modules/tasks/queries.ts';

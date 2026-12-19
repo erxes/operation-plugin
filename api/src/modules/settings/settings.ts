@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/core-functions.ts';
-import { settings } from '#/db/schema.ts';
+import { settings } from '#/db/org.ts';
 import { refused, reads, writes } from '#/orpc.ts';
 
 /** Whether Intl knows `zone`, aliases such as `UTC` and `US/Eastern` included. */

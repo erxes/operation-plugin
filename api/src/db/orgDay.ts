@@ -1,5 +1,5 @@
 import { type SQLWrapper, sql } from 'drizzle-orm';
-import { settings } from './schema.ts';
+import { settings } from './org.ts';
 
 /**
  * The day a timestamp falls on in the organisation's time zone. A date picker saves a day as its
