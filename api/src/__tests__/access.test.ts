@@ -73,6 +73,7 @@ change(
   'tasks.unrelate',
   'tasks.archive',
   'tasks.restore',
+  'tasks.move',
   'templates.update',
 );
 

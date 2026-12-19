@@ -26,6 +26,7 @@ import {
   openCycleOn,
   statusFor,
 } from './queries.ts';
+import { topOrder } from './order.ts';
 import { checkParent } from './family.ts';
 import { subscribe } from './subscribers.ts';
 
@@ -99,6 +100,7 @@ export const createTask = async (
       ...(from && { id: from.id }),
       orgId: actor.orgId,
       number: await nextNumber(tx, input.teamId),
+      sortOrder: await topOrder(tx),
       statusId: status.id,
       statusType: status.type,
       statusChangedAt: new Date(),

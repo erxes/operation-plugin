@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -232,6 +233,8 @@ export const tasks = table(
     parentId: text(),
     /** Archived tasks leave lists and boards until restored. */
     archivedAt: date(),
+    /** The manual order, smallest first, across the organisation: a new task goes to the top. */
+    sortOrder: doublePrecision().notNull().default(0),
     propertiesData: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     ...timestamps,
   },
@@ -272,6 +275,7 @@ export const tasks = table(
     index('operation_tasks_cycle_idx').on(t.cycleId),
     index('operation_tasks_milestone_idx').on(t.milestoneId),
     index('operation_tasks_parent_idx').on(t.parentId),
+    index('operation_tasks_org_sort_idx').on(t.orgId, t.sortOrder, t.id),
   ],
 );
 

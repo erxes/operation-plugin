@@ -1,20 +1,9 @@
 import { FilterParam } from '@erxes/plugin-sdk/filter';
-import {
-  and,
-  eq,
-  getTableColumns,
-  ilike,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { and, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { statuses, tasks } from '#/db/schema.ts';
+import { tasks } from '#/db/schema.ts';
 import {
   checkNewProperties,
   FieldValues,
@@ -24,27 +13,12 @@ import {
   valuesOf,
 } from '#/modules/properties.ts';
 import { notFound, reads, writes, writesThroughCore } from '#/orpc.ts';
-import {
-  afterCursor,
-  contains,
-  countOf,
-  CountedPage,
-  decodeCursor,
-  Id,
-  IdList,
-  orderOf,
-  PageInput,
-  pageOf,
-  Removed,
-  type SortKey,
-} from '#/modules/shared.ts';
+import { contains, Id, IdList, Removed } from '#/modules/shared.ts';
 import { BulkChanges, updateTasks } from './bulk.ts';
 import { getTask } from './queries.ts';
 import { Task } from './schemas.ts';
 import { createTask, NewTask, removeTasks, TaskChanges, updateTask } from './service.ts';
 import { filterSql } from './taskFilter.ts';
-
-const { orgId, ...columns } = getTableColumns(tasks);
 
 /**
  * What the page fixes (its team, project or cycle, "My tasks", a contact's tasks), then the
@@ -99,111 +73,6 @@ export const taskConditions = (userId: string, filter: TaskFilter): SQL | undefi
       : undefined,
     filter.filter ? filterSql(filter.filter, { userId, teamId: filter.teamId }) : undefined,
   );
-
-/**
- * `status` (default): grouped by status type (in progress, todo, backlog,
- * done, cancelled), then the team's status order, newest change first.
- */
-const SORTS = {
-  status: [
-    { column: tasks.statusType },
-    { column: sql`${statuses.order}`, cast: 'int' },
-    { column: sql`lower(${statuses.name})` },
-    { column: tasks.updatedAt, desc: true, cast: 'timestamptz' },
-    { column: tasks.id, desc: true },
-  ],
-  updated: [
-    { column: tasks.updatedAt, desc: true, cast: 'timestamptz' },
-    { column: tasks.id, desc: true },
-  ],
-  created: [
-    { column: tasks.createdAt, desc: true, cast: 'timestamptz' },
-    { column: tasks.id, desc: true },
-  ],
-} satisfies Record<string, SortKey[]>;
-
-/** A list narrowed to one board column or list group: a status, or a status type across teams. */
-const GroupInput = z.object({
-  statusId: Id.optional(),
-  statusType: z.number().int().optional(),
-});
-
-const list = reads(PERMISSIONS.taskView)
-  .route({
-    summary:
-      'List tasks by team, project, cycle, mine, contact, filter or search; sort by status, updated or created; 100 a page max',
-  })
-  .input(
-    TaskFilter.extend(PageInput.shape)
-      .extend(GroupInput.shape)
-      .extend({ sort: z.enum(['status', 'updated', 'created']).default('status') }),
-  )
-  .output(CountedPage(Task))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const keys = SORTS[input.sort];
-
-    const where = and(
-      taskConditions(member.userId, input),
-      input.statusId ? eq(tasks.statusId, input.statusId) : undefined,
-      input.statusType === undefined ? undefined : eq(tasks.statusType, input.statusType),
-    );
-
-    const rows = await tx
-      .select({
-        task: columns,
-        statusOrder: statuses.order,
-        statusName: sql<string>`lower(${statuses.name})`,
-      })
-      .from(tasks)
-      .innerJoin(statuses, eq(statuses.id, tasks.statusId))
-      .where(and(where, afterCursor(keys, decodeCursor(input.cursor))))
-      .orderBy(...orderOf(keys))
-      .limit(input.limit + 1);
-
-    const page = pageOf(rows, input.limit, ({ task, statusOrder, statusName }) =>
-      input.sort === 'status'
-        ? [task.statusType, statusOrder, statusName, task.updatedAt.toISOString(), task.id]
-        : [(input.sort === 'updated' ? task.updatedAt : task.createdAt).toISOString(), task.id],
-    );
-
-    return {
-      items: page.items.map((row) => row.task),
-      nextCursor: page.nextCursor,
-      ...(await countOf(tx, tasks, where)),
-    };
-  });
-
-/** How many tasks match, and how many in each status: the board's columns and the list's groups. */
-const counts = reads(PERMISSIONS.taskView)
-  .route({
-    summary: 'Count the tasks a filter matches, in total (capped at 10,000) and per status',
-  })
-  .input(TaskFilter)
-  .output(
-    z.object({
-      totalCount: z.number(),
-      totalCapped: z.boolean(),
-      statusCounts: z.array(
-        z.object({ statusId: z.string(), statusType: z.number(), count: z.number() }),
-      ),
-    }),
-  )
-  .handler(async ({ input, context: { tx, member } }) => {
-    const where = taskConditions(member.userId, input);
-
-    return {
-      ...(await countOf(tx, tasks, where)),
-      statusCounts: await tx
-        .select({
-          statusId: tasks.statusId,
-          statusType: tasks.statusType,
-          count: sql<number>`count(*)::int`,
-        })
-        .from(tasks)
-        .where(where)
-        .groupBy(tasks.statusId, tasks.statusType),
-    };
-  });
 
 const get = reads(PERMISSIONS.taskView)
   .route({ summary: 'Get one task by id' })
@@ -272,7 +141,7 @@ const removeMany = writes(PERMISSIONS.taskRemove)
 const updateMany = writes(PERMISSIONS.taskUpdate)
   .route({
     summary:
-      'Set status, priority, assignee, project, cycle or milestone on up to 200 tasks; status or cycle needs one team',
+      'Set status, priority, assignee, project, cycle, milestone, estimate or dates, or add and remove tags, on up to 200 tasks; status or cycle needs one team',
   })
   .input(z.object({ ids: z.array(Id).min(1).max(200), changes: BulkChanges }))
   .output(z.array(Task))
@@ -320,8 +189,6 @@ const setProperties = writesThroughCore(PERMISSIONS.taskUpdate)
   );
 
 export const taskProcedures = {
-  list,
-  counts,
   get,
   create,
   update,

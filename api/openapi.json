@@ -1305,7 +1305,7 @@
     "/tasks/list": {
       "post": {
         "operationId": "tasks.list",
-        "summary": "List tasks by team, project, cycle, mine, contact, filter or search; sort by status, updated or created; 100 a page max",
+        "summary": "List tasks by team, project, cycle, mine, contact, filter or search, narrowed to a group; sort by status, priority, manual order, updated or created; 100 a page max",
         "requestBody": {
           "required": true,
           "content": {
@@ -1388,19 +1388,55 @@
                     "maximum": 100,
                     "default": 50
                   },
-                  "statusId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                  "groupBy": {
+                    "enum": [
+                      "status",
+                      "statusType",
+                      "assignee",
+                      "priority",
+                      "project",
+                      "cycle"
+                    ],
+                    "type": "string"
                   },
-                  "statusType": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                  "groupValue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "subGroupBy": {
+                    "enum": [
+                      "status",
+                      "statusType",
+                      "assignee",
+                      "priority",
+                      "project",
+                      "cycle"
+                    ],
+                    "type": "string"
+                  },
+                  "subGroupValue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "sort": {
                     "enum": [
                       "status",
+                      "priority",
+                      "manual",
                       "updated",
                       "created"
                     ],
@@ -1608,6 +1644,11 @@
                               }
                             ]
                           },
+                          "sortOrder": {
+                            "type": "number",
+                            "minimum": -140737488355328,
+                            "maximum": 140737488355327
+                          },
                           "propertiesData": {
                             "type": "object",
                             "propertyNames": {
@@ -1649,6 +1690,7 @@
                           "estimatePoint",
                           "parentId",
                           "archivedAt",
+                          "sortOrder",
                           "propertiesData",
                           "createdAt",
                           "updatedAt"
@@ -1692,7 +1734,7 @@
     "/tasks/counts": {
       "post": {
         "operationId": "tasks.counts",
-        "summary": "Count the tasks a filter matches, in total (capped at 10,000) and per status",
+        "summary": "Count the tasks a filter matches, in total (capped at 10,000) and per group and sub-group",
         "requestBody": {
           "required": true,
           "content": {
@@ -1764,6 +1806,29 @@
                   },
                   "archived": {
                     "type": "boolean"
+                  },
+                  "groupBy": {
+                    "enum": [
+                      "status",
+                      "statusType",
+                      "assignee",
+                      "priority",
+                      "project",
+                      "cycle"
+                    ],
+                    "type": "string",
+                    "default": "status"
+                  },
+                  "subGroupBy": {
+                    "enum": [
+                      "status",
+                      "statusType",
+                      "assignee",
+                      "priority",
+                      "project",
+                      "cycle"
+                    ],
+                    "type": "string"
                   }
                 }
               }
@@ -1784,24 +1849,38 @@
                     "totalCapped": {
                       "type": "boolean"
                     },
-                    "statusCounts": {
+                    "groupCounts": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "statusId": {
-                            "type": "string"
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
-                          "statusType": {
-                            "type": "number"
+                          "subValue": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "count": {
                             "type": "number"
                           }
                         },
                         "required": [
-                          "statusId",
-                          "statusType",
+                          "value",
+                          "subValue",
                           "count"
                         ]
                       }
@@ -1810,7 +1889,7 @@
                   "required": [
                     "totalCount",
                     "totalCapped",
-                    "statusCounts"
+                    "groupCounts"
                   ]
                 }
               }
@@ -2038,6 +2117,11 @@
                         }
                       ]
                     },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -2079,6 +2163,7 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "sortOrder",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -2560,6 +2645,11 @@
                         }
                       ]
                     },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -2601,6 +2691,7 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "sortOrder",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -2990,6 +3081,11 @@
                         }
                       ]
                     },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -3031,6 +3127,7 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "sortOrder",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"
@@ -3048,7 +3145,7 @@
     "/tasks/updateMany": {
       "post": {
         "operationId": "tasks.updateMany",
-        "summary": "Set status, priority, assignee, project, cycle or milestone on up to 200 tasks; status or cycle needs one team",
+        "summary": "Set status, priority, assignee, project, cycle, milestone, estimate or dates, or add and remove tags, on up to 200 tasks; status or cycle needs one team",
         "requestBody": {
           "required": true,
           "content": {
@@ -3126,6 +3223,60 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "estimatePoint": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "startDate": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "addTagIds": {
+                        "type": "array",
+                        "maxItems": 500,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "removeTagIds": {
+                        "type": "array",
+                        "maxItems": 500,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
                       }
                     }
                   }
@@ -3331,6 +3482,11 @@
                           }
                         ]
                       },
+                      "sortOrder": {
+                        "type": "number",
+                        "minimum": -140737488355328,
+                        "maximum": 140737488355327
+                      },
                       "propertiesData": {
                         "type": "object",
                         "propertyNames": {
@@ -3372,6 +3528,7 @@
                       "estimatePoint",
                       "parentId",
                       "archivedAt",
+                      "sortOrder",
                       "propertiesData",
                       "createdAt",
                       "updatedAt"
@@ -3867,6 +4024,308 @@
         ]
       }
     },
+    "/tasks/move": {
+      "post": {
+        "operationId": "tasks.move",
+        "summary": "Put a task in the manual order between the task above it (afterId) and the one below it (beforeId)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "afterId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "beforeId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "afterId",
+                  "beforeId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "statusId": {
+                      "type": "string"
+                    },
+                    "statusType": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "statusChangedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tagIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "customerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "companyId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cycleId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "milestoneId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "estimatePoint": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
+                    "propertiesData": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "teamId",
+                    "number",
+                    "name",
+                    "description",
+                    "statusId",
+                    "statusType",
+                    "statusChangedAt",
+                    "priority",
+                    "assigneeId",
+                    "createdBy",
+                    "tagIds",
+                    "customerId",
+                    "companyId",
+                    "startDate",
+                    "targetDate",
+                    "cycleId",
+                    "projectId",
+                    "milestoneId",
+                    "estimatePoint",
+                    "parentId",
+                    "archivedAt",
+                    "sortOrder",
+                    "propertiesData",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.update"
+        ]
+      }
+    },
     "/tasks/schedule": {
       "post": {
         "operationId": "tasks.schedule",
@@ -4158,6 +4617,11 @@
                               }
                             ]
                           },
+                          "sortOrder": {
+                            "type": "number",
+                            "minimum": -140737488355328,
+                            "maximum": 140737488355327
+                          },
                           "propertiesData": {
                             "type": "object",
                             "propertyNames": {
@@ -4199,6 +4663,7 @@
                           "estimatePoint",
                           "parentId",
                           "archivedAt",
+                          "sortOrder",
                           "propertiesData",
                           "createdAt",
                           "updatedAt"
@@ -6491,6 +6956,11 @@
                         }
                       ]
                     },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
                     "propertiesData": {
                       "type": "object",
                       "propertyNames": {
@@ -6532,6 +7002,7 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "sortOrder",
                     "propertiesData",
                     "createdAt",
                     "updatedAt"

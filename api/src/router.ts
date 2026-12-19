@@ -9,6 +9,8 @@ import { statusProcedures } from '#/modules/statuses/statuses.ts';
 import { tagProcedures } from '#/modules/tags/tags.ts';
 import { archiveProcedures } from '#/modules/tasks/archive.ts';
 import { familyProcedures } from '#/modules/tasks/family.ts';
+import { listProcedures } from '#/modules/tasks/list.ts';
+import { orderProcedures } from '#/modules/tasks/order.ts';
 import { relationProcedures } from '#/modules/tasks/relations.ts';
 import { taskScheduleProcedures } from '#/modules/tasks/schedule.ts';
 import { subscriberProcedures } from '#/modules/tasks/subscribers.ts';
@@ -23,7 +25,9 @@ export const router = {
   teams: teamProcedures,
   statuses: statusProcedures,
   tasks: {
+    ...listProcedures,
     ...taskProcedures,
+    ...orderProcedures,
     ...taskScheduleProcedures,
     ...taskTransferProcedures,
     ...familyProcedures,

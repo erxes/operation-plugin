@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
@@ -9,9 +9,10 @@ import { notFound, refused } from '#/orpc.ts';
 import { checkCycle, statusFor } from './queries.ts';
 import { publishTaskChanges } from './events.ts';
 import { type Actor, type Task, TaskFields } from './service.ts';
-import { changesOf } from '#/modules/shared.ts';
+import { changesOf, checkDates, IdList } from '#/modules/shared.ts';
+import { checkTags } from '#/modules/tags/tags.ts';
 
-/** What the list's selection can change on many tasks at once. */
+/** What the list's selection can change on many tasks at once; tags are added or taken off. */
 export const BulkChanges = TaskFields.pick({
   statusId: true,
   priority: true,
@@ -19,7 +20,12 @@ export const BulkChanges = TaskFields.pick({
   projectId: true,
   cycleId: true,
   milestoneId: true,
-}).partial();
+  estimatePoint: true,
+  startDate: true,
+  targetDate: true,
+})
+  .partial()
+  .extend({ addTagIds: IdList.optional(), removeTagIds: IdList.optional() });
 
 export type BulkChanges = z.infer<typeof BulkChanges>;
 
@@ -35,6 +41,15 @@ const onlyTeam = (before: Task[]) => {
 /** Checks each change against every task, as `updateTask` does for one. */
 const checkChanges = async (tx: Tx, before: Task[], input: BulkChanges) => {
   const extra: Partial<typeof tasks.$inferInsert> = {};
+
+  for (const task of before) {
+    checkDates(
+      input.startDate === undefined ? task.startDate : input.startDate,
+      input.targetDate === undefined ? task.targetDate : input.targetDate,
+    );
+  }
+
+  await checkTags(tx, input.addTagIds);
 
   if (input.statusId) {
     const status = await statusFor(tx, onlyTeam(before), input.statusId, 0);
@@ -76,6 +91,25 @@ const checkChanges = async (tx: Tx, before: Task[], input: BulkChanges) => {
 
   return extra;
 };
+
+/** Ids as a `text[]` literal; drizzle spreads a bare array into a list. */
+const textArray = (ids: string[]) =>
+  sql`array[${sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`, `,
+  )}]::text[]`;
+
+/** The tags with `add` appended and `remove` taken off, in their order, each once. */
+const retag = (add: string[] = [], remove: string[] = []) =>
+  add.length || remove.length
+    ? {
+        tagIds: sql<string[]>`array(
+          select tag from unnest(${tasks.tagIds} || ${textArray(add)}) with ordinality as each(tag, position)
+          where tag <> all(${textArray(remove)})
+          group by tag order by min(position)
+        )`,
+      }
+    : {};
 
 /**
  * Applies `input` to every task in `ids` the organisation has, in a few
@@ -122,9 +156,11 @@ export const updateTasks = async (tx: Tx, actor: Actor, ids: string[], input: Bu
       );
   }
 
+  const { addTagIds, removeTagIds, ...fields } = input;
+
   const after = await tx
     .update(tasks)
-    .set({ ...input, ...extra })
+    .set({ ...fields, ...extra, ...retag(addTagIds, removeTagIds) })
     .where(inArray(tasks.id, found))
     .returning();
 

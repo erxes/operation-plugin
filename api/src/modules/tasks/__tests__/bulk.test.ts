@@ -141,4 +141,67 @@ describe('tasks.updateMany', () => {
       ),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
+
+  it('adds and removes tags, keeping each task’s others, and sets estimate and dates', async () => {
+    const { lead, tasks } = await setup();
+    const [first, second] = tasks;
+
+    if (!first || !second) throw new Error('no tasks');
+
+    const tag = (name: string) => call(router.tags.create, { name }, as(lead));
+    const [bug, ui, api] = [await tag('Bug'), await tag('UI'), await tag('API')];
+
+    await call(router.tasks.update, { id: first.id, tagIds: [bug.id, ui.id] }, as(lead));
+
+    const tagged = await call(
+      router.tasks.updateMany,
+      {
+        ids: [first.id, second.id],
+        changes: {
+          addTagIds: [api.id, ui.id],
+          removeTagIds: [bug.id],
+          estimatePoint: 3,
+          targetDate: new Date('2027-01-15T00:00:00Z'),
+        },
+      },
+      as(lead),
+    );
+
+    const byId = new Map(tagged.map((task) => [task.id, task]));
+
+    expect(byId.get(first.id)?.tagIds).toEqual([ui.id, api.id]);
+    expect(byId.get(second.id)?.tagIds).toEqual([api.id, ui.id]);
+    expect(tagged.every((task) => task.estimatePoint === 3)).toBe(true);
+    expect(
+      tagged.every((task) => task.targetDate?.toISOString() === '2027-01-15T00:00:00.000Z'),
+    ).toBe(true);
+  });
+
+  it('refuses a start after a task’s target date, and a tag the organisation lacks', async () => {
+    const { lead, tasks } = await setup();
+    const [first] = tasks;
+
+    if (!first) throw new Error('no tasks');
+
+    await call(
+      router.tasks.update,
+      { id: first.id, targetDate: new Date('2027-01-10T00:00:00Z') },
+      as(lead),
+    );
+
+    await expect(
+      call(
+        router.tasks.updateMany,
+        { ids: [first.id], changes: { startDate: new Date('2027-02-01T00:00:00Z') } },
+        as(lead),
+      ),
+    ).rejects.toThrow('start is after');
+    await expect(
+      call(
+        router.tasks.updateMany,
+        { ids: [first.id], changes: { addTagIds: ['missing'] } },
+        as(lead),
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
 });

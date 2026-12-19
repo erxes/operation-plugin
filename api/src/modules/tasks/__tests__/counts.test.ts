@@ -25,12 +25,12 @@ describe('the tasks list', () => {
 
     expect(counts.totalCount).toBe(4);
     expect(
-      counts.statusCounts
-        .map(({ statusType, count }) => [statusType, count])
-        .toSorted(([a = 0], [b = 0]) => a - b),
+      counts.groupCounts
+        .map(({ value, count }) => [value, count])
+        .toSorted(([, a = 0], [, b = 0]) => Number(a) - Number(b)),
     ).toEqual([
-      [STATUS_TYPES.started, 1],
-      [STATUS_TYPES.unstarted, 3],
+      [started?.id, 1],
+      [statuses.find((status) => status.type === STATUS_TYPES.unstarted)?.id, 3],
     ]);
   });
 
@@ -50,7 +50,13 @@ describe('the tasks list', () => {
 
     const first = await call(
       router.tasks.list,
-      { teamId: team.id, statusId: backlog?.id, sort: 'updated', limit: 1 },
+      {
+        teamId: team.id,
+        groupBy: 'status',
+        groupValue: backlog?.id,
+        sort: 'updated',
+        limit: 1,
+      },
       as(lead),
     );
 
@@ -59,7 +65,13 @@ describe('the tasks list', () => {
 
     const next = await call(
       router.tasks.list,
-      { teamId: team.id, statusId: backlog?.id, sort: 'updated', cursor: first.nextCursor ?? '' },
+      {
+        teamId: team.id,
+        groupBy: 'status',
+        groupValue: backlog?.id,
+        sort: 'updated',
+        cursor: first.nextCursor ?? '',
+      },
       as(lead),
     );
 
@@ -71,7 +83,7 @@ describe('the tasks list', () => {
 
     const todo = await call(
       router.tasks.list,
-      { teamId: team.id, statusType: STATUS_TYPES.unstarted },
+      { teamId: team.id, groupBy: 'statusType', groupValue: String(STATUS_TYPES.unstarted) },
       as(lead),
     );
 

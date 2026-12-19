@@ -99,6 +99,13 @@
       "when": 1797691123027,
       "tag": "0013_task_work_model",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797695202916,
+      "tag": "0014_task_manual_order",
+      "breakpoints": true
     }
   ]
 }
