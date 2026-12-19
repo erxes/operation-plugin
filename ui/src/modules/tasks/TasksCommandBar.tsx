@@ -1,6 +1,10 @@
 import {
   IconAlertSquareRounded,
-  IconChevronLeft,
+  IconCalendarDue,
+  IconRefresh,
+  IconTag,
+  IconTagOff,
+  IconTriangleSquareCircle,
   IconClipboard,
   IconProgressCheck,
   IconRepeat,
@@ -8,83 +12,19 @@ import {
   IconArchive,
   IconUser,
   IconUserCircle,
+  type Icon,
 } from '@tabler/icons-react';
 import { Button, Command, CommandBar, Popover, Separator } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTeamMemberOptions } from '~/components/MemberPicker.tsx';
-import { type PickerOption, PickerList } from '~/components/Picker.tsx';
-import {
-  usePriorityOptions,
-  useProjectOptions,
-  useStatusOptions,
-  useStatusTypeOptions,
-} from '~/components/pickers.tsx';
 import { useMe } from '~/lib/me.ts';
 import type { Task } from '~/lib/types.ts';
 import { useBulkArchive } from './useBulkArchive.ts';
 import { useBulkRemove } from './useBulkRemove.ts';
-import { type BulkJob, useBulkUpdate } from './useTaskChanges.ts';
-import { useTeamStatuses } from './useTasks.ts';
+import { useBulkUpdate } from './useTaskChanges.ts';
+import { PROPERTY_PAGES, type PropertyPage, SubPage, usePropertyPages } from './TaskBulkPages.tsx';
 
-type Page = 'main' | 'assignee' | 'status' | 'priority' | 'project';
-
-/** A list of choices inside the Actions menu, with the way back. */
-const SubPage = ({
-  options,
-  onSelect,
-  onBack,
-  ...list
-}: {
-  options: PickerOption[];
-  onSelect: (value: string) => void;
-  onBack: () => void;
-  onSearch?: (search: string) => void;
-  loading?: boolean;
-}) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <>
-      <Button variant="ghost" className="w-full justify-start" onClick={onBack}>
-        <IconChevronLeft />
-        {t('back', 'Back')}
-      </Button>
-      <PickerList {...list} options={options} selected={() => false} onSelect={onSelect} />
-    </>
-  );
-};
-
-/**
- * A status for the selection: one team's, or a type that each team maps to
- * its first status of that type.
- */
-const useStatusJobs = (tasks: Task[], teamIds: string[]) => {
-  const statuses = useTeamStatuses(teamIds);
-
-  return (value: string): BulkJob[] => {
-    if (teamIds.length === 1) {
-      const status = statuses.get(teamIds[0] ?? '')?.find((each) => each.id === value);
-
-      return [
-        {
-          ids: tasks.map((task) => task.id),
-          changes: { statusId: value },
-          shown: status ? { statusType: status.type } : {},
-        },
-      ];
-    }
-
-    return teamIds.flatMap((teamId): BulkJob[] => {
-      const status = statuses.get(teamId)?.find((each) => each.type === Number(value));
-      const ids = tasks.filter((task) => task.teamId === teamId).map((task) => task.id);
-
-      return status
-        ? [{ ids, changes: { statusId: status.id }, shown: { statusType: status.type } }]
-        : [];
-    });
-  };
-};
+type Page = 'main' | PropertyPage;
 
 /** The Actions menu's pages: the main list, then one per property. */
 const ActionPages = ({
@@ -100,67 +40,32 @@ const ActionPages = ({
   done: () => void;
   onClear: () => void;
 }) => {
+  const me = useMe();
   const bulk = useBulkUpdate();
   const remove = useBulkRemove(onClear);
   const archive = useBulkArchive(onClear);
   const archived = tasks.every((task) => task.archivedAt);
   const ids = tasks.map((task) => task.id);
-  const teamIds = [...new Set(tasks.map((task) => task.teamId))];
-  const [onlyTeam] = teamIds.length === 1 ? teamIds : [];
-  const statusJobs = useStatusJobs(tasks, teamIds);
-  const members = useTeamMemberOptions(teamIds);
-  const statuses = useStatusOptions(onlyTeam);
-  const statusTypes = useStatusTypeOptions();
-  const priorities = usePriorityOptions();
-  const projects = useProjectOptions(onlyTeam);
 
-  const apply = (jobs: BulkJob[]) => {
+  const pages = usePropertyPages(tasks, (jobs) => {
     done();
     void bulk.change(jobs);
-  };
+  });
 
-  const all = (changes: BulkJob['changes']) => apply([{ ids, changes }]);
-  const back = () => setPage('main');
+  if (page !== 'main') return <SubPage {...pages[page]} onBack={() => setPage('main')} />;
 
-  if (page === 'assignee') {
-    return <SubPage {...members} onBack={back} onSelect={(assigneeId) => all({ assigneeId })} />;
-  }
-
-  if (page === 'status') {
-    return (
-      <SubPage
-        options={onlyTeam ? statuses : statusTypes}
-        onBack={back}
-        onSelect={(value) => apply(statusJobs(value))}
-      />
-    );
-  }
-
-  if (page === 'priority') {
-    return (
-      <SubPage
-        options={priorities}
-        onBack={back}
-        onSelect={(priority) => all({ priority: Number(priority) })}
-      />
-    );
-  }
-
-  if (page === 'project') {
-    return (
-      <SubPage
-        options={projects}
-        onBack={back}
-        onSelect={(projectId) => all({ projectId, milestoneId: null })}
-      />
-    );
-  }
+  // Pages that need one team, or choices the team has, show only then.
+  const shown = PROPERTY_PAGES.filter((each) =>
+    ['project', 'cycle'].includes(each)
+      ? Boolean(pages.onlyTeam)
+      : pages[each].options.length > 0 || each === 'assignee',
+  );
 
   return (
     <MainPage
-      onlyTeam={onlyTeam}
+      pages={shown}
       setPage={setPage}
-      all={all}
+      assignToMe={me.userId ? () => pages.assignee.onSelect(me.userId ?? '') : undefined}
       archived={archived}
       onArchive={() => {
         done();
@@ -174,18 +79,35 @@ const ActionPages = ({
   );
 };
 
+/** Each property page's item on the first page. */
+const usePageItems = (): Record<PropertyPage, [icon: Icon, label: string]> => {
+  const { t } = useTranslation('operation');
+
+  return {
+    assignee: [IconUser, t('assign-to', 'Assign to…')],
+    status: [IconProgressCheck, t('change-status', 'Change status…')],
+    priority: [IconAlertSquareRounded, t('change-priority', 'Change priority…')],
+    project: [IconClipboard, t('add-to-project', 'Add to project…')],
+    cycle: [IconRefresh, t('move-to-cycle', 'Move to cycle…')],
+    addTag: [IconTag, t('add-tag', 'Add tag…')],
+    removeTag: [IconTagOff, t('remove-tag', 'Remove tag…')],
+    estimate: [IconTriangleSquareCircle, t('set-estimate', 'Set estimate…')],
+    due: [IconCalendarDue, t('set-due-date', 'Set due date…')],
+  };
+};
+
 /** The Actions menu's first page. */
 const MainPage = ({
-  onlyTeam,
+  pages,
   setPage,
-  all,
+  assignToMe,
   archived,
   onArchive,
   onDelete,
 }: {
-  onlyTeam: string | undefined;
+  pages: PropertyPage[];
   setPage: (page: Page) => void;
-  all: (changes: BulkJob['changes']) => void;
+  assignToMe?: () => void;
   /** Every selected task is archived: the item restores them. */
   archived: boolean;
   onArchive: () => void;
@@ -193,6 +115,7 @@ const MainPage = ({
 }) => {
   const { t } = useTranslation('operation');
   const me = useMe();
+  const items = usePageItems();
 
   return (
     <Command>
@@ -200,30 +123,22 @@ const MainPage = ({
       <Command.List>
         {me.can('task.update') && (
           <Command.Group>
-            {me.userId && (
-              <Command.Item onSelect={() => all({ assigneeId: me.userId })}>
+            {assignToMe && (
+              <Command.Item onSelect={assignToMe}>
                 <IconUserCircle />
                 {t('assign-to-me', 'Assign to me')}
               </Command.Item>
             )}
-            <Command.Item onSelect={() => setPage('assignee')}>
-              <IconUser />
-              {t('assign-to', 'Assign to…')}
-            </Command.Item>
-            <Command.Item onSelect={() => setPage('status')}>
-              <IconProgressCheck />
-              {t('change-status', 'Change status…')}
-            </Command.Item>
-            <Command.Item onSelect={() => setPage('priority')}>
-              <IconAlertSquareRounded />
-              {t('change-priority', 'Change priority…')}
-            </Command.Item>
-            {onlyTeam && (
-              <Command.Item onSelect={() => setPage('project')}>
-                <IconClipboard />
-                {t('add-to-project', 'Add to project…')}
-              </Command.Item>
-            )}
+            {pages.map((page) => {
+              const [Icon, label] = items[page];
+
+              return (
+                <Command.Item key={page} onSelect={() => setPage(page)}>
+                  <Icon />
+                  {label}
+                </Command.Item>
+              );
+            })}
             <Command.Item onSelect={onArchive}>
               <IconArchive />
               {archived ? t('restore', 'Restore') : t('archive', 'Archive')}
