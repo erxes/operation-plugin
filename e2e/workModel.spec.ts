@@ -34,14 +34,16 @@ test('a task picked as its blocker marks it Blocked in the list', async ({
   await page.goto(teamPage(team.id, 'tasks'));
   await openRow(page, 'Build the screens');
 
-  await panel(page).getByRole('button', { name: /^Relation/ }).click();
+  await panel(page)
+    .getByRole('button', { name: /^Relation/ })
+    .click();
   await page.getByRole('option', { name: 'Blocked by' }).click();
-  await panel(page).getByRole('button', { name: /^Add relation/ }).click();
+  await panel(page)
+    .getByRole('button', { name: /^Add relation/ })
+    .click();
   await page.getByRole('option', { name: /Build the API/ }).click();
 
-  await expect(panel(page).getByRole('list', { name: 'Relations' })).toContainText(
-    'Build the API',
-  );
+  await expect(panel(page).getByRole('list', { name: 'Relations' })).toContainText('Build the API');
   await expect(row(page, 'Build the screens')).toContainText('Blocked');
 });
 

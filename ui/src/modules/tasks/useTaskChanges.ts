@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { chunks } from '~/lib/chunks.ts';
 import type { BulkTaskChanges, Task, TaskChanges, TaskPage, TaskSchedule } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { inGroup, loadedTasks, type TaskCounts } from './useTasks.ts';
+import { groupValueOf, inGroup, loadedTasks, type TaskCounts } from './useTasks.ts';
 
 /** What a cell or card changes in place; the API reads dates as Dates. */
 export type RowChanges = Omit<TaskChanges, 'teamId' | 'startDate' | 'targetDate'> & {
@@ -20,10 +20,25 @@ export type RowChanges = Omit<TaskChanges, 'teamId' | 'startDate' | 'targetDate'
 
 type Lists = InfiniteData<TaskPage>;
 
-/** A board column's or list group's query names its status or status type in its input. */
+const GroupByKey = z.enum(['status', 'statusType', 'assignee', 'priority', 'project', 'cycle']);
+
+/** A board column's or list group's query names its group (and sub-group) in its input. */
 const GroupKey = z.tuple([
   z.unknown(),
-  z.object({ input: z.object({ statusId: z.string() }).or(z.object({ statusType: z.number() })) }),
+  z.object({
+    input: z.object({
+      groupBy: GroupByKey,
+      groupValue: z.string().nullable(),
+      subGroupBy: GroupByKey.optional(),
+      subGroupValue: z.string().nullable().optional(),
+    }),
+  }),
+]);
+
+/** The counts' query names what it groups by. */
+const CountsKey = z.tuple([
+  z.unknown(),
+  z.object({ input: z.object({ groupBy: GroupByKey, subGroupBy: GroupByKey.optional() }) }),
 ]);
 
 /** One list: the patch applied, and a task that moved into its group put first. */
@@ -50,17 +65,25 @@ const patchList = (data: Lists, key: QueryKey, changed: Map<string, Task>): List
     : data;
 };
 
-/** Each status's count after tasks move from `before` to `after`. */
-const recount = (counts: TaskCounts, moves: [before: Task, after: Task][]): TaskCounts => {
-  if (!counts) return counts;
+/** Each group's count after tasks move from `before` to `after`. */
+const recount = (
+  counts: TaskCounts,
+  key: QueryKey,
+  moves: [before: Task, after: Task][],
+): TaskCounts => {
+  const by = CountsKey.safeParse(key).data?.[1].input;
 
-  const rows = counts.statusCounts.map((row) => ({ ...row }));
+  if (!counts || !by) return counts;
+
+  const rows = counts.groupCounts.map((row) => ({ ...row }));
 
   const add = (task: Task, step: number) => {
-    const row = rows.find((each) => each.statusId === task.statusId);
+    const value = groupValueOf(task, by.groupBy);
+    const subValue = by.subGroupBy ? groupValueOf(task, by.subGroupBy) : null;
+    const row = rows.find((each) => each.value === value && each.subValue === subValue);
 
     if (row) row.count += step;
-    else rows.push({ statusId: task.statusId, statusType: task.statusType, count: step });
+    else rows.push({ value, subValue, count: step });
   };
 
   for (const [before, after] of moves) {
@@ -68,7 +91,7 @@ const recount = (counts: TaskCounts, moves: [before: Task, after: Task][]): Task
     add(after, 1);
   }
 
-  return { ...counts, statusCounts: rows.filter((row) => row.count > 0) };
+  return { ...counts, groupCounts: rows.filter((row) => row.count > 0) };
 };
 
 /**
@@ -127,13 +150,11 @@ const useOptimistic = () => {
     const moves = [...changed.values()].flatMap((after) => {
       const task = loaded.get(after.id);
 
-      return task && task.statusId !== after.statusId ? [[task, after] as [Task, Task]] : [];
+      return task ? [[task, after] as [Task, Task]] : [];
     });
 
-    if (moves.length) {
-      queryClient.setQueriesData<TaskCounts>({ queryKey: countsKey }, (counts) =>
-        recount(counts, moves),
-      );
+    for (const [key, counts] of queryClient.getQueriesData<TaskCounts>({ queryKey: countsKey })) {
+      queryClient.setQueryData(key, recount(counts, key, moves));
     }
 
     return before;
@@ -180,8 +201,14 @@ export const useTaskUpdate = () => {
   };
 };
 
+/** What the selection changes; the API reads dates as Dates. */
+type BulkChanges = Omit<BulkTaskChanges, 'startDate' | 'targetDate'> & {
+  startDate?: Date | null;
+  targetDate?: Date | null;
+};
+
 /** Some tasks and the change they get; `shown` as for `useTaskUpdate`. */
-export type BulkJob = { ids: string[]; changes: BulkTaskChanges; shown?: Partial<Task> };
+export type BulkJob = { ids: string[]; changes: BulkChanges; shown?: Partial<Task> };
 
 /** The API changes up to 200 tasks a call. */
 const TASKS_PER_CHANGE = 200;
@@ -199,8 +226,14 @@ export const useBulkUpdate = () => {
     let before: Awaited<ReturnType<typeof apply>> | undefined;
 
     try {
+      // Tags added or taken off differ by task: the lists show them once the API answers.
       before = await apply(
-        jobs.map((job) => ({ ids: job.ids, patch: { ...job.changes, ...job.shown } })),
+        jobs.map(
+          ({ ids, changes: { addTagIds: _add, removeTagIds: _remove, ...changes }, shown }) => ({
+            ids,
+            patch: { ...changes, ...shown },
+          }),
+        ),
       );
 
       const saved = await Promise.all(

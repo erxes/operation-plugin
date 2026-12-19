@@ -1,27 +1,26 @@
-import { IconChevronDown, IconChevronRight, IconPlus } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Checkbox, cn, RecordList, stored } from 'erxes-ui';
+import { RecordList, stored } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { z } from 'zod';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { StatusIcon } from '~/components/icons.tsx';
 import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
-import type { Status, Task, TaskFilter } from '~/lib/types.ts';
+import type { Task, TaskFilter } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { TasksCommandBar } from './TasksCommandBar.tsx';
 import { TaskRow } from './TaskRow.tsx';
-import { type TaskGroup, useGroups, useRowLookups } from './useRowLookups.ts';
+import { useRowLookups } from './useRowLookups.ts';
+import { type GroupDefaults, type TaskGroup, useSubGroups, useTaskGroups } from './taskGroups.tsx';
+import { GroupHeader } from './TaskGroupHeader.tsx';
 import { useRowKeys } from './useTaskKeys.ts';
 import {
+  type GroupBy,
   inGroup,
   loadedTasks,
   type TaskCounts,
   useGroupTasks,
   useTasks,
-  useTeamStatuses,
 } from './useTasks.ts';
 
 const PAGE = 50;
@@ -33,16 +32,18 @@ const foldedGroups = stored({
   initial: [],
 });
 
+/** What the tasks group by, and inside each group; nothing for one list with no headers. */
+export type TaskGrouping = { by: GroupBy | undefined; sub: GroupBy | undefined };
+
 type Props = {
   counts: TaskCounts;
   filter: TaskFilter;
-  /** One team's statuses group the tasks; without, status types do. */
+  /** A team page: its statuses group the tasks, and a group's "+" starts one in it. */
   teamId: string | undefined;
-  /** False when sorted by date: one list with no headers. */
-  grouped: boolean;
+  grouping: TaskGrouping;
   showProject: boolean;
   empty: ReactNode;
-  onCreate?: (status: Status) => void;
+  onCreate?: (defaults: GroupDefaults) => void;
 };
 
 /** The selection's keys and command bar; inside the list's provider. */
@@ -101,105 +102,74 @@ const Rows = ({
   );
 };
 
-/** Picks or drops every loaded row of a group; shows on hover until something is picked. */
-const GroupCheckbox = ({ label, ids }: { label: string; ids: string[] }) => {
-  const { t } = useTranslation('operation');
-  const selection = RecordList.useSelection();
-  const picked = ids.filter((id) => selection.has(id)).length;
-
-  return (
-    <span
-      className={cn(
-        'flex h-9 w-8 shrink-0 items-center justify-center',
-        !picked &&
-          'opacity-0 group-hover/list-row:opacity-100 group-focus-within/list-row:opacity-100',
-      )}
-    >
-      <Checkbox
-        checked={picked > 0 && picked === ids.length}
-        indeterminate={picked > 0 && picked < ids.length}
-        disabled={!ids.length}
-        aria-label={t('select-all-in', 'Select all in {{group}}', { group: label })}
-        onCheckedChange={() => selection.toggleAll(ids)}
-      />
-    </span>
-  );
+type SectionProps = Pick<Props, 'counts' | 'filter' | 'teamId' | 'showProject' | 'onCreate'> & {
+  group: TaskGroup;
+  /** Groups inside this one; their rows load instead of the group's own. */
+  sub?: GroupBy;
+  nested?: boolean;
 };
 
 /**
- * A status group: a sticky header that folds it away, with how many tasks match in all, and its
- * own tasks loaded a page at a time as the list scrolls, as in Linear.
+ * A group: a sticky header that folds it away, with how many tasks match in all, then its
+ * sub-groups or its own tasks, loaded a page at a time as the list scrolls, as in Linear.
  */
-const GroupSection = ({
-  group,
-  filter,
-  teamId,
-  showProject,
-  onCreate,
-}: Omit<Props, 'counts' | 'grouped' | 'empty'> & { group: TaskGroup }) => {
-  const { t } = useTranslation('operation');
+const GroupSection = ({ group, sub, nested = false, ...props }: SectionProps) => {
   const [folded, setFolded] = useAtom(foldedGroups);
   const open = !folded.includes(group.key);
-  const query = useGroupTasks(filter, group.filter, { limit: PAGE, enabled: open });
+  const query = useGroupTasks(props.filter, group.filter, { limit: PAGE, enabled: open && !sub });
 
-  // A task whose status just changed leaves its group before the lists refetch.
+  // A task whose group just changed leaves it before the lists refetch.
   const tasks = (query.data?.pages.flatMap((page) => page.items) ?? []).filter((task) =>
     inGroup(task, group.filter),
   );
 
   const panelId = `operation-tasks-${group.key}`;
-  const { status } = group;
 
   return (
     <section aria-label={group.name}>
-      <div className="group/list-row sticky top-0 z-10 flex h-9 items-center gap-1 border-b bg-muted px-2 text-xs font-medium">
-        <GroupCheckbox label={group.name} ids={tasks.map((task) => task.id)} />
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          onClick={() =>
-            setFolded((keys) =>
-              open ? [...keys, group.key] : keys.filter((key) => key !== group.key),
-            )
-          }
-        >
-          {open ? <IconChevronDown aria-hidden /> : <IconChevronRight aria-hidden />}
-          <StatusIcon type={group.type} color={group.color} />
-          {group.name}
-          <span className="text-muted-foreground tabular-nums">{group.total}</span>
-        </Button>
-        {onCreate && status && (
-          <span className="ml-auto flex items-center">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('new-task-in', 'New task in {{name}}', { name: group.name })}
-              onClick={() => onCreate(status)}
-            >
-              <IconPlus />
-            </Button>
-          </span>
-        )}
-      </div>
+      <GroupHeader
+        group={group}
+        ids={tasks.map((task) => task.id)}
+        open={open}
+        nested={nested}
+        panelId={panelId}
+        onToggle={() =>
+          setFolded((keys) =>
+            open ? [...keys, group.key] : keys.filter((key) => key !== group.key),
+          )
+        }
+        onCreate={props.onCreate}
+      />
       {open && (
         <div id={panelId}>
-          <Rows
-            id={group.key}
-            label={group.name}
-            tasks={tasks}
-            teamId={teamId}
-            showProject={showProject}
-          />
-          <ScrollMore query={query} pending={query.isPending} />
+          {sub ? (
+            <SubGroups group={group} sub={sub} {...props} />
+          ) : (
+            <>
+              <Rows
+                id={group.key}
+                label={group.name}
+                tasks={tasks}
+                teamId={props.teamId}
+                showProject={props.showProject}
+              />
+              <ScrollMore query={query} pending={query.isPending} />
+            </>
+          )}
         </div>
       )}
     </section>
   );
 };
 
-/** Sorted by date: one list, loaded a page at a time as it scrolls. */
+/** A group's sub-groups that have tasks, each folding on its own. */
+const SubGroups = ({ group, sub, ...props }: SectionProps & { sub: GroupBy }) => {
+  const groups = useSubGroups(sub, props.counts, { teamId: props.teamId, parent: group });
+
+  return groups.map((each) => <GroupSection key={each.key} group={each} nested {...props} />);
+};
+
+/** One list with no headers, loaded a page at a time as it scrolls. */
 const PlainList = ({
   filter,
   teamId,
@@ -216,14 +186,21 @@ const PlainList = ({
   );
 };
 
-/**
- * The tasks as a list, grouped by status (one team's statuses, or status types across teams)
- * while sorted by status. Each group loads its own tasks, so every status shows from the start.
- */
-export const TasksList = ({ counts, grouped, empty, ...props }: Props) => {
-  const statuses = useTeamStatuses(props.teamId ? [props.teamId] : []);
-  const groups = useGroups(props.teamId ? statuses.get(props.teamId) : undefined, counts, false);
+/** The groups, each loading its own tasks, so every group shows from the start. */
+const Groups = ({
+  by,
+  ...props
+}: Omit<Props, 'grouping' | 'empty'> & { by: GroupBy; sub?: GroupBy }) => {
+  const groups = useTaskGroups(by, props.counts, { teamId: props.teamId, all: false });
 
+  return groups.map((group) => <GroupSection key={group.key} group={group} {...props} />);
+};
+
+/**
+ * The tasks as a list: grouped (and sub-grouped) by status, assignee, priority, project or
+ * cycle, or one list.
+ */
+export const TasksList = ({ counts, grouping, empty, ...props }: Props) => {
   if (!counts) return <RecordList.Skeleton />;
 
   if (!counts.totalCount) return <>{empty}</>;
@@ -231,8 +208,8 @@ export const TasksList = ({ counts, grouped, empty, ...props }: Props) => {
   return (
     <RecordList.Provider listId="operation_tasks">
       <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
-        {grouped ? (
-          groups.map((group) => <GroupSection key={group.key} group={group} {...props} />)
+        {grouping.by ? (
+          <Groups by={grouping.by} sub={grouping.sub} counts={counts} {...props} />
         ) : (
           <PlainList {...props} />
         )}

@@ -27,6 +27,9 @@ const Defaults = z
     customerId: z.string().nullable(),
     companyId: z.string().nullable(),
     milestoneId: z.string(),
+    /** A list group's assignee (null for "No assignee") and priority. */
+    assigneeId: z.string().nullable(),
+    priority: z.number().int().min(0).max(4),
     /** A task's Sub-tasks tab: the new task goes under it. */
     parentId: z.string(),
     /** `yyyy-MM-dd`: the timeline's day a new task starts and is due on. */

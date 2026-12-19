@@ -14,6 +14,9 @@ export type DraftContext = {
   customerId?: string | null;
   companyId?: string | null;
   milestoneId?: string;
+  /** A list group's assignee (null: its "No assignee" group) or priority. */
+  assigneeId?: string | null;
+  priority?: number;
   /** `yyyy-MM-dd` */
   startDate?: string;
   targetDate?: string;
@@ -28,11 +31,13 @@ export const useDraftState = ({
   customerId,
   companyId,
   milestoneId,
+  assigneeId,
+  priority,
   startDate,
   targetDate,
 }: DraftContext) => {
   const me = useMe();
-  const [assigneeChosen, setAssigneeChosen] = useState(false);
+  const [assigneeChosen, setAssigneeChosen] = useState(assigneeId !== undefined);
   const teams = useQuery(orpc.teams.list.queryOptions({ input: { mine: true } }));
 
   const choices = (teams.data ?? []).filter(
@@ -48,6 +53,8 @@ export const useDraftState = ({
     customerId: customerId ?? null,
     companyId: companyId ?? null,
     milestoneId: milestoneId ?? null,
+    ...(assigneeId !== undefined && { assigneeId }),
+    ...(priority !== undefined && { priority }),
     startDate: fromIsoDay(startDate ?? null),
     targetDate: fromIsoDay(targetDate ?? null),
   }));

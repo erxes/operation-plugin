@@ -32,28 +32,55 @@ export const useTasks = (filter: TaskFilter, enabled = true) => {
   });
 };
 
+/** What a list or board groups its tasks by. */
+export type GroupBy = NonNullable<TaskCountsInput['groupBy']>;
+
+type TaskCountsInput = Parameters<typeof orpc.tasks.counts.call>[0];
+
 /**
- * How many tasks match `filter`, in all and in each status; another member's change refetches
- * these and every list the page shows.
+ * How many tasks match `filter`, in all and in each group (and sub-group); another member's
+ * change refetches these and every list the page shows.
  */
-export const useTaskCounts = ({ sort: _sort, ...filter }: TaskFilter) => {
+export const useTaskCounts = (
+  { sort: _sort, groupBy: _groupBy, groupValue: _groupValue, ...filter }: TaskFilter,
+  groupBy: GroupBy,
+  subGroupBy?: GroupBy,
+) => {
   useLive(['tasks'], [orpc.tasks.list.key(), orpc.tasks.counts.key()]);
 
-  return useQuery(orpc.tasks.counts.queryOptions({ input: filter }));
+  return useQuery(
+    orpc.tasks.counts.queryOptions({
+      input: { ...filter, groupBy, ...(subGroupBy && { subGroupBy }) },
+    }),
+  );
 };
 
 export type TaskCounts = ReturnType<typeof useTaskCounts>['data'];
 
-/** A board column or list group: one status, or one status type across teams. */
-export type GroupFilter = { statusId: string } | { statusType: number };
+/** A board column or list group: one value of what the tasks group by, and of a sub-group. */
+export type GroupFilter = {
+  groupBy: GroupBy;
+  groupValue: string | null;
+  subGroupBy?: GroupBy;
+  subGroupValue?: string | null;
+};
+
+/** A task's value for what the list groups by; null for none. */
+export const groupValueOf = (task: Task, by: GroupBy): string | null =>
+  ({
+    status: task.statusId,
+    statusType: String(task.statusType),
+    assignee: task.assigneeId,
+    priority: String(task.priority),
+    project: task.projectId,
+    cycle: task.cycleId,
+  })[by];
 
 export const inGroup = (task: Task, group: GroupFilter) =>
-  'statusId' in group ? task.statusId === group.statusId : task.statusType === group.statusType;
+  groupValueOf(task, group.groupBy) === group.groupValue &&
+  (group.subGroupBy === undefined || groupValueOf(task, group.subGroupBy) === group.subGroupValue);
 
-/**
- * A group's tasks, newest first when the page orders by Newest and last updated first otherwise,
- * `limit` at a time; the page's live signal refetches them.
- */
+/** A group's tasks in the page's order, `limit` at a time; the page's live signal refetches them. */
 export const useGroupTasks = (
   filter: TaskFilter,
   group: GroupFilter,
@@ -61,13 +88,7 @@ export const useGroupTasks = (
 ) =>
   useInfiniteQuery({
     ...orpc.tasks.list.infiniteOptions({
-      input: (cursor) => ({
-        ...filter,
-        ...group,
-        sort: filter.sort === 'created' ? ('created' as const) : ('updated' as const),
-        cursor,
-        limit,
-      }),
+      input: (cursor) => ({ ...filter, ...group, cursor, limit }),
       initialPageParam: noCursor(),
       getNextPageParam: (page) => page.nextCursor ?? undefined,
     }),
@@ -80,11 +101,13 @@ export type Total = { count: number; capped: boolean };
 export const totalOf = (counts: TaskCounts): Total | undefined =>
   counts && { count: counts.totalCount, capped: counts.totalCapped };
 
-/** How many tasks match in a group: its status's, or those of every status of its type. */
-export const countIn = (counts: TaskCounts, group: GroupFilter) =>
-  (counts?.statusCounts ?? [])
-    .filter((row) =>
-      'statusId' in group ? row.statusId === group.statusId : row.statusType === group.statusType,
+/** How many tasks match in a group, or in one of its sub-groups. */
+export const countIn = (counts: TaskCounts, group: Omit<GroupFilter, 'groupBy' | 'subGroupBy'>) =>
+  (counts?.groupCounts ?? [])
+    .filter(
+      (row) =>
+        row.value === group.groupValue &&
+        (group.subGroupValue === undefined || row.subValue === group.subGroupValue),
     )
     .reduce((sum, row) => sum + row.count, 0);
 

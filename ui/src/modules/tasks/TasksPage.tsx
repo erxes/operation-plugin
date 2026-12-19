@@ -1,11 +1,9 @@
-import { IconChecklist, IconPlus, IconTimelineEvent } from '@tabler/icons-react';
+import { IconChecklist, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppBreadcrumb,
   Button,
-  DisplayMenu,
   Kbd,
-  ListFilter,
   PageContainer,
   PageHeader,
   type TListDisplay,
@@ -13,78 +11,28 @@ import {
   useListFilterParams,
   useOpenRecord,
   useScopedHotkeys,
-  ViewBar,
 } from 'erxes-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { OrderMenu } from '~/components/OrderMenu.tsx';
 import { ErrorState } from '~/components/States.tsx';
 import { teamIcon } from '~/components/teamIcon.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useMe } from '~/lib/me.ts';
-import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
-import type { Status, TaskFilter } from '~/lib/types.ts';
+import type { TaskFilter } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { TASK_TYPE } from './record/taskRecord.ts';
 import { NoTasks, TasksBoard } from './TasksBoard.tsx';
-import { TasksList } from './TasksList.tsx';
+import { TasksList, type TaskGrouping } from './TasksList.tsx';
+import type { GroupDefaults } from './taskGroups.tsx';
 import { TasksTable } from './TasksTable.tsx';
 import { TasksTimeline } from './timeline/TasksTimeline.tsx';
 import { TasksTransfer } from './TasksTransfer.tsx';
 import { type TaskScope, useTaskFields } from './useTaskFields.tsx';
 import { TASKS_SCOPE, useTasksScope } from './useTaskKeys.ts';
-import { totalOf, useTaskCounts, useTasks } from './useTasks.ts';
+import { useTaskCounts, useTasks } from './useTasks.ts';
 import { useTaskSearch } from './useTaskSearch.ts';
-import { ArchivedToggle, WhoTabs } from './TaskScopeButtons.tsx';
-
-/** The list's name for its filter bar and Display menu, kept per browser. */
-const LIST = 'operation-tasks';
-
-/** List, board and table, then the timeline: tasks as bars across a calendar. */
-const useDisplays = () => {
-  const { t } = useTranslation('operation');
-
-  return [
-    'list',
-    'board',
-    'table',
-    { key: 'timeline', label: t('timeline', 'Timeline'), icon: IconTimelineEvent },
-  ] as const;
-};
-
-type Sort = NonNullable<TaskFilter['sort']>;
-
-/**
- * The order and its setter. With none in the address, a table shows the newest first, and a
- * list or board groups by status; picking that default clears the address's key.
- */
-const useSort = () => {
-  const [view] = useListDisplay(LIST, useDisplays());
-  const [search, set] = useTaskSearch();
-  const fallback: Sort = view === 'table' ? 'created' : 'status';
-
-  const change = (sort: Sort) => void set({ sort: sort === fallback ? null : sort });
-
-  return [search.sort ?? fallback, change] as const;
-};
-
-/** The order, before the Display menu: by status (grouped), last updated or newest. */
-const SortMenu = () => {
-  const { t } = useTranslation('operation');
-  const [sort, setSort] = useSort();
-
-  return (
-    <OrderMenu
-      value={sort}
-      options={[
-        { value: 'status', label: t('sort-status', 'Status') },
-        { value: 'updated', label: t('sort-updated', 'Last updated') },
-        { value: 'created', label: t('sort-created', 'Newest') },
-      ]}
-      onChange={setSort}
-    />
-  );
-};
+import { LIST, TasksBar, useDisplays } from './TasksBar.tsx';
+import { groupByOf, type Order, useTaskView } from './useTaskView.ts';
 
 type BoardProps = {
   mine?: boolean;
@@ -149,7 +97,7 @@ const TaskView = ({
 }) => {
   if (view === 'timeline') return <TasksTimeline {...scope} />;
 
-  if (view === 'board') return <TasksBoard {...props} />;
+  if (view === 'board') return <TasksBoard {...props} by={props.grouping.by ?? 'status'} />;
 
   if (view === 'table') return <TableView filter={props.filter} empty={props.empty} />;
 
@@ -157,9 +105,8 @@ const TaskView = ({
 };
 
 /** What the page fixes (its team, project or cycle; "My tasks"), then the bar's filter. */
-const useBoardFilter = ({ mine, teamId, projectId, cycleId }: BoardProps) => {
+const useBoardFilter = ({ mine, teamId, projectId, cycleId }: BoardProps, sort: Order) => {
   const [search] = useTaskSearch();
-  const [sort] = useSort();
   const bar = useListFilterParams();
 
   const scope: TaskScope = {
@@ -191,14 +138,21 @@ export const TaskBoard = (props: BoardProps) => {
   const me = useMe();
   const displays = useDisplays();
   const [view] = useListDisplay(LIST, displays);
-  const { scope, filter, filtered } = useBoardFilter(props);
+  const options = useTaskView(view);
+  const { scope, filter, filtered } = useBoardFilter(props, options.sort);
   const fields = useTaskFields(scope);
   const { openNew } = useOpenRecord();
-  const counts = useTaskCounts(filter);
+
+  const grouping: TaskGrouping = {
+    by: groupByOf(options.group, teamId),
+    sub: groupByOf(options.sub, teamId),
+  };
+
+  const counts = useTaskCounts(filter, grouping.by ?? 'status', grouping.sub);
 
   const create = me.can('task.create')
-    ? (status?: Status) =>
-        openNew(TASK_TYPE, { teamId, projectId, projectTeamIds, cycleId, statusId: status?.id })
+    ? (defaults: GroupDefaults = {}) =>
+        openNew(TASK_TYPE, { teamId, projectId, projectTeamIds, cycleId, ...defaults })
     : undefined;
 
   useTasksScope();
@@ -224,28 +178,14 @@ export const TaskBoard = (props: BoardProps) => {
     <>
       {title && <BoardHeader title={title} create={create && (() => create())} filter={filter} />}
       <div className="flex min-h-0 flex-1 flex-col">
-        <ViewBar allLabel={t('all-tasks', 'All tasks')} tabs={props.mine ? <WhoTabs /> : undefined}>
-          <ListFilter
-            id={LIST}
-            fields={fields}
-            members={memberQueries}
-            contacts={contactSearchQueries}
-            totalCount={totalOf(counts.data)?.count}
-            totalCapped={totalOf(counts.data)?.capped}
-          >
-            {/* The timeline orders by date. */}
-            {view !== 'timeline' && <SortMenu />}
-            <ArchivedToggle />
-            <DisplayMenu list={LIST} displays={displays} />
-            {/* Embedded in a project or cycle page there is no page header with Add task. */}
-            {!title && create && (
-              <Button size="sm" variant="secondary" onClick={() => create()}>
-                <IconPlus />
-                {t('add-task', 'Add task')}
-              </Button>
-            )}
-          </ListFilter>
-        </ViewBar>
+        <TasksBar
+          mine={props.mine}
+          view={view}
+          displays={displays}
+          fields={fields}
+          counts={counts.data}
+          create={title ? undefined : create}
+        />
         {/* The timeline doesn't use the counts. */}
         {counts.error && view !== 'timeline' ? (
           <ErrorState error={counts.error} retry={() => void counts.refetch()} />
@@ -256,7 +196,7 @@ export const TaskBoard = (props: BoardProps) => {
             counts={counts.data}
             filter={filter}
             teamId={teamId}
-            grouped={filter.sort === 'status'}
+            grouping={grouping}
             showProject={!projectId}
             empty={empty}
             onCreate={teamId ? create : undefined}

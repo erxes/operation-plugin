@@ -1,24 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Board, type BoardMove } from 'erxes-ui';
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMembers } from '~/lib/members.ts';
-import type { Status, Task, TaskFilter } from '~/lib/types.ts';
+import type { Task, TaskFilter } from '~/lib/types.ts';
 import { BoardCard } from './BoardCard.tsx';
-import { type TaskGroup, useRowLookups } from './useRowLookups.ts';
+import { defaultsOf, type GroupDefaults, type TaskGroup } from './taskGroups.tsx';
+import { useRowLookups } from './useRowLookups.ts';
+import { useTaskReorder } from './useTaskOrder.ts';
 import { inGroup, loadedTasks, useGroupTasks } from './useTasks.ts';
 
 type Props = {
   groups: TaskGroup[];
-  /** What the page and its bar fix; each column narrows it to its status. */
+  /** What the page and its bar fix; each column narrows it to its group. */
   filter: TaskFilter;
   teamId: string | undefined;
   canUpdate: boolean;
-  onCreate?: (status: Status) => void;
-  onMove: (task: Task, group: TaskGroup) => void;
+  onCreate?: (defaults: GroupDefaults) => void;
+  /** A card dropped in another column: it takes the column's value. */
+  onRegroup: (task: Task, group: TaskGroup) => Promise<void>;
 };
 
 const PAGE = 30;
+
+/** Each column's loaded cards in order, for finding a dropped card's neighbours. */
+type Shown = Map<string, Task[]>;
 
 /** A column: its own tasks, a page at a time as it scrolls, and how many match in all. */
 const Column = memo(function Column({
@@ -26,18 +32,23 @@ const Column = memo(function Column({
   filter,
   teamId,
   onCreate,
-}: Pick<Props, 'filter' | 'teamId' | 'onCreate'> & { group: TaskGroup }) {
+  shown,
+}: Pick<Props, 'filter' | 'teamId' | 'onCreate'> & { group: TaskGroup; shown: Shown }) {
   const { t } = useTranslation('operation');
   const query = useGroupTasks(filter, group.filter, { limit: PAGE, enabled: true });
+  const defaults = defaultsOf(group.filter);
 
-  // A task whose status just changed leaves its column before the lists refetch.
+  // A task whose group just changed leaves its column before the lists refetch.
   const tasks = (query.data?.pages.flatMap((page) => page.items) ?? []).filter((task) =>
     inGroup(task, group.filter),
   );
 
+  useEffect(() => {
+    shown.set(group.key, tasks);
+  });
+
   const lookups = useRowLookups(tasks, teamId);
   const members = useMembers(tasks.map((task) => task.assigneeId));
-  const { status } = group;
 
   return (
     <Board.Column
@@ -46,10 +57,10 @@ const Column = memo(function Column({
       color={group.color}
       count={group.total}
       add={
-        onCreate && status
+        onCreate && defaults
           ? {
               label: t('new-task-in', 'New task in {{name}}', { name: group.name }),
-              onClick: () => onCreate(status),
+              onClick: () => onCreate(defaults),
             }
           : undefined
       }
@@ -72,25 +83,51 @@ const Column = memo(function Column({
   );
 });
 
-/**
- * erxes-ui's board, a column per status: each loads its own tasks as it scrolls, and a card
- * dropped in another column takes its status.
- */
-export const BoardView = ({ groups, filter, teamId, canUpdate, onCreate, onMove }: Props) => {
-  const queryClient = useQueryClient();
+/** The card above `beforeId` in a column, or its last card; never the moved one. */
+const aboveOf = (cards: Task[], id: string, beforeId: string | null) => {
+  const others = cards.filter((card) => card.id !== id);
+  const index = beforeId ? others.findIndex((card) => card.id === beforeId) : others.length;
 
-  const move = ({ id, columnId, fromColumnId }: BoardMove) => {
+  return others[(index === -1 ? others.length : index) - 1]?.id ?? null;
+};
+
+/**
+ * erxes-ui's board, a column per group: each loads its own tasks as it scrolls. A card dropped
+ * in another column takes its value; in manual order it also keeps the place it lands in.
+ */
+export const BoardView = ({ groups, filter, teamId, canUpdate, onCreate, onRegroup }: Props) => {
+  const queryClient = useQueryClient();
+  const reorder = useTaskReorder();
+  const [shown] = useState<Shown>(() => new Map());
+  const manual = filter.sort === 'manual';
+
+  const move = async ({ id, columnId, fromColumnId, beforeId }: BoardMove) => {
     // Each column loads its own tasks: the card's task is found among every loaded list.
     const task = loadedTasks(queryClient).get(id);
     const group = groups.find((each) => each.key === columnId);
 
-    if (canUpdate && task && group && columnId !== fromColumnId) onMove(task, group);
+    if (!canUpdate || !task || !group) return;
+
+    if (manual) {
+      const afterId = aboveOf(shown.get(columnId) ?? [], id, beforeId);
+
+      await reorder(task, group.filter, { afterId, beforeId });
+    }
+
+    if (columnId !== fromColumnId) await onRegroup(task, group);
   };
 
   return (
-    <Board onMove={move}>
+    <Board ordered={manual && canUpdate} onMove={(drop) => void move(drop)}>
       {groups.map((group) => (
-        <Column key={group.key} group={group} filter={filter} teamId={teamId} onCreate={onCreate} />
+        <Column
+          key={group.key}
+          group={group}
+          filter={filter}
+          teamId={teamId}
+          onCreate={onCreate}
+          shown={shown}
+        />
       ))}
     </Board>
   );
