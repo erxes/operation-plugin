@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
+import { PROJECT_STATUSES } from '#/db/projectStatus.ts';
 import { projects, STATUS_TYPES, statuses, tasks, teams, triages } from '#/db/schema.ts';
 import { RELATIONS } from '#/relations.ts';
 import { newOrg } from '#/test/helpers.ts';
@@ -16,7 +17,7 @@ const TYPES = [
 ];
 
 /**
- * For Bat: a task, a project of every status type and priority, a waiting and a declined
+ * For Bat: a task, a project of every project status and priority, a waiting and a declined
  * request; a task with no customer.
  */
 const seed = async (orgId: string) =>
@@ -36,11 +37,11 @@ const seed = async (orgId: string) =>
     const [project] = await tx
       .insert(projects)
       .values(
-        TYPES.map((status, i) => ({
+        Object.values(PROJECT_STATUSES).map((status, i) => ({
           orgId,
           name: `Project ${i}`,
           status,
-          priority: i,
+          priority: i % 5,
           teamIds: [teamId],
           customerId: 'bat',
           leadId: 'saraa',
@@ -153,7 +154,9 @@ describe('customer relations: the views core’s customer filter reads', () => {
     expect(tasksOf.filter((row) => row.project)).toMatchObject([
       { record_id: 'bat', team: 'Support', project: 'Project 0', assignee: 'saraa' },
     ]);
-    expect(await rowsOf(orgId, 'operation_customer_projects')).toHaveLength(TYPES.length);
+    expect(await rowsOf(orgId, 'operation_customer_projects')).toHaveLength(
+      Object.values(PROJECT_STATUSES).length,
+    );
     expect(await rowsOf(orgId, 'operation_customer_requests')).toHaveLength(2);
   });
 });

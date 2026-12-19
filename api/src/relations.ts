@@ -21,6 +21,14 @@ export const PRIORITY = {
   options: ['No priority', 'Urgent', 'High', 'Medium', 'Low'],
 };
 
+/** A project's own statuses (`db/projectStatus.ts`), as its pickers name them. */
+const PROJECT_STATUS = {
+  key: 'status',
+  label: 'Status',
+  type: 'select' as const,
+  options: ['Backlog', 'Planned', 'In progress', 'Paused', 'Completed', 'Cancelled'],
+};
+
 const TEAM = { key: 'team', label: 'Team', type: 'text' } as const;
 
 // The values of `PERMISSIONS` in core.ts, which imports this file.
@@ -48,7 +56,7 @@ export const RELATIONS = [
     view: 'operation_customer_projects',
     permission: 'operation.project.view',
     fields: [
-      STATUS,
+      PROJECT_STATUS,
       PRIORITY,
       { key: 'lead', label: 'Lead', type: 'member' },
       { key: 'created_at', label: 'Created', type: 'date', measures: ['max'] },
