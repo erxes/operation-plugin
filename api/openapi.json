@@ -5805,7 +5805,7 @@
     "/triages/list": {
       "post": {
         "operationId": "triages.list",
-        "summary": "List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company",
+        "summary": "List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company; snoozed ones only with snoozed",
         "requestBody": {
           "required": true,
           "content": {
@@ -5848,6 +5848,10 @@
                     "maxLength": 64
                   },
                   "includeDeclined": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "snoozed": {
                     "type": "boolean",
                     "default": false
                   },
@@ -5905,6 +5909,28 @@
                             "anyOf": [
                               {
                                 "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "duplicateOfId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snoozedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
                               },
                               {
                                 "type": "null"
@@ -5971,6 +5997,8 @@
                           "description",
                           "status",
                           "declineReason",
+                          "duplicateOfId",
+                          "snoozedUntil",
                           "priority",
                           "tagIds",
                           "customerId",
@@ -6086,6 +6114,28 @@
                         }
                       ]
                     },
+                    "duplicateOfId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -6146,6 +6196,8 @@
                     "description",
                     "status",
                     "declineReason",
+                    "duplicateOfId",
+                    "snoozedUntil",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -6291,6 +6343,28 @@
                         }
                       ]
                     },
+                    "duplicateOfId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -6351,6 +6425,8 @@
                     "description",
                     "status",
                     "declineReason",
+                    "duplicateOfId",
+                    "snoozedUntil",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -6494,6 +6570,28 @@
                         }
                       ]
                     },
+                    "duplicateOfId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -6554,6 +6652,8 @@
                     "description",
                     "status",
                     "declineReason",
+                    "duplicateOfId",
+                    "snoozedUntil",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -6649,6 +6749,28 @@
                         }
                       ]
                     },
+                    "duplicateOfId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "priority": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -6709,6 +6831,8 @@
                     "description",
                     "status",
                     "declineReason",
+                    "duplicateOfId",
+                    "snoozedUntil",
                     "priority",
                     "tagIds",
                     "customerId",
@@ -6730,7 +6854,7 @@
     "/triages/accept": {
       "post": {
         "operationId": "triages.accept",
-        "summary": "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType",
+        "summary": "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType, optionally assigned and in a project or cycle",
         "requestBody": {
           "required": true,
           "content": {
@@ -6756,6 +6880,42 @@
                   "reason": {
                     "type": "string",
                     "maxLength": 200000
+                  },
+                  "assigneeId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "projectId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cycleId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -7014,6 +7174,371 @@
         },
         "x-erxes-permissions": [
           "operation.triage.convert"
+        ]
+      }
+    },
+    "/triages/markDuplicate": {
+      "post": {
+        "operationId": "triages.markDuplicate",
+        "summary": "Decline a triage request as a duplicate of a task; its requester follows the task and hears of it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "taskId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id",
+                  "taskId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "duplicateOfId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "tagIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "customerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "companyId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "teamId",
+                    "number",
+                    "name",
+                    "description",
+                    "status",
+                    "declineReason",
+                    "duplicateOfId",
+                    "snoozedUntil",
+                    "priority",
+                    "tagIds",
+                    "customerId",
+                    "companyId",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
+        ]
+      }
+    },
+    "/triages/snooze": {
+      "post": {
+        "operationId": "triages.snooze",
+        "summary": "Snooze a triage request until a time: it leaves the inbox and comes back then; null wakes it now",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "until"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "duplicateOfId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "tagIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "customerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "companyId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "teamId",
+                    "number",
+                    "name",
+                    "description",
+                    "status",
+                    "declineReason",
+                    "duplicateOfId",
+                    "snoozedUntil",
+                    "priority",
+                    "tagIds",
+                    "customerId",
+                    "companyId",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
         ]
       }
     },

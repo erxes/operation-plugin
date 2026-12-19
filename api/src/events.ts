@@ -110,6 +110,8 @@ export const NOTIFICATION_KINDS = [
   { kind: EVENTS.taskStatusChanged, label: 'A task I subscribe to changes status' },
   { kind: EVENTS.taskChanged, label: 'A task I subscribe to changes priority' },
   { kind: EVENTS.triageCreated, label: 'A triage request reaches my team' },
+  { kind: EVENTS.triageAccepted, label: 'A request I sent is accepted' },
+  { kind: EVENTS.triageDeclined, label: 'A request I sent is declined or a duplicate' },
   { kind: EVENTS.teamMemberAdded, label: 'I am added to a team' },
   { kind: EVENTS.projectUpdatePosted, label: 'A project I lead or am in gets an update' },
   { kind: EVENTS.projectUpdateDue, label: 'A project I lead is due an update' },

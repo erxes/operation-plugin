@@ -248,6 +248,15 @@ export const publishAccepted = (tx: Tx, actor: TimelineActor, task: Task, reason
       type: EVENTS.triageAccepted,
       payload: { reason: reason ?? null },
       summary: why ? `Accepted the request: ${why}` : 'Accepted the request',
+      // Its requester hears it is now a task, unless they accepted it themselves.
+      notify:
+        task.createdBy && task.createdBy !== actor.userId
+          ? {
+              userIds: [task.createdBy],
+              title: `Your request ${task.name} was accepted`,
+              link: taskLink(task.id),
+            }
+          : undefined,
     }),
   );
 };

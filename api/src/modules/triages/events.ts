@@ -81,12 +81,21 @@ export const publishTriageChanges = (
     ),
   );
 
+/** Its requester hears why, unless they declined it themselves. */
 export const publishDeclined = (tx: Tx, actor: TimelineActor, triage: Triage) =>
   publishEvent(
     tx,
     aboutTriage(actor, triage, {
       type: EVENTS.triageDeclined,
-      payload: { reason: triage.declineReason },
+      payload: { reason: triage.declineReason, duplicateOfId: triage.duplicateOfId },
       summary: `Declined ${triage.name}`,
+      notify:
+        triage.createdBy && triage.createdBy !== actor.userId
+          ? {
+              userIds: [triage.createdBy],
+              title: `Your request ${triage.name} was declined: ${triage.declineReason ?? ''}`,
+              link: triageLink(triage),
+            }
+          : undefined,
     }),
   );

@@ -1,6 +1,5 @@
 import { compileFilter, FilterParam } from '@erxes/plugin-sdk/filter';
-import { and, eq, getTableColumns, ilike, ne } from 'drizzle-orm';
-import { createSelectSchema } from 'drizzle-zod';
+import { and, eq, getTableColumns, gt, ilike, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -28,12 +27,11 @@ import { createTask } from '#/modules/tasks/service.ts';
 import { checkTags } from '#/modules/tags/tags.ts';
 import { restoreLinks, takeTriageLinks } from '#/modules/github/store.ts';
 import { publishDeclined, publishTriageChanges } from './events.ts';
+import { Triage } from './schemas.ts';
 import { createTriage } from './service.ts';
 import { TRIAGE_FILTER_FIELDS } from './triageFilter.ts';
 
 const { orgId, ...columns } = getTableColumns(triages);
-
-const Triage = createSelectSchema(triages).omit({ orgId: true });
 
 const getTriage = async (tx: Tx, id: string) => {
   const [triage] = await tx.select().from(triages).where(eq(triages.id, id));
@@ -61,7 +59,7 @@ const KEYS = [
 const list = reads(PERMISSIONS.triageView)
   .route({
     summary:
-      'List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company',
+      'List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company; snoozed ones only with snoozed',
   })
   .input(
     PageInput.extend({
@@ -71,6 +69,8 @@ const list = reads(PERMISSIONS.triageView)
       customerId: Id.optional(),
       companyId: Id.optional(),
       includeDeclined: z.boolean().default(false),
+      /** Only the snoozed requests; without it, those still asleep are left out. */
+      snoozed: z.boolean().default(false),
       /** The bar's rules: erxes-ui's `useListFilterParams().filter`. */
       filter: FilterParam.optional(),
     }),
@@ -84,6 +84,9 @@ const list = reads(PERMISSIONS.triageView)
       input.customerId ? eq(triages.customerId, input.customerId) : undefined,
       input.companyId ? eq(triages.companyId, input.companyId) : undefined,
       input.includeDeclined ? undefined : ne(triages.status, STATUS_TYPES.cancelled),
+      input.snoozed
+        ? gt(triages.snoozedUntil, sql`now()`)
+        : or(isNull(triages.snoozedUntil), lte(triages.snoozedUntil, sql`now()`)),
       compileFilter(TRIAGE_FILTER_FIELDS, input.filter, { me: member.userId }),
     );
 
@@ -206,7 +209,7 @@ const startStatus = async (
 const accept = writes(PERMISSIONS.triageConvert)
   .route({
     summary:
-      "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType",
+      "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType, optionally assigned and in a project or cycle",
   })
   .input(
     z.object({
@@ -214,6 +217,10 @@ const accept = writes(PERMISSIONS.triageConvert)
       statusId: Id.optional(),
       statusType: z.number().int().min(1).max(5).optional(),
       reason: z.string().trim().max(200_000).optional(),
+      /** Who takes it, and where it goes: set as it becomes a task. */
+      assigneeId: Id.nullable().optional(),
+      projectId: Id.nullable().optional(),
+      cycleId: Id.nullable().optional(),
     }),
   )
   .output(Task)
@@ -244,6 +251,9 @@ const accept = writes(PERMISSIONS.triageConvert)
         customerId: triage.customerId,
         companyId: triage.companyId,
         statusId: status?.id,
+        assigneeId: input.assigneeId ?? null,
+        projectId: input.projectId ?? null,
+        cycleId: input.cycleId ?? null,
       },
       { id: triage.id, createdBy: triage.createdBy, fromTriage: true },
     );

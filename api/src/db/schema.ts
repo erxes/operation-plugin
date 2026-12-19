@@ -299,6 +299,10 @@ export const triages = table(
     status: integer().notNull().default(STATUS_TYPES.triage),
     /** Why it was declined, shown on the declined request. */
     declineReason: text(),
+    /** The task it was declined as a duplicate of; its requester follows that task. */
+    duplicateOfId: text(),
+    /** Out of the inbox until then; it comes back by itself. */
+    snoozedUntil: date(),
     priority: priority(),
     tagIds: text().array().notNull().default([]),
     customerId: text(),

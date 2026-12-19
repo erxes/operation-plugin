@@ -83,7 +83,13 @@ read(P.triageView, 'triages.list', 'triages.get');
 
 change(P.triageCreate, 'triages.create');
 
-change(P.triageUpdate, 'triages.update', 'triages.decline');
+change(
+  P.triageUpdate,
+  'triages.update',
+  'triages.decline',
+  'triages.markDuplicate',
+  'triages.snooze',
+);
 
 change(P.triageConvert, 'triages.accept');
 
