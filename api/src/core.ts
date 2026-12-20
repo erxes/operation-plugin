@@ -66,6 +66,8 @@ export const JOBS = {
   projectUpdatesRemind: 'projects.remind-updates',
   /** Tells assignees of tasks due tomorrow and of those just overdue (`modules/tasks/due.ts`). */
   tasksRemindDue: 'tasks.remind-due',
+  /** Makes the copies of repeating tasks due today (`modules/tasks/repeat.ts`). */
+  tasksRepeat: 'tasks.repeat',
 } as const;
 
 /**
@@ -175,6 +177,8 @@ export const manifest = {
       cron: '15 * * * *',
       retry: { attempts: 3, delay: 60, maxDelay: 600 },
     },
+    // Hourly, so a repeating task's copy is there soon after its organisation's day starts.
+    { name: JOBS.tasksRepeat, cron: '5 * * * *', retry: { attempts: 3, delay: 60, maxDelay: 600 } },
     // GitHub's webhooks and the issue updates Operation sends back; both are safe to repeat.
     { name: JOBS.githubEvent, retry: { attempts: 6, delay: 10, maxDelay: 900 } },
     { name: JOBS.githubSync, retry: { attempts: 6, delay: 10, maxDelay: 900 } },

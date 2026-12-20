@@ -4,6 +4,8 @@ import {
   check,
   foreignKey,
   index,
+  integer,
+  date as pgDate,
   primaryKey,
   text,
   timestamp,
@@ -68,5 +70,52 @@ export const taskSubscribers = table(
     primaryKey({ name: 'operation_task_subscribers_pkey', columns: [t.taskId, t.memberId] }),
     taskKey('task_subscribers_task', t.orgId, t.taskId),
     index('operation_task_subscribers_member_idx').on(t.orgId, t.memberId),
+  ],
+);
+
+/** How often a task repeats: every `interval` days, weeks or months. */
+export const FREQUENCIES = ['daily', 'weekly', 'monthly'] as const;
+
+/**
+ * A task that repeats, as Linear's recurring issues do: on each day it falls due, a copy of the
+ * task as it stands then is made in its team's first to-do status.
+ */
+export const taskRecurrences = table(
+  'task_recurrences',
+  {
+    id: id(),
+    orgId: text().notNull(),
+    taskId: text().notNull(),
+    frequency: text({ enum: FREQUENCIES }).notNull(),
+    interval: integer().notNull().default(1),
+    /** Weekly: the days it falls on, 0 Monday to 6 Sunday. */
+    weekdays: integer().array().notNull().default([]),
+    /** The first day it may fall on; weeks and months count from it. */
+    startOn: pgDate({ mode: 'string' }).notNull(),
+    /** The organisation's day the next copy is made. */
+    nextOn: pgDate({ mode: 'string' }).notNull(),
+    /** A copy is due this many days after it is made; null leaves it without a due date. */
+    dueAfterDays: integer(),
+    lastTaskId: text(),
+    createdBy: text(),
+    createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true, precision: 3 })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    taskKey('task_recurrences_task', t.orgId, t.taskId),
+    uniqueIndex('operation_task_recurrences_task_key').on(t.taskId),
+    index('operation_task_recurrences_next_idx').on(t.orgId, t.nextOn),
+    check(
+      'operation_task_recurrences_frequency_check',
+      sql`${t.frequency} in ('daily', 'weekly', 'monthly')`,
+    ),
+    check('operation_task_recurrences_interval_check', sql`${t.interval} between 1 and 365`),
+    check(
+      'operation_task_recurrences_due_check',
+      sql`${t.dueAfterDays} is null or ${t.dueAfterDays} between 0 and 365`,
+    ),
   ],
 );
