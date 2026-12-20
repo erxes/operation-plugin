@@ -14,6 +14,7 @@ import { familyProcedures } from '#/modules/tasks/family.ts';
 import { listProcedures } from '#/modules/tasks/list.ts';
 import { orderProcedures } from '#/modules/tasks/order.ts';
 import { relationProcedures } from '#/modules/tasks/relations.ts';
+import { insightsProcedures } from '#/modules/tasks/insights.ts';
 import { repeatProcedures } from '#/modules/tasks/repeat.ts';
 import { taskScheduleProcedures } from '#/modules/tasks/schedule.ts';
 import { subscriberProcedures } from '#/modules/tasks/subscribers.ts';
@@ -38,6 +39,7 @@ export const router = {
     ...familyProcedures,
     ...relationProcedures,
     ...repeatProcedures,
+    ...insightsProcedures,
     ...subscriberProcedures,
     ...archiveProcedures,
     ...triageProcedures,

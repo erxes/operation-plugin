@@ -5,26 +5,11 @@ import { orgDay } from '#/db/orgDay.ts';
 import { tasks } from '#/db/schema.ts';
 import { timeEntries } from '#/db/time.ts';
 import { reads, refused } from '#/orpc.ts';
-import { Id, IdList } from '#/modules/shared.ts';
+import { Day, Id, IdList, TimeZone } from '#/modules/shared.ts';
 
 // A timesheet: logged time summed per member, task and day, as Harvest's and Everhour's reports
 // add it up. Days are the member's own when the browser names its time zone, else the
 // organisation's; running timers count once they stop.
-
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A day is YYYY-MM-DD');
-
-/** An IANA time zone Postgres and the browser both know, such as `Asia/Ulaanbaatar`. */
-const TimeZone = z
-  .string()
-  .max(64)
-  .regex(/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/, 'Not a time zone')
-  .refine((zone) => {
-    try {
-      return Boolean(new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone);
-    } catch {
-      return false;
-    }
-  }, 'Not a time zone');
 
 /** The most rows one report answers: a year of a large team's days stays far below it. */
 const MAX_ROWS = 20_000;

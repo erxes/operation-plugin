@@ -6059,6 +6059,207 @@
         ]
       }
     },
+    "/tasks/insights": {
+      "post": {
+        "operationId": "tasks.insights",
+        "summary": "Count tasks created and closed per week, with velocity and lead time, by assignee",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "cycleId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "assigneeIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z_]+(?:\\/[A-Za-z0-9_+-]+)*$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "weeks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "week": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "number"
+                          },
+                          "completed": {
+                            "type": "number"
+                          },
+                          "cancelled": {
+                            "type": "number"
+                          },
+                          "completedScope": {
+                            "type": "number"
+                          },
+                          "leadDays": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "week",
+                          "created",
+                          "completed",
+                          "cancelled",
+                          "completedScope",
+                          "leadDays"
+                        ]
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "created": {
+                          "type": "number"
+                        },
+                        "completed": {
+                          "type": "number"
+                        },
+                        "cancelled": {
+                          "type": "number"
+                        },
+                        "completedScope": {
+                          "type": "number"
+                        },
+                        "leadDays": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "created",
+                        "completed",
+                        "cancelled",
+                        "completedScope",
+                        "leadDays"
+                      ]
+                    },
+                    "assignees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "completed": {
+                            "type": "number"
+                          },
+                          "completedScope": {
+                            "type": "number"
+                          },
+                          "leadDays": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "open": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "assigneeId",
+                          "completed",
+                          "completedScope",
+                          "leadDays",
+                          "open"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "weeks",
+                    "totals",
+                    "assignees"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.task.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
     "/tasks/subscribers": {
       "post": {
         "operationId": "tasks.subscribers",

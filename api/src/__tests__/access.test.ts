@@ -60,7 +60,14 @@ read(
 // Following a task is the member's own choice: seeing tasks is enough.
 change(P.taskView, 'tasks.subscribe', 'tasks.unsubscribe');
 
-read(P.taskView, 'time.entries', 'time.running', 'time.report', 'tasks.recurrence');
+read(
+  P.taskView,
+  'time.entries',
+  'time.running',
+  'time.report',
+  'tasks.recurrence',
+  'tasks.insights',
+);
 
 change(P.taskUpdate, 'tasks.repeat', 'tasks.stopRepeating');
 

@@ -113,6 +113,22 @@ export const checkDates = (
 /** Dates arrive as ISO strings or Date objects; null clears the field. */
 export const DateInput = z.coerce.date();
 
+/** A calendar day, `YYYY-MM-DD`. */
+export const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A day is YYYY-MM-DD');
+
+/** An IANA time zone Postgres and the browser both know, such as `Asia/Ulaanbaatar`. */
+export const TimeZone = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/, 'Not a time zone')
+  .refine((zone) => {
+    try {
+      return Boolean(new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone);
+    } catch {
+      return false;
+    }
+  }, 'Not a time zone');
+
 export const Priority = z.number().int().min(0).max(4);
 
 /** An ILIKE pattern matching `text` anywhere, its `%`, `_` and `\` taken literally. */

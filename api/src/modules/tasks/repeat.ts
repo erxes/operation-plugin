@@ -8,7 +8,7 @@ import { FREQUENCIES, taskRecurrences } from '#/db/taskLinks.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
 import { reads, refused, writes } from '#/orpc.ts';
-import { Id, Removed } from '#/modules/shared.ts';
+import { Day, Id, Removed } from '#/modules/shared.ts';
 import { getTask } from './queries.ts';
 import { addDays, nextDay } from './repeatDays.ts';
 import { createTask } from './service.ts';
@@ -20,8 +20,6 @@ import { createTask } from './service.ts';
 const Recurrence = createSelectSchema(taskRecurrences, {
   weekdays: z.array(z.number()),
 }).omit({ orgId: true });
-
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A day is YYYY-MM-DD');
 
 const RepeatInput = z.object({
   id: Id,
