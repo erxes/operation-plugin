@@ -131,3 +131,5 @@ export const ESTIMATE_POINTS: Record<number, number[]> = {
 export type TimeEntry = Outputs['time']['entries']['items'][number];
 
 export type TimeReport = Outputs['time']['report'];
+
+export type Recurrence = NonNullable<Outputs['tasks']['recurrence']>;

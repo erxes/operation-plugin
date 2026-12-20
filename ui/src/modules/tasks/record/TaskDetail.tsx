@@ -43,6 +43,7 @@ import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
 import { TaskTimeSection } from '@/time/TaskTime.tsx';
 import { TriageCard } from '@/triages/record/TriageCard.tsx';
 import { TaskDescription } from './TaskDescription.tsx';
+import { TaskRepeat } from './TaskRepeat.tsx';
 import { ArchivedNote, ParentField, RelationsSection } from './TaskLinks.tsx';
 import { useTask, useTaskSave } from './taskRecord.ts';
 
@@ -110,6 +111,7 @@ const StateRows = ({ task, save, disabled }: RowsProps) => {
           {overdue(task) && <IconCalendarDue aria-hidden className="text-destructive" />}
         </DateField>
       </PanelField>
+      <TaskRepeat task={task} disabled={disabled} />
     </PanelSection>
   );
 };
