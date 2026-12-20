@@ -40,6 +40,7 @@ import { useMe } from '~/lib/me.ts';
 import { ESTIMATE_TYPES, type Task, type TaskChanges, type Team } from '~/lib/types.ts';
 import { TaskGitHub } from '@/github/GitHubSection.tsx';
 import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
+import { TaskTimeSection } from '@/time/TaskTime.tsx';
 import { TriageCard } from '@/triages/record/TriageCard.tsx';
 import { TaskDescription } from './TaskDescription.tsx';
 import { ArchivedNote, ParentField, RelationsSection } from './TaskLinks.tsx';
@@ -225,6 +226,7 @@ export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
       <ArchivedNote task={task} disabled={rows.disabled} />
       {!expanded && <TaskDescription task={task} disabled={rows.disabled} />}
       <StateRows {...rows} />
+      <TaskTimeSection task={task} />
       <TaskGitHub task={task} teamKey={team.key} disabled={rows.disabled} />
       <PlacementRows {...rows} />
       <RelationsSection task={task} disabled={rows.disabled} />

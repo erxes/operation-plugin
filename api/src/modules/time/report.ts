@@ -8,9 +8,23 @@ import { reads, refused } from '#/orpc.ts';
 import { Id, IdList } from '#/modules/shared.ts';
 
 // A timesheet: logged time summed per member, task and day, as Harvest's and Everhour's reports
-// add it up. Days are the organisation's; running timers count once they stop.
+// add it up. Days are the member's own when the browser names its time zone, else the
+// organisation's; running timers count once they stop.
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A day is YYYY-MM-DD');
+
+/** An IANA time zone Postgres and the browser both know, such as `Asia/Ulaanbaatar`. */
+const TimeZone = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/, 'Not a time zone')
+  .refine((zone) => {
+    try {
+      return Boolean(new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone);
+    } catch {
+      return false;
+    }
+  }, 'Not a time zone');
 
 /** The most rows one report answers: a year of a large team's days stays far below it. */
 const MAX_ROWS = 20_000;
@@ -39,6 +53,7 @@ const report = reads(PERMISSIONS.taskView)
         projectId: Id.optional(),
         cycleId: Id.optional(),
         taskId: Id.optional(),
+        timeZone: TimeZone.optional(),
       })
       .refine(({ from, to }) => !from || !to || from <= to, 'The range ends before it starts'),
   )
@@ -57,7 +72,9 @@ const report = reads(PERMISSIONS.taskView)
     }),
   )
   .handler(async ({ input, context: { tx } }) => {
-    const day = orgDay(timeEntries.startedAt);
+    const day = input.timeZone
+      ? sql`(${timeEntries.startedAt} at time zone ${input.timeZone})::date`
+      : orgDay(timeEntries.startedAt);
 
     const where = and(
       isNotNull(timeEntries.seconds),
@@ -80,8 +97,10 @@ const report = reads(PERMISSIONS.taskView)
       .from(timeEntries)
       .innerJoin(tasks, eq(tasks.id, timeEntries.taskId))
       .where(where)
-      .groupBy(timeEntries.memberId, timeEntries.taskId, day)
-      .orderBy(day, timeEntries.memberId, timeEntries.taskId)
+      // By position: the time zone is a parameter, so each mention of the day is its own
+      // expression to Postgres.
+      .groupBy(timeEntries.memberId, timeEntries.taskId, sql`3`)
+      .orderBy(sql`3`, timeEntries.memberId, timeEntries.taskId)
       .limit(MAX_ROWS + 1);
 
     if (rows.length > MAX_ROWS) throw refused('Too much time to sum at once: pick fewer days');

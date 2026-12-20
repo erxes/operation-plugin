@@ -201,6 +201,23 @@ describe('time tracking', () => {
     ).toEqual([{ memberId: 'lead', taskId: planned.id, day: '2026-12-15', seconds: 600 }]);
   });
 
+  it("counts days in the member's time zone when it is given", async () => {
+    const { lead, task } = await setup();
+    // 20:00 UTC on the 14th is 04:00 on the 15th in Ulaanbaatar.
+    const evening = new Date('2026-12-14T20:00:00Z');
+
+    await call(router.time.log, { taskId: task.id, startedAt: evening, seconds: HOUR }, as(lead));
+
+    const days = async (timeZone?: string) =>
+      (
+        await call(router.time.report, { from: '2026-12-14', to: '2026-12-15', timeZone }, as(lead))
+      ).rows.map((row) => row.day);
+
+    expect(await days()).toEqual(['2026-12-14']);
+    expect(await days('Asia/Ulaanbaatar')).toEqual(['2026-12-15']);
+    await expect(days('Mars/Olympus')).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
   it("hides another organisation's time and refuses members who can't log it", async () => {
     const { orgId, lead, task } = await setup();
 

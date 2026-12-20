@@ -127,3 +127,7 @@ export const ESTIMATE_POINTS: Record<number, number[]> = {
   [ESTIMATE_TYPES.fibonacci]: [1, 2, 3, 5, 8],
   [ESTIMATE_TYPES.exponential]: [1, 2, 4, 8, 16],
 };
+
+export type TimeEntry = Outputs['time']['entries']['items'][number];
+
+export type TimeReport = Outputs['time']['report'];

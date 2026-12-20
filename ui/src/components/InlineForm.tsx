@@ -3,10 +3,10 @@ import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
- * A review form inside the request's triage card: its title, rows, then Cancel and the action.
- * The request stays readable under it.
+ * A small form inside a record's panel: its title, rows, then Cancel and the action.
+ * What it changes stays readable around it.
  */
-export const ReviewForm = ({
+export const InlineForm = ({
   title,
   saveLabel,
   saving,

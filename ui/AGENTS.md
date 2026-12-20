@@ -29,6 +29,10 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   on Overview (`pageTab`: the description and what the record holds); in the
   panel the description leads the Detail tab. A request waiting in triage is
   decided in its card on Detail (`modules/triages/record/TriageCard.tsx`).
+- Time tracking (`modules/time`): a task's Detail has its timer and Log time, its
+  Time tab every entry. The running timer is the config's `floatingWidget`, in
+  the corner of every erxes page; the timesheet is `/operation/timesheet` and
+  core's Reports › Operation › Timesheet (the config's `reports`).
 - Data goes through `src/orpc.ts`: `useQuery(orpc.tasks.list.queryOptions(...))`,
   `useMutation(orpc.tasks.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.

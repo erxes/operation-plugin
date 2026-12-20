@@ -38,6 +38,11 @@ export const TaskOverviewTab = lazyNamed(
   'TaskOverviewTab',
 );
 
+export const TaskTimeTab = lazyNamed(
+  withText(() => import('@/time/TaskTimeTab.tsx')),
+  'TaskTimeTab',
+);
+
 export const TaskSubTasksTab = lazyNamed(
   withText(() => import('@/tasks/record/TaskTabs.tsx')),
   'TaskSubTasksTab',
@@ -156,4 +161,15 @@ export const ConnectTitle = lazyNamed(
 export const ConnectDetail = lazyNamed(
   withText(() => import('@/contacts/connect/ConnectSlots.tsx')),
   'ConnectDetail',
+);
+
+// Core's Reports app and the corner of every page.
+export const TimesheetReport = lazyNamed(
+  withText(() => import('@/time/TimesheetPage.tsx')),
+  'TimesheetPage',
+);
+
+export const RunningTimer = lazyNamed(
+  withText(() => import('@/time/RunningTimer.tsx')),
+  'RunningTimer',
 );

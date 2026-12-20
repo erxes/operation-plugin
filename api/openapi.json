@@ -15298,6 +15298,9 @@
                             "teamId": {
                               "type": "string"
                             },
+                            "teamKey": {
+                              "type": "string"
+                            },
                             "number": {
                               "type": "number"
                             },
@@ -15308,6 +15311,7 @@
                           "required": [
                             "id",
                             "teamId",
+                            "teamKey",
                             "number",
                             "name"
                           ]
@@ -15993,6 +15997,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z_]+(?:\\/[A-Za-z0-9_+-]+)*$"
                   }
                 }
               }

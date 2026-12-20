@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusPicker } from '~/components/pickers.tsx';
 import type { Task } from '~/lib/types.ts';
-import { ReviewForm } from './ReviewForm.tsx';
+import { InlineForm } from '~/components/InlineForm.tsx';
 import { useTriageDecisions } from './useTriageDecisions.ts';
 
 /**
@@ -19,7 +19,7 @@ export const AcceptForm = ({ task, onDone }: { task: Task; onDone: () => void })
   const statusId = picked ?? startStatusId;
 
   return (
-    <ReviewForm
+    <InlineForm
       title={t('accept-request', 'Accept request')}
       saveLabel={t('accept', 'Accept')}
       saving={accept.isPending}
@@ -54,7 +54,7 @@ export const AcceptForm = ({ task, onDone }: { task: Task; onDone: () => void })
           onChange={(event) => setNote(event.target.value)}
         />
       </PanelFormRow>
-    </ReviewForm>
+    </InlineForm>
   );
 };
 
@@ -66,7 +66,7 @@ export const DeclineForm = ({ task, onDone }: { task: Task; onDone: () => void }
   const [submitted, setSubmitted] = useState(false);
 
   return (
-    <ReviewForm
+    <InlineForm
       title={t('decline-request', 'Decline request')}
       saveLabel={t('decline', 'Decline')}
       saving={decline.isPending}
@@ -97,6 +97,6 @@ export const DeclineForm = ({ task, onDone }: { task: Task; onDone: () => void }
           placeholder={t('decline-reason-hint', 'Duplicate of WEB-12, out of scope…')}
         />
       </PanelFormRow>
-    </ReviewForm>
+    </InlineForm>
   );
 };

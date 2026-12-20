@@ -2,10 +2,11 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { tasks } from '#/db/schema.ts';
+import { tasks, teams } from '#/db/schema.ts';
 import { timeEntries } from '#/db/time.ts';
 import { reads, refused, writes } from '#/orpc.ts';
 import { DateInput, Id, Removed, changesOf } from '#/modules/shared.ts';
+import { teamKey } from '#/modules/teams/service.ts';
 import { getEntry, publishLogged, signalTime, stopRunning, workableTask } from './service.ts';
 
 // A member's time on tasks: a timer they start and stop, or time they log by hand. Each member
@@ -43,6 +44,8 @@ const ownEntry = async (tx: Parameters<typeof getEntry>[0], id: string, member: 
 const RunningTask = z.object({
   id: z.string(),
   teamId: z.string(),
+  /** The team's key, for the task's reference: `ENG-12`. */
+  teamKey: z.string(),
   number: z.number(),
   name: z.string(),
 });
@@ -88,12 +91,16 @@ const running = reads(PERMISSIONS.taskView)
       .select({
         entry: timeEntries,
         task: { id: tasks.id, teamId: tasks.teamId, number: tasks.number, name: tasks.name },
+        teamName: teams.name,
       })
       .from(timeEntries)
       .innerJoin(tasks, eq(tasks.id, timeEntries.taskId))
+      .innerJoin(teams, eq(teams.id, tasks.teamId))
       .where(and(eq(timeEntries.memberId, member.userId), isNull(timeEntries.seconds)));
 
-    return row ? { entry: shown(row.entry), task: row.task } : null;
+    return row
+      ? { entry: shown(row.entry), task: { ...row.task, teamKey: teamKey(row.teamName) } }
+      : null;
   });
 
 const start = writes(PERMISSIONS.timeLog)

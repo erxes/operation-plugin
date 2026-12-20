@@ -10,6 +10,7 @@ import {
   IconListCheck,
   IconRefresh,
   IconClipboardText,
+  IconClock,
   IconSubtask,
 } from '@tabler/icons-react';
 import type { IUIConfig, TPanelRecordType, TRecordTab } from 'erxes-ui';
@@ -44,7 +45,10 @@ import {
   TaskNew,
   TaskOverviewTab,
   TaskSubTasksTab,
+  TaskTimeTab,
   TasksTab,
+  TimesheetReport,
+  RunningTimer,
   TaskTitle,
   RequestDetail,
   RequestNew,
@@ -89,6 +93,8 @@ getI18n().addResourceBundle(
     General: 'Ерөнхий',
     Description: 'Тайлбар',
     Overview: 'Тойм',
+    Time: 'Цаг',
+    Timesheet: 'Цагийн хуудас',
     'Tasks & requests': 'Даалгавар ба хүсэлт',
     'New request': 'Шинэ хүсэлт',
     'Task connection': 'Даалгаврын холбоос',
@@ -145,6 +151,7 @@ const recordTypes: RecordType[] = [
         panelOnly: true,
         component: TaskSubTasksTab,
       },
+      { value: 'time', label: 'Time', icon: IconClock, component: TaskTimeTab },
     ],
     contacts: taskContacts,
     activity: TASK_TIMELINE,
@@ -248,6 +255,17 @@ export const CONFIG: IUIConfig = {
   // Core links these from its settings sidebar, under Operation; they open in the plugin.
   settings: SETTINGS_PAGES.map(({ path, label, icon }) => ({ path, label, icon })),
   recordTypes,
+  // A running timer stays in sight on every page, so it is not left running by mistake.
+  floatingWidget: RunningTimer,
+  reports: [
+    {
+      name: 'timesheet',
+      title: 'Timesheet',
+      icon: IconClock,
+      permission: 'operation.task.view',
+      component: TimesheetReport,
+    },
+  ],
   // Tasks and projects keep one customer and one company, so the tabs list them there only.
   relationTabs: [
     {

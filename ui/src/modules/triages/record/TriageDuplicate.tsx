@@ -7,7 +7,7 @@ import { StatusIcon } from '~/components/icons.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import type { Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { ReviewForm } from './ReviewForm.tsx';
+import { InlineForm } from '~/components/InlineForm.tsx';
 import { useTriageDecisions } from './useTriageDecisions.ts';
 
 /** Tasks by name, any team's, for the request to repeat. */
@@ -40,7 +40,7 @@ export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void
   const { markDuplicate: mark } = useTriageDecisions(task);
 
   return (
-    <ReviewForm
+    <InlineForm
       title={t('mark-duplicate', 'Mark as duplicate')}
       saveLabel={t('mark-duplicate', 'Mark as duplicate')}
       saving={mark.isPending}
@@ -69,6 +69,6 @@ export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void
           onChange={setTaskId}
         />
       </PanelFormRow>
-    </ReviewForm>
+    </InlineForm>
   );
 };
