@@ -64,6 +64,8 @@ export const JOBS = {
   tasksArchive: 'tasks.archive',
   /** Reminds leads of started projects with no update for a week (`modules/projects/updates.ts`). */
   projectUpdatesRemind: 'projects.remind-updates',
+  /** Tells assignees of tasks due tomorrow and of those just overdue (`modules/tasks/due.ts`). */
+  tasksRemindDue: 'tasks.remind-due',
 } as const;
 
 /**
@@ -164,6 +166,13 @@ export const manifest = {
     {
       name: JOBS.projectUpdatesRemind,
       cron: '0 1 * * 1',
+      retry: { attempts: 3, delay: 60, maxDelay: 600 },
+    },
+    // Hourly: each organisation's morning comes at its own hour, and the day is in each
+    // reminder's dedupe key, so a member hears once.
+    {
+      name: JOBS.tasksRemindDue,
+      cron: '15 * * * *',
       retry: { attempts: 3, delay: 60, maxDelay: 600 },
     },
     // GitHub's webhooks and the issue updates Operation sends back; both are safe to repeat.

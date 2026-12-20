@@ -32,6 +32,8 @@ export const EVENTS = {
   cycleEnded: 'operation.cycle.ended',
   taskGithubLinked: 'operation.task.github_linked',
   timeLogged: 'operation.time.logged',
+  taskDueSoon: 'operation.task.due_soon',
+  taskOverdue: 'operation.task.overdue',
 } as const;
 
 // The colours of Operation's entries on a timeline, as sales colours its own.
@@ -109,6 +111,8 @@ export const NOTIFICATION_KINDS = [
   { kind: EVENTS.taskAssigned, label: 'A task is assigned to me' },
   { kind: EVENTS.taskStatusChanged, label: 'A task I subscribe to changes status' },
   { kind: EVENTS.taskChanged, label: 'A task I subscribe to changes priority' },
+  { kind: EVENTS.taskDueSoon, label: 'A task assigned to me is due tomorrow' },
+  { kind: EVENTS.taskOverdue, label: 'A task assigned to me is overdue' },
   { kind: EVENTS.triageCreated, label: 'A triage request reaches my team' },
   { kind: EVENTS.triageAccepted, label: 'A request I sent is accepted' },
   { kind: EVENTS.triageDeclined, label: 'A request I sent is declined or a duplicate' },
@@ -132,6 +136,8 @@ export const EVENT_TYPES = [
   { type: EVENTS.taskRelated, label: 'Tasks linked (blocks, related or duplicate)' },
   { type: EVENTS.taskUnrelated, label: 'Tasks unlinked' },
   { type: EVENTS.timeLogged, label: 'Time logged on a task' },
+  { type: EVENTS.taskDueSoon, label: 'Task due tomorrow' },
+  { type: EVENTS.taskOverdue, label: 'Task overdue: its due day passed' },
   { type: EVENTS.triageCreated, label: 'Triage request created', subject: 'customer' },
   { type: EVENTS.triageDeclined, label: 'Triage request declined' },
   { type: EVENTS.triageAccepted, label: 'Triage request accepted' },

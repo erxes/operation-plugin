@@ -5,6 +5,7 @@ import { applyEvent } from '#/modules/github/events.ts';
 import { syncIssue } from '#/modules/github/issues.ts';
 import { remindUpdates } from '#/modules/projects/updates.ts';
 import { autoArchive } from '#/modules/tasks/archive.ts';
+import { remindDue } from '#/modules/tasks/due.ts';
 
 /**
  * What each of the manifest's jobs does. Core POSTs a job to `/api/jobs/<name>` and retries until
@@ -15,6 +16,9 @@ const RUNS: Record<string, (job: PluginJobDelivery) => Promise<void>> = {
   [JOBS.githubEvent]: (job) => applyEvent(job.orgId, job.payload),
   [JOBS.githubSync]: (job) => syncIssue(job.orgId, job.payload),
   [JOBS.tasksArchive]: (job) => autoArchive(job.orgId),
+  [JOBS.tasksRemindDue]: async (job) => {
+    await remindDue(job.orgId);
+  },
   [JOBS.projectUpdatesRemind]: async (job) => {
     await remindUpdates(job.orgId);
   },
