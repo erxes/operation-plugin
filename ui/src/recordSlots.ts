@@ -169,6 +169,11 @@ export const TimesheetReport = lazyNamed(
   'TimesheetPage',
 );
 
+export const InsightsReport = lazyNamed(
+  withText(() => import('@/insights/InsightsPage.tsx')),
+  'InsightsPage',
+);
+
 export const RunningTimer = lazyNamed(
   withText(() => import('@/time/RunningTimer.tsx')),
   'RunningTimer',

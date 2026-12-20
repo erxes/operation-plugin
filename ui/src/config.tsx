@@ -10,6 +10,7 @@ import {
   IconListCheck,
   IconRefresh,
   IconClipboardText,
+  IconChartBar,
   IconClock,
   IconSubtask,
 } from '@tabler/icons-react';
@@ -48,6 +49,7 @@ import {
   TaskTimeTab,
   TasksTab,
   TimesheetReport,
+  InsightsReport,
   RunningTimer,
   TaskTitle,
   RequestDetail,
@@ -95,6 +97,7 @@ getI18n().addResourceBundle(
     Overview: 'Тойм',
     Time: 'Цаг',
     Timesheet: 'Цагийн хуудас',
+    Insights: 'Тойм үзүүлэлт',
     'Tasks & requests': 'Даалгавар ба хүсэлт',
     'New request': 'Шинэ хүсэлт',
     'Task connection': 'Даалгаврын холбоос',
@@ -264,6 +267,13 @@ export const CONFIG: IUIConfig = {
       icon: IconClock,
       permission: 'operation.task.view',
       component: TimesheetReport,
+    },
+    {
+      name: 'insights',
+      title: 'Insights',
+      icon: IconChartBar,
+      permission: 'operation.task.view',
+      component: InsightsReport,
     },
   ],
   // Tasks and projects keep one customer and one company, so the tabs list them there only.

@@ -133,3 +133,5 @@ export type TimeEntry = Outputs['time']['entries']['items'][number];
 export type TimeReport = Outputs['time']['report'];
 
 export type Recurrence = NonNullable<Outputs['tasks']['recurrence']>;
+
+export type Insights = Outputs['tasks']['insights'];

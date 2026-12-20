@@ -35,6 +35,7 @@ const InitiativePage = lazyNamed(
 );
 
 const TimesheetPage = lazyNamed(() => import('@/time/TimesheetPage.tsx'), 'TimesheetPage');
+const InsightsPage = lazyNamed(() => import('@/insights/InsightsPage.tsx'), 'InsightsPage');
 
 const TeamTriage = lazyNamed(() => import('@/triages/TriagePage.tsx'), 'TriagePage');
 const CyclesPage = lazyNamed(() => import('@/cycles/CyclesPage.tsx'), 'CyclesPage');
@@ -119,6 +120,7 @@ const MainRoutes = () => {
           <Route path="tasks" element={<TasksPage mine />} />
           <Route path="tasks/:taskId" element={<TaskPage />} />
           <Route path="timesheet" element={<TimesheetPage />} />
+          <Route path="insights" element={<InsightsPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:projectId" element={<ProjectPage />} />
           <Route path="projects/:projectId/:tab" element={<OldProjectLink />} />

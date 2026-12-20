@@ -4,6 +4,7 @@ import {
   IconCaretLeftRight,
   IconCaretRightFilled,
   IconCircleDot,
+  IconChartBar,
   IconClock,
   IconChecklist,
   IconClipboard,
@@ -218,6 +219,11 @@ export const OperationSidebar = () => {
               to={paths.timesheet}
               name={t('timesheet', 'Timesheet')}
               icon={IconClock}
+            />
+            <NavigationMenuLinkItem
+              to={paths.insights}
+              name={t('insights', 'Insights')}
+              icon={IconChartBar}
             />
             {/* Only the list itself: a task's page belongs to its team's Tasks. */}
             <Sidebar.MenuItem>
