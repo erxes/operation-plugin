@@ -10,6 +10,7 @@ import {
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { EmptyState, ErrorState } from '~/components/States.tsx';
 import { paths } from '~/layout/paths.ts';
 import { useLive } from '~/lib/live.ts';
@@ -99,18 +100,7 @@ export const CyclesPage = () => {
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto hide-scroll">
           <CycleSections cycles={list} scopeOf={scopeOf} />
-          {cycles.hasNextPage && (
-            <div className="p-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={cycles.isFetchingNextPage}
-                onClick={() => void cycles.fetchNextPage()}
-              >
-                {t('load-more', 'Load more')}
-              </Button>
-            </div>
-          )}
+          <ScrollMore query={cycles} pending={false} />
         </div>
       )}
     </PageContainer>

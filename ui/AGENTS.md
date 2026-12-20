@@ -25,7 +25,10 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   (`config.tsx` `recordTypes`, slots in each `modules/<kind>/record/`). Open one with
   `useOpenRecord().open`, start one with `openNew`; its own page is erxes-ui's
   `RecordPage`. Customers and companies get Tasks and Projects tabs
-  (`modules/contacts/RelationTabs.tsx`).
+  (`modules/contacts/RelationTabs.tsx`). A task's and a project's own page opens
+  on Overview (`pageTab`: the description and what the record holds); in the
+  panel the description leads the Detail tab. A request waiting in triage is
+  decided in its card on Detail (`modules/triages/record/TriageCard.tsx`).
 - Data goes through `src/orpc.ts`: `useQuery(orpc.tasks.list.queryOptions(...))`,
   `useMutation(orpc.tasks.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.

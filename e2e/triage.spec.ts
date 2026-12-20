@@ -75,28 +75,70 @@ test('Decline needs a reason, and cancels the request with it', async ({
   await save.click();
 
   await expect(request(page, 'Dark mode')).toHaveCount(0);
-  await expect(panel(page).getByText('Already planned')).toBeVisible();
+  // The last request decided, the panel closes; the task keeps the reason.
+  await expect(panel(page)).toHaveCount(0);
+  await page.goto(`/operation/tasks/${triage.id}`);
+  await expect(page.getByText('Already planned')).toBeVisible();
   expect(await operation.tasks.get({ id: triage.id })).toMatchObject({
     statusType: 5,
     declineReason: 'Already planned',
   });
 });
 
-test('Accept puts the request straight into a project', async ({ page, operation, team }) => {
+test('a project picked on the request goes with it when Accept takes it', async ({
+  page,
+  operation,
+  team,
+}) => {
   const project = await operation.projects.create({ name: 'Reports', teamIds: [team.id] });
   const triage = await operation.tasks.request({ teamId: team.id, name: 'Export to PDF' });
 
   await page.goto(teamPage(team.id, 'triage'));
   await request(page, 'Export to PDF').getByRole('button').first().click();
-  await panel(page).getByRole('button', { name: 'Accept', exact: true }).click();
-  await page.getByRole('button', { name: /^Project/ }).click();
+  await panel(page)
+    .getByRole('button', { name: /^Project/ })
+    .click();
   await page.getByRole('option', { name: 'Reports' }).click();
-  await page.getByRole('button', { name: 'Accept', exact: true }).last().click();
+  await panel(page).getByRole('button', { name: 'Accept', exact: true }).click();
 
   await expect(request(page, 'Export to PDF')).toHaveCount(0);
-  await expect
-    .poll(async () => (await operation.tasks.get({ id: triage.id })).projectId)
-    .toBe(project.id);
+  expect(await operation.tasks.get({ id: triage.id })).toMatchObject({
+    projectId: project.id,
+    statusType: 3,
+  });
+});
+
+test('Accept into another status, from the arrow beside Accept', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const triage = await operation.tasks.request({ teamId: team.id, name: 'Fix the footer' });
+
+  await page.goto(teamPage(team.id, 'triage'));
+  await request(page, 'Fix the footer').getByRole('button').first().click();
+  await panel(page).getByRole('button', { name: 'Accept into another status' }).click();
+  await page.getByRole('menuitem', { name: 'Todo' }).click();
+
+  await expect(request(page, 'Fix the footer')).toHaveCount(0);
+  expect(await operation.tasks.get({ id: triage.id })).toMatchObject({ statusType: 2 });
+});
+
+test('a decided request makes way for the next one in the panel', async ({
+  page,
+  operation,
+  team,
+}) => {
+  await operation.tasks.request({ teamId: team.id, name: 'Older ask' });
+  await operation.tasks.request({ teamId: team.id, name: 'Newer ask' });
+
+  await page.goto(teamPage(team.id, 'triage'));
+  await request(page, 'Newer ask').getByRole('button').first().click();
+  await expect(panel(page).getByRole('button', { name: 'Newer ask', exact: true })).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Accept', exact: true }).click();
+
+  await expect(panel(page).getByRole('button', { name: 'Older ask', exact: true })).toBeVisible();
+  await expect(request(page, 'Newer ask')).toHaveCount(0);
 });
 
 test('Mark as duplicate closes the request against a task', async ({ page, operation, team }) => {

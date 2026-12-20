@@ -1,7 +1,8 @@
 import { IconClipboardText, IconPlus } from '@tabler/icons-react';
-import { Button, Spinner, type TRecordSlotProps, useOpenRecord, usePanelExpanded } from 'erxes-ui';
+import { Spinner, type TRecordSlotProps, useOpenRecord, usePanelExpanded } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { RecordRows } from '~/components/RecordRows.tsx';
+import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { ErrorState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
 import type { Project } from '~/lib/types.ts';
@@ -18,7 +19,7 @@ import { useProject } from './projectRecord.ts';
 
 /**
  * In the narrow panel: a Tasks header with its count and Add task, then the project's tasks by
- * status, a page at a time, each opening on top.
+ * status, loading more as they scroll, each opening on top.
  */
 const TaskRows = ({ project }: { project: Project }) => {
   const { t } = useTranslation('operation');
@@ -29,7 +30,7 @@ const TaskRows = ({ project }: { project: Project }) => {
   const members = useMembers(tasks.map((task) => task.assigneeId));
 
   return (
-    <div className="flex flex-col gap-1 p-1">
+    <div className="p-1">
       <RelationSection
         icon={<IconClipboardText />}
         title={t('tasks', 'Tasks')}
@@ -56,18 +57,8 @@ const TaskRows = ({ project }: { project: Project }) => {
             />
           ))}
         </RecordRows>
+        {tasks.length > 0 && <ScrollMore query={query} pending={false} />}
       </RelationSection>
-      {query.hasNextPage && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="m-1 self-start"
-          disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          {t('load-more', 'Load more')}
-        </Button>
-      )}
     </div>
   );
 };
@@ -89,7 +80,7 @@ export const ProjectTasksTab = ({ contentId }: TRecordSlotProps) => {
   return <TaskRows project={project} />;
 };
 
-/** Milestones: the project's stages with their progress. */
+/** Milestones, in the panel: the project's stages with their progress. Its page has them on Overview. */
 export const ProjectMilestonesTab = ({ contentId }: TRecordSlotProps) => (
   <div className="p-3">
     <Milestones projectId={contentId} />

@@ -29,7 +29,7 @@ export type Variant = {
 
 /**
  * A team's statuses in board order: type (backlog first), then the team's order. Triage's own
- * status only as `keepId`, the request a picker shows: accepting moves it on (`TriageReview.tsx`).
+ * status only as `keepId`, the request a picker shows: accepting moves it on (`TriageForms.tsx`).
  */
 export const useStatusOptions = (teamId: string | undefined, keepId?: string) => {
   const { data = [] } = useQuery({

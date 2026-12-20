@@ -1,13 +1,14 @@
 import { IconInbox } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button, cn, Kbd, Skeleton, useFormat } from 'erxes-ui';
+import { cn, editorText, Kbd, Skeleton, useFormat } from 'erxes-ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PriorityIcon } from '~/components/icons.tsx';
 import { MemberAvatar } from '~/components/MemberAvatar.tsx';
+import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { EmptyState, ErrorState } from '~/components/States.tsx';
 import { taskRef } from '~/lib/format.ts';
-import { type Member, useMembers } from '~/lib/members.ts';
+import { type Member, memberName, useMembers } from '~/lib/members.ts';
 import type { Task } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { orpc } from '~/orpc.ts';
@@ -32,7 +33,18 @@ export const useTriages = (filter: TriageFilter) =>
     }),
   );
 
-/** One request; the open one scrolls into view as the keys move through the list. */
+/** The first line of a description, as plain text. */
+const preview = (description: string | null) =>
+  description
+    ? editorText(description)
+        .split('\n')
+        .find((line) => line.trim())
+    : undefined;
+
+/**
+ * One request: its name, the first line of what it asks, then its number, who asked and when.
+ * The open one scrolls into view as the keys move through the list.
+ */
 const TriageItem = ({
   item,
   teamKey,
@@ -52,6 +64,7 @@ const TriageItem = ({
   // Asleep as of when the row first drew; a woken request drops the line on the next load.
   const [drawnAt] = useState(Date.now);
   const asleep = snoozedUntil(item, drawnAt);
+  const asks = preview(item.description);
 
   useEffect(() => {
     if (picked) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -65,19 +78,30 @@ const TriageItem = ({
         onClick={() => onOpen(item.id)}
         aria-current={picked ? 'true' : undefined}
         className={cn(
-          'flex w-full flex-col gap-1 border-b px-3 py-2.5 text-left hover:bg-accent/50',
-          picked && 'bg-accent',
+          'flex w-full flex-col gap-1 border-b border-l-2 border-l-transparent px-3 py-2.5 text-left hover:bg-accent/50',
+          picked && 'border-l-primary bg-accent',
         )}
       >
         <span className="flex items-center gap-2 text-sm font-medium">
-          <PriorityIcon priority={item.priority} />
+          {item.priority > 0 && <PriorityIcon priority={item.priority} />}
           <span className="truncate">{item.name}</span>
         </span>
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <MemberAvatar member={author} pending={Boolean(item.createdBy)} />
+        {asks && <span className="truncate text-xs text-muted-foreground">{asks}</span>}
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="tabular-nums">{taskRef(teamKey, item.number)}</span>
           <span aria-hidden>·</span>
-          {format.dateTime(item.createdAt)}
+          <MemberAvatar member={author} pending={Boolean(item.createdBy)} />
+          <span className="truncate">
+            {item.createdBy ? memberName(author) : t('from-github', 'GitHub')}
+          </span>
+          <span aria-hidden>·</span>
+          <time
+            className="shrink-0"
+            dateTime={item.createdAt.toISOString()}
+            title={format.dateTime(item.createdAt)}
+          >
+            {format.relative(item.createdAt)}
+          </time>
         </span>
         {asleep && (
           <span className="truncate text-xs text-muted-foreground">
@@ -172,7 +196,6 @@ export const TriageStates = ({
 /** The requests as buttons; the open one is highlighted. */
 export const TriageList = (props: TriageViewProps) => {
   const { triages, teamKey, current, onOpen } = props;
-  const { t } = useTranslation('operation');
   const wide = useWide();
   const list = triages.data?.pages.flatMap((page) => page.items) ?? [];
   const authors = useMembers(list.map((item) => item.createdBy));
@@ -192,16 +215,7 @@ export const TriageList = (props: TriageViewProps) => {
             />
           ))}
         </ul>
-        {triages.hasNextPage && (
-          <Button
-            variant="ghost"
-            className="m-3"
-            disabled={triages.isFetchingNextPage}
-            onClick={() => void triages.fetchNextPage()}
-          >
-            {t('load-more', 'Load more')}
-          </Button>
-        )}
+        <ScrollMore query={triages} pending={false} />
         {wide && <KeyHints />}
       </div>
     </TriageStates>

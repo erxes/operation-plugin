@@ -173,7 +173,6 @@ test('a company’s Tasks & requests tab lists its requests waiting in triage, t
 
   await row.click();
   await panel(page).getByRole('button', { name: 'Accept', exact: true }).click();
-  await page.getByRole('button', { name: 'Accept', exact: true }).last().click();
 
   // Accepted, it keeps its number and moves up to the company's tasks.
   await expect(requests).toHaveCount(0);

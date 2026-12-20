@@ -1,11 +1,9 @@
 import { IconAlarm, IconAlarmSnooze } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { Command, toast } from 'erxes-ui';
+import { Command, DropdownMenu } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { Task } from '~/lib/types.ts';
-import { orpc } from '~/orpc.ts';
 import { snoozedUntil } from './triageRecord.ts';
+import { useTriageDecisions } from './useTriageDecisions.ts';
 
 /** 9 in the morning, `days` from today, in the member's own time. */
 const morningIn = (days: number) => {
@@ -21,44 +19,61 @@ const morningIn = (days: number) => {
 const nextMonday = () => morningIn((8 - new Date().getDay()) % 7 || 7);
 
 /**
- * The menu's snooze choices: until tomorrow or next Monday morning, or awake now when it sleeps.
- * Times are worked out when picked, so a menu left open doesn't snooze into the past.
+ * The snooze choices: until tomorrow or next Monday morning, or awake now when it sleeps. Times
+ * are worked out when picked, so a menu left open doesn't snooze into the past.
  */
+const useSnoozeChoices = (task: Task) => {
+  const { t } = useTranslation('operation');
+  const { snooze } = useTriageDecisions(task);
+
+  const until = (date: () => Date | null) => () => snooze.mutate({ id: task.id, until: date() });
+
+  return [
+    {
+      key: 'tomorrow',
+      icon: IconAlarmSnooze,
+      label: t('snooze-tomorrow', 'Snooze until tomorrow'),
+      pick: until(() => morningIn(1)),
+    },
+    {
+      key: 'week',
+      icon: IconAlarmSnooze,
+      label: t('snooze-next-week', 'Snooze until next week'),
+      pick: until(nextMonday),
+    },
+    ...(snoozedUntil(task, 0)
+      ? [
+          {
+            key: 'wake',
+            icon: IconAlarm,
+            label: t('unsnooze', 'Wake it now'),
+            pick: until(() => null),
+          },
+        ]
+      : []),
+  ];
+};
+
+/** The choices in the header's menu. */
 export const SnoozeItems = ({
   task,
   run,
 }: {
   task: Task;
   run: (action: () => void) => () => void;
-}) => {
-  const { t } = useTranslation('operation');
+}) =>
+  useSnoozeChoices(task).map((choice) => (
+    <Command.Item key={choice.key} onSelect={run(choice.pick)}>
+      <choice.icon />
+      {choice.label}
+    </Command.Item>
+  ));
 
-  const snooze = useMutation(
-    orpc.tasks.snooze.mutationOptions(
-      useMutationHandlers([orpc.tasks.key()], () =>
-        toast({ title: t('request-snoozed', 'Snooze saved') }),
-      ),
-    ),
-  );
-
-  const until = (date: () => Date | null) => () => snooze.mutate({ id: task.id, until: date() });
-
-  return (
-    <>
-      <Command.Item onSelect={run(until(() => morningIn(1)))}>
-        <IconAlarmSnooze />
-        {t('snooze-tomorrow', 'Snooze until tomorrow')}
-      </Command.Item>
-      <Command.Item onSelect={run(until(nextMonday))}>
-        <IconAlarmSnooze />
-        {t('snooze-next-week', 'Snooze until next week')}
-      </Command.Item>
-      {snoozedUntil(task, 0) && (
-        <Command.Item onSelect={run(until(() => null))}>
-          <IconAlarm />
-          {t('unsnooze', 'Wake it now')}
-        </Command.Item>
-      )}
-    </>
-  );
-};
+/** The choices under the triage card's Snooze button. */
+export const SnoozeMenuItems = ({ task }: { task: Task }) =>
+  useSnoozeChoices(task).map((choice) => (
+    <DropdownMenu.Item key={choice.key} onClick={choice.pick}>
+      <choice.icon />
+      {choice.label}
+    </DropdownMenu.Item>
+  ));

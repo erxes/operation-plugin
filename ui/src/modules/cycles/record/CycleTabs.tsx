@@ -1,7 +1,8 @@
 import { IconClipboardText, IconPlus } from '@tabler/icons-react';
-import { Button, Spinner, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
+import { Spinner, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { RecordRows } from '~/components/RecordRows.tsx';
+import { ScrollMore } from '~/components/ScrollMore.tsx';
 import { ErrorState } from '~/components/States.tsx';
 import { useMe } from '~/lib/me.ts';
 import { useMembers } from '~/lib/members.ts';
@@ -53,18 +54,8 @@ export const CycleTasksTab = ({ contentId }: TRecordSlotProps) => {
             />
           ))}
         </RecordRows>
+        {items.length > 0 && <ScrollMore query={tasks} pending={false} />}
       </RelationSection>
-      {tasks.hasNextPage && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          disabled={tasks.isFetchingNextPage}
-          onClick={() => void tasks.fetchNextPage()}
-        >
-          {t('load-more', 'Load more')}
-        </Button>
-      )}
     </div>
   );
 };

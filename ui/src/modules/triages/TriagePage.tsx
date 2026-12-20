@@ -16,7 +16,7 @@ import {
 } from 'erxes-ui';
 import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import { useSetAtom } from 'jotai';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { EmptyState } from '~/components/States.tsx';
@@ -26,7 +26,7 @@ import { useMe } from '~/lib/me.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { orpc } from '~/orpc.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
-import { REQUEST_TYPE, reviewAtom } from './record/triageRecord.ts';
+import { REQUEST_TYPE, reviewAtom, triageQueueAtom } from './record/triageRecord.ts';
 import { TriageList, type TriageViewProps, useTriages } from './TriageList.tsx';
 import { TriageTable } from './TriageTable.tsx';
 import { useTriageFields } from './useTriageFields.ts';
@@ -114,6 +114,18 @@ const TriageView = (props: TriageViewProps) => {
   return view === 'table' ? <TriageTable {...props} /> : <TriageList {...props} />;
 };
 
+/** Hands the list's order to the panel, so a decided request makes way for the next one. */
+const useTriageQueue = (ids: string[]) => {
+  const setQueue = useSetAtom(triageQueueAtom);
+  const key = ids.join();
+
+  useEffect(() => {
+    setQueue(key ? key.split(',') : []);
+  }, [key, setQueue]);
+
+  useEffect(() => () => setQueue([]), [setQueue]);
+};
+
 /** The requests under the bar, opening in core's panel; j/k move through them, a and d review. */
 const TriageBody = ({
   teamId,
@@ -135,6 +147,8 @@ const TriageBody = ({
   const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
 
   const openTriage = (id: string) => open({ contentType: TASK_TYPE, contentId: id });
+
+  useTriageQueue(ids);
 
   const review = (mode: 'accept' | 'decline') => (id: string) => {
     setReview({ id, mode });

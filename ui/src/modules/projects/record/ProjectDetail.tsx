@@ -13,7 +13,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import {
   DateField,
-  PanelDescriptionField,
   PanelField,
   PanelSection,
   Spinner,
@@ -32,6 +31,7 @@ import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Project, ProjectChanges } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { ProjectDescription } from './ProjectDescription.tsx';
 import { useProject, useProjectSave } from './projectRecord.ts';
 
 type RowsProps = {
@@ -163,41 +163,9 @@ const ContactRows = ({ project, save, disabled }: RowsProps) => {
   );
 };
 
-/** The project's description, saved when you leave it. */
-const Description = ({ project, save, disabled }: RowsProps) => {
-  const { t } = useTranslation('operation');
-
-  return (
-    <PanelDescriptionField
-      label={t('description', 'Description')}
-      value={project.description ?? ''}
-      scope={`operation-project.${project.id}.description`}
-      readonly={disabled}
-      onSave={(description) => save({ description })}
-    />
-  );
-};
-
-/** The Description tab, on the project's own page: the description with the page's width. */
-export const ProjectDescriptionTab = ({ contentId }: TRecordSlotProps) => {
-  const me = useMe();
-  const { project, error, retry } = useProject(contentId);
-  const { save } = useProjectSave(contentId);
-
-  if (error) return <ErrorState error={error} retry={retry} />;
-
-  if (!project) return <Spinner />;
-
-  return (
-    <div className="p-3">
-      <Description project={project} save={save} disabled={!me.can('project.update')} />
-    </div>
-  );
-};
-
 /**
- * The Detail tab: the project's fields as core draws a customer's. On the project's own page the
- * description moves to its own tab.
+ * The Detail tab: in the panel the description first, then the project's fields as core draws a
+ * customer's. On the project's own page the description is on Overview.
  */
 export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
@@ -213,10 +181,10 @@ export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
 
   return (
     <div className="flex flex-col gap-4 p-3">
+      {!expanded && <ProjectDescription project={project} />}
       <StateRows {...rows} />
       <PeopleRows {...rows} />
       <ContactRows {...rows} />
-      {!expanded && <Description {...rows} />}
       <RecordMeta
         createdBy={project.createdBy}
         createdAt={project.createdAt}

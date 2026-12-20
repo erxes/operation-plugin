@@ -17,7 +17,7 @@ test('New project creates a project of the team and opens it beside the list', a
   await expect(row(page, name)).toHaveCount(1);
 });
 
-test('a milestone added on the Milestones tab is listed there', async ({
+test('a project’s page opens on Overview, where a milestone is added', async ({
   page,
   operation,
   team,
@@ -28,7 +28,11 @@ test('a milestone added on the Milestones tab is listed there', async ({
   });
 
   await page.goto(`/operation/projects/${project.id}`);
-  await page.getByRole('tab', { name: 'Milestones' }).click();
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tab', { name: 'Milestones' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Add milestone' }).first().click();
   await page.getByRole('textbox', { name: 'Milestone name' }).fill('Beta');
   await page.getByRole('button', { name: 'Add', exact: true }).click();

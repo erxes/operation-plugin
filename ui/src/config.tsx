@@ -1,6 +1,6 @@
 import {
   IconActivityHeartbeat,
-  IconAlignLeft,
+  IconLayoutList,
   IconBriefcase,
   IconChartLine,
   IconChecklist,
@@ -12,7 +12,7 @@ import {
   IconClipboardText,
   IconSubtask,
 } from '@tabler/icons-react';
-import type { IUIConfig } from 'erxes-ui';
+import type { IUIConfig, TPanelRecordType, TRecordTab } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
 import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from '@/cycles/record/cycleRecord.ts';
 import { PROJECT_CONNECT_TYPE, TASK_CONNECT_TYPE } from '@/contacts/connect/connectRecord.ts';
@@ -29,10 +29,10 @@ import {
   CycleTitle,
   ProjectActions,
   ProjectConnectNew,
-  ProjectDescriptionTab,
   ProjectDetail,
   ProjectMilestonesTab,
   ProjectNew,
+  ProjectOverviewTab,
   ProjectProgressTab,
   ProjectUpdatesTab,
   ProjectsTab,
@@ -42,6 +42,7 @@ import {
   TaskConnectNew,
   TaskDetail,
   TaskNew,
+  TaskOverviewTab,
   TaskSubTasksTab,
   TasksTab,
   TaskTitle,
@@ -87,6 +88,7 @@ getI18n().addResourceBundle(
     Tags: 'Шошго',
     General: 'Ерөнхий',
     Description: 'Тайлбар',
+    Overview: 'Тойм',
     'Tasks & requests': 'Даалгавар ба хүсэлт',
     'New request': 'Шинэ хүсэлт',
     'Task connection': 'Даалгаврын холбоос',
@@ -98,16 +100,141 @@ getI18n().addResourceBundle(
   true,
 );
 
-/** On a record's own page the description gets a tab; the narrow panel keeps it in Detail. */
-const DESCRIPTION_TAB = {
-  value: 'description',
-  label: 'Description',
-  icon: IconAlignLeft,
+/**
+ * A record type as core's postgre branch reads it: its own page opens on `pageTab`, and a tab
+ * with `panelOnly` stays off that page. The installed erxes-ui's types predate both; a core
+ * without them opens the page on Activity and shows every tab.
+ */
+type RecordType = Omit<TPanelRecordType, 'tabs'> & {
+  pageTab?: string;
+  tabs?: (TRecordTab & { panelOnly?: boolean })[];
+};
+
+/**
+ * On a record's own page Overview comes first: its description with room to write and what it
+ * holds, as an issue's or project's page reads in Linear. The panel keeps them on Detail and tabs.
+ */
+const OVERVIEW_TAB = {
+  value: 'overview',
+  label: 'Overview',
+  icon: IconLayoutList,
   expandedOnly: true,
 };
 
 /** Core's customers and companies, where the relation tabs show. */
 const CONTACT_HOSTS = ['core:customer', 'core:company'];
+
+/** The records core's side panel opens, and their pages. */
+const recordTypes: RecordType[] = [
+  {
+    contentType: TASK_TYPE,
+    title: 'Task',
+    icon: IconClipboardText,
+    detailPath: taskPath,
+    Title: TaskTitle,
+    Actions: TaskActions,
+    Detail: TaskDetail,
+    New: TaskNew,
+    pageTab: OVERVIEW_TAB.value,
+    tabs: [
+      { ...OVERVIEW_TAB, component: TaskOverviewTab },
+      {
+        value: 'sub-tasks',
+        label: 'Sub-tasks',
+        icon: IconSubtask,
+        panelOnly: true,
+        component: TaskSubTasksTab,
+      },
+    ],
+    contacts: taskContacts,
+    activity: TASK_TIMELINE,
+    dataFields: taskDataFields,
+  },
+  {
+    contentType: PROJECT_TYPE,
+    title: 'Project',
+    icon: IconBriefcase,
+    detailPath: projectPath,
+    Title: ProjectTitle,
+    Actions: ProjectActions,
+    Detail: ProjectDetail,
+    New: ProjectNew,
+    pageTab: OVERVIEW_TAB.value,
+    tabs: [
+      { ...OVERVIEW_TAB, component: ProjectOverviewTab },
+      {
+        value: 'updates',
+        label: 'Updates',
+        icon: IconActivityHeartbeat,
+        component: ProjectUpdatesTab,
+      },
+      { value: 'tasks', label: 'Tasks', icon: IconListCheck, component: ProjectTasksTab },
+      {
+        value: 'milestones',
+        label: 'Milestones',
+        icon: IconFlag3,
+        panelOnly: true,
+        component: ProjectMilestonesTab,
+      },
+      {
+        value: 'progress',
+        label: 'Progress',
+        icon: IconChartLine,
+        component: ProjectProgressTab,
+      },
+    ],
+    contacts: projectContacts,
+    activity: PROJECT_TIMELINE,
+    dataFields: projectDataFields,
+  },
+  {
+    contentType: CYCLE_TYPE,
+    title: 'Cycle',
+    icon: IconRefresh,
+    detailPath: cyclePath,
+    Title: CycleTitle,
+    Actions: CycleActions,
+    Detail: CycleDetail,
+    New: CycleNew,
+    tabs: [
+      { value: 'tasks', label: 'Tasks', icon: IconListCheck, component: CycleTasksTab },
+      { value: 'report', label: 'Report', icon: IconChartLine, component: CycleReportTab },
+    ],
+    activity: CYCLE_TIMELINE,
+  },
+  // Actions, not records: a contact's tab opens them to link existing tasks and projects, and
+  // "New request" sends a request, which then opens as its task.
+  {
+    contentType: REQUEST_TYPE,
+    title: 'Request',
+    newTitle: 'New request',
+    icon: IconInbox,
+    detailPath: taskPath,
+    Title: ConnectTitle,
+    Detail: RequestDetail,
+    New: RequestNew,
+  },
+  {
+    contentType: TASK_CONNECT_TYPE,
+    title: 'Task connection',
+    newTitle: 'Connect task',
+    icon: IconLink,
+    detailPath: () => paths.myTasks,
+    Title: ConnectTitle,
+    Detail: ConnectDetail,
+    New: TaskConnectNew,
+  },
+  {
+    contentType: PROJECT_CONNECT_TYPE,
+    title: 'Project connection',
+    newTitle: 'Connect project',
+    icon: IconLink,
+    detailPath: () => paths.projects,
+    Title: ConnectTitle,
+    Detail: ConnectDetail,
+    New: ProjectConnectNew,
+  },
+];
 
 /**
  * What web reads from `./config`: the app tab, the page module under `/operation/*`, the records
@@ -120,106 +247,7 @@ export const CONFIG: IUIConfig = {
   modules: [{ name: PLUGIN, path: PLUGIN, icon: IconChecklist }],
   // Core links these from its settings sidebar, under Operation; they open in the plugin.
   settings: SETTINGS_PAGES.map(({ path, label, icon }) => ({ path, label, icon })),
-  recordTypes: [
-    {
-      contentType: TASK_TYPE,
-      title: 'Task',
-      icon: IconClipboardText,
-      detailPath: taskPath,
-      Title: TaskTitle,
-      Actions: TaskActions,
-      Detail: TaskDetail,
-      New: TaskNew,
-      tabs: [
-        { value: 'sub-tasks', label: 'Sub-tasks', icon: IconSubtask, component: TaskSubTasksTab },
-      ],
-      contacts: taskContacts,
-      activity: TASK_TIMELINE,
-      dataFields: taskDataFields,
-    },
-    {
-      contentType: PROJECT_TYPE,
-      title: 'Project',
-      icon: IconBriefcase,
-      detailPath: projectPath,
-      Title: ProjectTitle,
-      Actions: ProjectActions,
-      Detail: ProjectDetail,
-      New: ProjectNew,
-      tabs: [
-        { ...DESCRIPTION_TAB, component: ProjectDescriptionTab },
-        {
-          value: 'updates',
-          label: 'Updates',
-          icon: IconActivityHeartbeat,
-          component: ProjectUpdatesTab,
-        },
-        { value: 'tasks', label: 'Tasks', icon: IconListCheck, component: ProjectTasksTab },
-        {
-          value: 'milestones',
-          label: 'Milestones',
-          icon: IconFlag3,
-          component: ProjectMilestonesTab,
-        },
-        {
-          value: 'progress',
-          label: 'Progress',
-          icon: IconChartLine,
-          component: ProjectProgressTab,
-        },
-      ],
-      contacts: projectContacts,
-      activity: PROJECT_TIMELINE,
-      dataFields: projectDataFields,
-    },
-    {
-      contentType: CYCLE_TYPE,
-      title: 'Cycle',
-      icon: IconRefresh,
-      detailPath: cyclePath,
-      Title: CycleTitle,
-      Actions: CycleActions,
-      Detail: CycleDetail,
-      New: CycleNew,
-      tabs: [
-        { value: 'tasks', label: 'Tasks', icon: IconListCheck, component: CycleTasksTab },
-        { value: 'report', label: 'Report', icon: IconChartLine, component: CycleReportTab },
-      ],
-      activity: CYCLE_TIMELINE,
-    },
-    // Actions, not records: a contact's tab opens them to link existing tasks and projects, and
-    // "New request" sends a request, which then opens as its task.
-    {
-      contentType: REQUEST_TYPE,
-      title: 'Request',
-      newTitle: 'New request',
-      icon: IconInbox,
-      detailPath: taskPath,
-      Title: ConnectTitle,
-      Detail: RequestDetail,
-      New: RequestNew,
-    },
-    {
-      contentType: TASK_CONNECT_TYPE,
-      title: 'Task connection',
-      newTitle: 'Connect task',
-      icon: IconLink,
-      detailPath: () => paths.myTasks,
-      Title: ConnectTitle,
-      Detail: ConnectDetail,
-      New: TaskConnectNew,
-    },
-    {
-      contentType: PROJECT_CONNECT_TYPE,
-      title: 'Project connection',
-      newTitle: 'Connect project',
-      icon: IconLink,
-      detailPath: () => paths.projects,
-      Title: ConnectTitle,
-      Detail: ConnectDetail,
-      New: ProjectConnectNew,
-    },
-  ],
+  recordTypes,
   // Tasks and projects keep one customer and one company, so the tabs list them there only.
   relationTabs: [
     {

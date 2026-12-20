@@ -1,27 +1,29 @@
 import { IconCopy } from '@tabler/icons-react';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { PanelFormRow, toast } from 'erxes-ui';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { PanelFormRow } from 'erxes-ui';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
 import { Picker } from '~/components/Picker.tsx';
-import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { ReviewForm } from './ReviewForm.tsx';
+import { useTriageDecisions } from './useTriageDecisions.ts';
 
 /** Tasks by name, any team's, for the request to repeat. */
-const useTaskOptions = (search: string) => {
+const useTaskOptions = (search: string, requestId: string) => {
   const found = useQuery({
     ...orpc.tasks.list.queryOptions({ input: { search: search || undefined, limit: 30 } }),
     placeholderData: keepPreviousData,
   });
 
-  return (found.data?.items ?? []).map((other) => ({
-    value: other.id,
-    label: other.name,
-    icon: <StatusIcon type={other.statusType} />,
-  }));
+  return (found.data?.items ?? [])
+    .filter((other) => other.id !== requestId)
+    .map((other) => ({
+      value: other.id,
+      label: other.name,
+      icon: <StatusIcon type={other.statusType} />,
+    }));
 };
 
 /**
@@ -31,18 +33,11 @@ const useTaskOptions = (search: string) => {
 export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void }) => {
   const { t } = useTranslation('operation');
   const [search, setSearch] = useState('');
-  const options = useTaskOptions(useDeferredValue(search));
+  const options = useTaskOptions(useDeferredValue(search), task.id);
   const [taskId, setTaskId] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const mark = useMutation(
-    orpc.tasks.markDuplicate.mutationOptions(
-      useMutationHandlers([orpc.tasks.key()], () => {
-        toast({ title: t('request-duplicate', 'Marked as a duplicate') });
-        onDone();
-      }),
-    ),
-  );
+  const { markDuplicate: mark } = useTriageDecisions(task);
 
   return (
     <ReviewForm
@@ -53,7 +48,7 @@ export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void
       onSubmit={() => {
         setSubmitted(true);
 
-        if (taskId) mark.mutate({ id: task.id, taskId });
+        if (taskId) mark.mutate({ id: task.id, taskId }, { onSuccess: onDone });
       }}
     >
       <PanelFormRow

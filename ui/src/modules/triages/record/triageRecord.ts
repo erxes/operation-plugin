@@ -11,10 +11,25 @@ export const REQUEST_TYPE = `${PLUGIN}:request`;
 export type ReviewMode = 'accept' | 'decline' | 'duplicate';
 
 /**
- * The request whose Accept, Decline or Mark as duplicate form shows on its Detail tab: started
- * from the header's buttons or menu, or the triage page's `a` and `d` keys.
+ * The request whose Accept with a note, Decline or Mark as duplicate form shows in its triage
+ * card: started from the card, the header's menu, or the triage page's `a` and `d` keys.
  */
 export const reviewAtom = atom<{ id: string; mode: ReviewMode } | null>(null);
+
+/**
+ * The triage page's requests in its order, while it shows: a request decided in the panel makes
+ * way for the next one, as an inbox does.
+ */
+export const triageQueueAtom = atom<string[]>([]);
+
+/** The request after `id` in `queue`, else the one before it; null when `id` is not queued. */
+export const nextInQueue = (queue: string[], id: string) => {
+  const index = queue.indexOf(id);
+
+  if (index < 0) return null;
+
+  return queue[index + 1] ?? queue[index - 1] ?? '';
+};
 
 /** A task waiting in triage, to be accepted or declined. */
 export const isWaiting = (task: { statusType: number }) => task.statusType === STATUS_TYPES.triage;

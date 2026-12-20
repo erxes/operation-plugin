@@ -18,7 +18,7 @@ import type { Task, Team } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
 import { useTaskActions } from '@/tasks/useTaskActions.ts';
-import { TriageButtons, TriageMenuItems } from '@/triages/record/TriageButtons.tsx';
+import { TriageMenuItems } from '@/triages/record/TriageButtons.tsx';
 import { isWaiting } from '@/triages/record/triageRecord.ts';
 import { taskPath, useTask, useTaskSave } from './taskRecord.ts';
 
@@ -136,7 +136,7 @@ const TaskMenuItems = ({
 
 /**
  * The header's menu, drawn as core's contact menu (a command list under the dots); a request
- * waiting in triage has Accept and Decline beside it.
+ * waiting in triage lists its decisions first. Its card on the Detail tab has the buttons.
  */
 export const TaskActions = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
@@ -147,16 +147,13 @@ export const TaskActions = ({ contentId }: TRecordSlotProps) => {
   const waiting = isWaiting(task);
 
   return (
-    <div className="flex items-center gap-1">
-      {waiting && <TriageButtons task={task} />}
-      <RecordMenu label={t('task-actions', 'Task actions')}>
-        {(run) => (
-          <>
-            {waiting && <TriageMenuItems task={task} run={run} />}
-            <TaskMenuItems task={task} team={team} run={run} />
-          </>
-        )}
-      </RecordMenu>
-    </div>
+    <RecordMenu label={t('task-actions', 'Task actions')}>
+      {(run) => (
+        <>
+          {waiting && <TriageMenuItems task={task} run={run} />}
+          <TaskMenuItems task={task} team={team} run={run} />
+        </>
+      )}
+    </RecordMenu>
   );
 };

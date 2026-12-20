@@ -15,11 +15,11 @@ import {
 } from '@tabler/icons-react';
 import {
   DateField,
-  PanelDescriptionField,
   PanelField,
   PanelSection,
   Spinner,
   type TRecordSlotProps,
+  usePanelExpanded,
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
@@ -40,7 +40,8 @@ import { useMe } from '~/lib/me.ts';
 import { ESTIMATE_TYPES, type Task, type TaskChanges, type Team } from '~/lib/types.ts';
 import { TaskGitHub } from '@/github/GitHubSection.tsx';
 import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
-import { TriageReview, TriageReviewBar } from '@/triages/record/TriageReview.tsx';
+import { TriageCard } from '@/triages/record/TriageCard.tsx';
+import { TaskDescription } from './TaskDescription.tsx';
 import { ArchivedNote, ParentField, RelationsSection } from './TaskLinks.tsx';
 import { useTask, useTaskSave } from './taskRecord.ts';
 
@@ -202,44 +203,32 @@ const ContactRows = ({ task, save, disabled }: RowsProps) => {
   );
 };
 
-/** The Detail tab: the task's fields as core draws a customer's. */
+/**
+ * The Detail tab: a request's triage card, then, in the panel, the description, then the task's
+ * fields as core draws a customer's. On the task's own page the description is on Overview.
+ */
 export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
+  const me = useMe();
+  const expanded = usePanelExpanded();
   const { task, team, error, retry } = useTask(contentId);
+  const { save } = useTaskSave(contentId);
 
   if (error) return <ErrorState error={error} retry={retry} />;
 
   if (!task || !team) return <Spinner />;
 
-  return (
-    <TriageReview task={task}>
-      <TaskRows task={task} team={team} />
-    </TriageReview>
-  );
-};
-
-/** The task's sections, under its triage or archive note. */
-const TaskRows = ({ task, team }: { task: Task; team: Team }) => {
-  const { t } = useTranslation('operation');
-  const me = useMe();
-  const { save } = useTaskSave(task.id);
   const rows = { task, team, save, disabled: !me.can('task.update') };
 
   return (
     <div className="flex flex-col gap-4 p-3">
-      <TriageReviewBar task={task} />
+      <TriageCard task={task} />
       <ArchivedNote task={task} disabled={rows.disabled} />
+      {!expanded && <TaskDescription task={task} disabled={rows.disabled} />}
       <StateRows {...rows} />
       <TaskGitHub task={task} teamKey={team.key} disabled={rows.disabled} />
       <PlacementRows {...rows} />
       <RelationsSection task={task} disabled={rows.disabled} />
       <ContactRows {...rows} />
-      <PanelDescriptionField
-        label={t('description', 'Description')}
-        value={task.description ?? ''}
-        scope={`operation-task.${task.id}.description`}
-        readonly={rows.disabled}
-        onSave={(description) => save({ description })}
-      />
       <RecordMeta
         createdBy={task.createdBy}
         createdAt={task.createdAt}

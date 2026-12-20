@@ -24,6 +24,32 @@ test('a sub-task shows under its parent, and the parent counts it', async ({
   await expect(panel(page).getByText('Write the copy')).toBeVisible();
 });
 
+test('a task’s page opens on Overview: its description, then its sub-tasks', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const parent = await operation.tasks.create({
+    teamId: team.id,
+    name: 'Ship the app',
+    description: '<p>Stores first, then the website.</p>',
+  });
+
+  await operation.tasks.create({ teamId: team.id, name: 'App Store listing', parentId: parent.id });
+  await page.goto(`/operation/tasks/${parent.id}`);
+
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByText('Stores first, then the website.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Sub-tasks' }).getByText('App Store listing'),
+  ).toBeVisible();
+  // Sub-tasks have their own tab in the panel only.
+  await expect(page.getByRole('tab', { name: 'Sub-tasks' })).toHaveCount(0);
+});
+
 test('a task picked as its blocker marks it Blocked in the list', async ({
   page,
   operation,
