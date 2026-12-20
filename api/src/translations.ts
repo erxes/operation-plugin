@@ -46,6 +46,7 @@ export const TRANSLATIONS = {
     'Request declined': 'Хүсэлтээс татгалзсан',
     'Request accepted': 'Хүсэлт хүлээн авсан',
     'Linked on GitHub': 'GitHub-д холбогдсон',
+    'Time logged': 'Цаг бүртгэсэн',
     'Tasks & triages': 'Даалгавар ба хүсэлт',
     'Task connection': 'Даалгаврын холбоос',
     'Project connection': 'Төслийн холбоос',

@@ -60,6 +60,11 @@ read(
 // Following a task is the member's own choice: seeing tasks is enough.
 change(P.taskView, 'tasks.subscribe', 'tasks.unsubscribe');
 
+read(P.taskView, 'time.entries', 'time.running', 'time.report');
+
+// Each member changes their own time; time.manage, checked inside, reaches anyone's.
+change(P.timeLog, 'time.start', 'time.stop', 'time.log', 'time.update', 'time.remove');
+
 read(P.taskView, 'templates.list', 'templates.get', 'tags.list');
 
 change(P.taskCreate, 'tasks.create', 'tasks.import', 'templates.create');

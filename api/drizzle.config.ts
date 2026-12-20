@@ -10,6 +10,7 @@ export default defineConfig({
     './src/db/org.ts',
     './src/db/github.ts',
     './src/db/planning.ts',
+    './src/db/time.ts',
   ],
   out: './drizzle',
   casing: 'snake_case',

@@ -31,6 +31,7 @@ export const EVENTS = {
   cycleChanged: 'operation.cycle.changed',
   cycleEnded: 'operation.cycle.ended',
   taskGithubLinked: 'operation.task.github_linked',
+  timeLogged: 'operation.time.logged',
 } as const;
 
 // The colours of Operation's entries on a timeline, as sales colours its own.
@@ -100,6 +101,7 @@ export const ACTIVITY_TYPES = [
     icon: 'IconBrandGithub',
     color: GREY,
   },
+  { type: EVENTS.timeLogged, label: 'Time logged', icon: 'IconClock', color: BLUE },
 ] satisfies PluginManifest['activityTypes'];
 
 /** Events members can choose to be notified of (the manifest's `notificationKinds`). */
@@ -129,6 +131,7 @@ export const EVENT_TYPES = [
   { type: EVENTS.taskRestored, label: 'Task restored from the archive' },
   { type: EVENTS.taskRelated, label: 'Tasks linked (blocks, related or duplicate)' },
   { type: EVENTS.taskUnrelated, label: 'Tasks unlinked' },
+  { type: EVENTS.timeLogged, label: 'Time logged on a task' },
   { type: EVENTS.triageCreated, label: 'Triage request created', subject: 'customer' },
   { type: EVENTS.triageDeclined, label: 'Triage request declined' },
   { type: EVENTS.triageAccepted, label: 'Triage request accepted' },

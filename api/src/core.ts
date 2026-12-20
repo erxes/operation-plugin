@@ -47,6 +47,8 @@ export const PERMISSIONS = {
   cycleManage: 'operation.cycle.manage',
   cycleEnd: 'operation.cycle.end',
   tagManage: 'operation.tag.manage',
+  timeLog: 'operation.time.log',
+  timeManage: 'operation.time.manage',
   settingsManage: 'operation.settings.manage',
   githubManage: 'operation.github.manage',
 } as const;
@@ -103,7 +105,13 @@ const VIEW = [
   PERMISSIONS.cycleView,
 ];
 
-const MEMBER = [...VIEW, PERMISSIONS.taskCreate, PERMISSIONS.taskUpdate, PERMISSIONS.triageCreate];
+const MEMBER = [
+  ...VIEW,
+  PERMISSIONS.taskCreate,
+  PERMISSIONS.taskUpdate,
+  PERMISSIONS.triageCreate,
+  PERMISSIONS.timeLog,
+];
 
 const LEAD = [
   ...MEMBER,
@@ -120,6 +128,7 @@ const LEAD = [
   PERMISSIONS.cycleManage,
   PERMISSIONS.cycleEnd,
   PERMISSIONS.tagManage,
+  PERMISSIONS.timeManage,
 ];
 
 /**
@@ -194,6 +203,8 @@ export const manifest = {
     { action: PERMISSIONS.cycleManage, label: 'Create and change cycles', group },
     { action: PERMISSIONS.cycleEnd, label: 'End cycles early', group },
     { action: PERMISSIONS.tagManage, label: 'Create and change tags', group },
+    { action: PERMISSIONS.timeLog, label: 'Log time on tasks', group },
+    { action: PERMISSIONS.timeManage, label: "Change anyone's logged time", group },
     { action: PERMISSIONS.settingsManage, label: 'Change Operation settings', group },
     {
       action: PERMISSIONS.githubManage,

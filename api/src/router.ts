@@ -21,6 +21,8 @@ import { taskTransferProcedures } from '#/modules/tasks/transfer.ts';
 import { triageProcedures } from '#/modules/tasks/triage.ts';
 import { teamProcedures } from '#/modules/teams/teams.ts';
 import { templateProcedures } from '#/modules/templates/templates.ts';
+import { timeReportProcedures } from '#/modules/time/report.ts';
+import { timeProcedures } from '#/modules/time/time.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
@@ -42,6 +44,7 @@ export const router = {
   projects: { ...projectProcedures, ...projectTransferProcedures, ...projectUpdateProcedures },
   milestones: milestoneProcedures,
   cycles: cycleProcedures,
+  time: { ...timeProcedures, ...timeReportProcedures },
   templates: templateProcedures,
   tags: tagProcedures,
   settings: settingsProcedures,
