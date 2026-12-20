@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
-import { milestones, projects, tasks } from '#/db/schema.ts';
+import { milestones, projects, STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { queueIssueSync } from '#/modules/github/queue.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { notFound, refused } from '#/orpc.ts';
@@ -55,6 +55,9 @@ const checkChanges = async (tx: Tx, before: Task[], input: BulkChanges) => {
     const status = await statusFor(tx, onlyTeam(before), input.statusId, 0);
 
     extra.statusType = status.type;
+
+    // Out of triage, a snooze no longer applies.
+    if (status.type !== STATUS_TYPES.triage) extra.snoozedUntil = null;
   }
 
   if (input.cycleId) await checkCycle(tx, input.cycleId, onlyTeam(before));

@@ -1,4 +1,4 @@
-import { eq, getTableColumns } from 'drizzle-orm';
+import { getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { TIMELINES } from '#/core.ts';
 import { EVENTS } from '#/events.ts';
@@ -67,7 +67,7 @@ export type NewLink = Omit<typeof githubLinks.$inferInsert, 'id' | 'orgId'>;
 const kindName = (kind: Link['kind']) => (kind === 'issue' ? 'issue' : 'pull request');
 
 /**
- * Saves new links; an issue already on a record stays where it is. The tasks they land on get
+ * Saves new links; an issue already on a task stays where it is. The tasks they land on get
  * "Linked on GitHub" on their timeline. Returns the links saved.
  */
 export const addLinks = async (tx: Tx, orgId: string, links: NewLink[]) => {
@@ -81,34 +81,17 @@ export const addLinks = async (tx: Tx, orgId: string, links: NewLink[]) => {
 
   await publishEvents(
     tx,
-    added.flatMap((link) =>
-      link.taskId
-        ? [
-            {
-              orgId,
-              type: EVENTS.taskGithubLinked,
-              payload: { taskId: link.taskId, kind: link.kind, number: link.number, url: link.url },
-              summary: `Linked ${kindName(link.kind)} ${link.repoFullName}#${link.number}`,
-              entityType: TIMELINES.task,
-              entityId: link.taskId,
-              link: taskLink(link.taskId),
-            },
-          ]
-        : [],
-    ),
+    added.map((link) => ({
+      orgId,
+      type: EVENTS.taskGithubLinked,
+      payload: { taskId: link.taskId, kind: link.kind, number: link.number, url: link.url },
+      summary: `Linked ${kindName(link.kind)} ${link.repoFullName}#${link.number}`,
+      entityType: TIMELINES.task,
+      entityId: link.taskId,
+      link: taskLink(link.taskId),
+    })),
   );
-  await liveSignal(tx, orgId, ...added.map((link) => `github.${link.taskId ?? link.triageId}`));
+  await liveSignal(tx, orgId, ...added.map((link) => `github.${link.taskId}`));
 
   return added;
-};
-
-/** The triage request's links, taken off it as it becomes a task (`restoreLinks` puts them back). */
-export const takeTriageLinks = (tx: Tx, triageId: string) =>
-  tx.delete(githubLinks).where(eq(githubLinks.triageId, triageId)).returning();
-
-/** Links taken off a triage request, now on the task it became. */
-export const restoreLinks = async (tx: Tx, taskId: string, links: Link[]) => {
-  if (links.length === 0) return;
-
-  await tx.insert(githubLinks).values(links.map((link) => ({ ...link, taskId, triageId: null })));
 };

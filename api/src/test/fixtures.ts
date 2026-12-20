@@ -47,7 +47,7 @@ export const anOrganisation = async () => {
     as(lead),
   );
 
-  const triage = await call(router.triages.create, { teamId: team.id, name: 'Bug' }, as(lead));
+  const triage = await call(router.tasks.request, { teamId: team.id, name: 'Bug' }, as(lead));
 
   const template = await call(
     router.templates.create,

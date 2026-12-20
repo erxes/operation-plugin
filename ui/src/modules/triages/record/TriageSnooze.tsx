@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Command, toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useMutationHandlers } from '~/lib/mutations.ts';
-import type { Triage } from '~/lib/types.ts';
+import type { Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { snoozedUntil } from './triageRecord.ts';
 
@@ -25,23 +25,23 @@ const nextMonday = () => morningIn((8 - new Date().getDay()) % 7 || 7);
  * Times are worked out when picked, so a menu left open doesn't snooze into the past.
  */
 export const SnoozeItems = ({
-  triage,
+  task,
   run,
 }: {
-  triage: Triage;
+  task: Task;
   run: (action: () => void) => () => void;
 }) => {
   const { t } = useTranslation('operation');
 
   const snooze = useMutation(
-    orpc.triages.snooze.mutationOptions(
-      useMutationHandlers([orpc.triages.key()], () =>
+    orpc.tasks.snooze.mutationOptions(
+      useMutationHandlers([orpc.tasks.key()], () =>
         toast({ title: t('request-snoozed', 'Snooze saved') }),
       ),
     ),
   );
 
-  const until = (date: () => Date | null) => () => snooze.mutate({ id: triage.id, until: date() });
+  const until = (date: () => Date | null) => () => snooze.mutate({ id: task.id, until: date() });
 
   return (
     <>
@@ -53,7 +53,7 @@ export const SnoozeItems = ({
         <IconAlarmSnooze />
         {t('snooze-next-week', 'Snooze until next week')}
       </Command.Item>
-      {snoozedUntil(triage, 0) && (
+      {snoozedUntil(task, 0) && (
         <Command.Item onSelect={run(until(() => null))}>
           <IconAlarm />
           {t('unsnooze', 'Wake it now')}

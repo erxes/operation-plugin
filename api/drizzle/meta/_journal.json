@@ -127,6 +127,13 @@
       "when": 1797699193073,
       "tag": "0017_customer_project_statuses",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797742017389,
+      "tag": "0018_triage_as_tasks",
+      "breakpoints": true
     }
   ]
 }

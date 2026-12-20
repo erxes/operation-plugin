@@ -22,7 +22,10 @@ import { table } from './table.ts';
 // (`core_enable_tenant_rls` in the migrations). Every foreign key includes `org_id`, so a row can
 // only point at a row of its own organisation: foreign key checks don't see row-level security.
 
-/** Status types, in the order lists show them: started, unstarted, backlog, completed, cancelled. */
+/**
+ * Status types, in the order lists show them: started, unstarted, backlog, completed, cancelled.
+ * A team taking triage has one triage status, where requests wait to be accepted or declined.
+ */
 export const STATUS_TYPES = {
   started: 1,
   unstarted: 2,
@@ -105,7 +108,7 @@ export const statuses = table(
     unique('operation_statuses_org_id_key').on(t.orgId, t.id),
     teamKey('statuses', t),
     index('operation_statuses_team_idx').on(t.teamId, t.type, t.order),
-    check('operation_statuses_type_check', sql`${t.type} between 1 and 5`),
+    check('operation_statuses_type_check', sql`${t.type} between 1 and 6`),
   ],
 );
 
@@ -239,6 +242,10 @@ export const tasks = table(
     parentId: text(),
     /** Archived tasks leave lists and boards until restored. */
     archivedAt: date(),
+    /** Why the request was declined from triage, shown on the cancelled task. */
+    declineReason: text(),
+    /** A request snoozed in triage leaves the inbox until then, and comes back by itself. */
+    snoozedUntil: date(),
     /** The manual order, smallest first, across the organisation: a new task goes to the top. */
     sortOrder: doublePrecision().notNull().default(0),
     propertiesData: jsonb().$type<Record<string, unknown>>().notNull().default({}),
@@ -282,39 +289,6 @@ export const tasks = table(
     index('operation_tasks_milestone_idx').on(t.milestoneId),
     index('operation_tasks_parent_idx').on(t.parentId),
     index('operation_tasks_org_sort_idx').on(t.orgId, t.sortOrder, t.id),
-  ],
-);
-
-/** Requests waiting to be accepted as tasks (or declined). */
-export const triages = table(
-  'triages',
-  {
-    id: id(),
-    orgId: text().notNull(),
-    teamId: text().notNull(),
-    number: integer().notNull(),
-    name: text().notNull(),
-    description: text(),
-    /** STATUS_TYPES.triage while waiting, STATUS_TYPES.cancelled once declined. */
-    status: integer().notNull().default(STATUS_TYPES.triage),
-    /** Why it was declined, shown on the declined request. */
-    declineReason: text(),
-    /** The task it was declined as a duplicate of; its requester follows that task. */
-    duplicateOfId: text(),
-    /** Out of the inbox until then; it comes back by itself. */
-    snoozedUntil: date(),
-    priority: priority(),
-    tagIds: text().array().notNull().default([]),
-    customerId: text(),
-    companyId: text(),
-    createdBy: text(),
-    ...timestamps,
-  },
-  (t) => [
-    unique('operation_triages_org_id_key').on(t.orgId, t.id),
-    teamKey('triages', t),
-    uniqueIndex('operation_triages_team_number_key').on(t.teamId, t.number),
-    index('operation_triages_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id),
   ],
 );
 

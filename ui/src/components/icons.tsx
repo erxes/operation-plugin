@@ -9,6 +9,7 @@ import {
   IconCircle,
   IconCircleHalf2,
   IconCircleXFilled,
+  IconInbox,
 } from '@tabler/icons-react';
 import { cn } from 'erxes-ui';
 import { STATUS_TYPES } from '~/lib/types.ts';
@@ -19,6 +20,7 @@ const STATUS_ICONS = {
   [STATUS_TYPES.started]: IconCircleHalf2,
   [STATUS_TYPES.completed]: IconCircleCheckFilled,
   [STATUS_TYPES.cancelled]: IconCircleXFilled,
+  [STATUS_TYPES.triage]: IconInbox,
 } as Record<number, typeof IconCircle>;
 
 /** The shape says the status type, the colour is the status's own. */

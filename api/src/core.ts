@@ -72,7 +72,6 @@ export const TIMELINES = {
   task: 'operation.task',
   project: 'operation.project',
   cycle: 'operation.cycle',
-  triage: 'operation.triage',
 } as const;
 
 /** Audit log actions: changes people must account for (deletions, team access, settings). */
@@ -230,7 +229,6 @@ export const manifest = {
     { type: TIMELINES.task, label: 'Task', permission: PERMISSIONS.taskView },
     { type: TIMELINES.project, label: 'Project', permission: PERMISSIONS.projectView },
     { type: TIMELINES.cycle, label: 'Cycle', permission: PERMISSIONS.cycleView },
-    { type: TIMELINES.triage, label: 'Triage request', permission: PERMISSIONS.triageView },
   ],
   activityTypes: ACTIVITY_TYPES,
   notificationKinds: NOTIFICATION_KINDS,

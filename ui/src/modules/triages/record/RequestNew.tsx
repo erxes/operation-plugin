@@ -8,7 +8,14 @@ import {
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Editor, Input, PanelFormLayout, PanelFormRow, type TRecordDraftProps } from 'erxes-ui';
+import {
+  Editor,
+  Input,
+  PanelFormLayout,
+  PanelFormRow,
+  type TRecordDraftProps,
+  useOpenRecord,
+} from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -18,6 +25,7 @@ import { PriorityPicker, TagsPicker } from '~/components/pickers.tsx';
 import { textOrNull } from '~/lib/format.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
+import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
 
 /** What an opener may start a request with: the triage page's team, or a contact. */
 const Defaults = z
@@ -134,11 +142,13 @@ const useDraftTeam = (fixed: string | undefined) => {
 };
 
 /**
- * A new request in core's side panel, under its "New request" header: the team reviews it in
- * triage before it becomes a task, and its other members are told.
+ * A new request in core's side panel, under its "New request" header: a task numbered with the
+ * team's, waiting in its Triage status for the team to accept or decline, and its other members
+ * are told. Once sent it opens as that task.
  */
-export const TriageNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
+export const RequestNew = ({ defaults, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('operation');
+  const { open } = useOpenRecord();
   const start = Defaults.safeParse(defaults).data ?? {};
   const { teamId, row: teamRow } = useDraftTeam(start.teamId);
   const [submitted, setSubmitted] = useState(false);
@@ -157,7 +167,7 @@ export const TriageNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) 
   const nameError = submitted && !draft.name.trim() ? t('name-needed', 'A name is needed') : '';
 
   const create = useMutation(
-    orpc.triages.create.mutationOptions(useMutationHandlers([orpc.triages.key()])),
+    orpc.tasks.request.mutationOptions(useMutationHandlers([orpc.tasks.key()])),
   );
 
   return (
@@ -178,7 +188,12 @@ export const TriageNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) 
 
         create.mutate(
           { ...draft, teamId, name: draft.name.trim() },
-          { onSuccess: (triage) => onCreated(triage.id) },
+          {
+            onSuccess: (task) => {
+              onCancel();
+              open({ contentType: TASK_TYPE, contentId: task.id });
+            },
+          },
         );
       }}
     >

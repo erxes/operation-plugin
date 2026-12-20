@@ -10,7 +10,6 @@ export const paths = {
   teamTriage: (teamId: string) => `/operation/team/${teamId}/triage`,
   teamCycles: (teamId: string) => `/operation/team/${teamId}/cycles`,
   cycle: (id: string) => `/operation/cycles/${id}`,
-  triage: (id: string) => `/operation/triage/${id}`,
   teamProjects: (teamId: string) => `/operation/team/${teamId}/projects`,
   settings: '/operation/settings',
   settingsTeams: '/operation/settings/teams',

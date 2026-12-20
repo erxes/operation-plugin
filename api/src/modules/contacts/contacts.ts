@@ -2,10 +2,10 @@ import type { DeliveredEvent } from '@erxes/plugin-sdk';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { withOrg } from '#/db/client.ts';
-import { projects, tasks, triages } from '#/db/schema.ts';
+import { projects, tasks } from '#/db/schema.ts';
 import { inOrder } from '#/lib/sequence.ts';
 
-// Tasks, projects and triage requests point at core's customers and
+// Tasks (requests in triage among them) and projects point at core's customers and
 // companies. When core merges or deletes one, these follow, as in the old
 // plugin.
 
@@ -18,7 +18,7 @@ export const CONTACT_EVENTS = [
 
 const Merged = z.object({ mergedIds: z.array(z.string()).min(1) });
 
-const RECORDS = [tasks, projects, triages] as const;
+const RECORDS = [tasks, projects] as const;
 
 /** Applies one delivered contact event in its organisation; other events are ignored. */
 export const applyContactEvent = (event: DeliveredEvent) => {
@@ -32,7 +32,7 @@ export const applyContactEvent = (event: DeliveredEvent) => {
   return withOrg(event.organizationId, async (tx) => {
     let changed = 0;
 
-    // Three tables, one statement each, in one transaction.
+    // Two tables, one statement each, in one transaction.
     await inOrder(RECORDS, async (table) => {
       const rows =
         verb === 'merged'

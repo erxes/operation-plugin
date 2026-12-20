@@ -1,6 +1,7 @@
 import { type AnyColumn, and, eq, getTableColumns, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
 import { statuses, tasks } from '#/db/schema.ts';
 import { reads } from '#/orpc.ts';
 import {
@@ -14,7 +15,7 @@ import {
   type SortKey,
 } from '#/modules/shared.ts';
 import { Task } from './schemas.ts';
-import { TaskFilter, taskConditions } from './tasks.ts';
+import { type Inbox, TaskFilter, taskConditions } from './tasks.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
 
@@ -108,46 +109,54 @@ const GroupInput = z.object({
   subGroupValue: GroupValue.optional(),
 });
 
+const ListInput = TaskFilter.extend(PageInput.shape)
+  .extend(GroupInput.shape)
+  .extend({ sort: z.enum(SORT_KEYS).default('status') });
+
+/** A page of the tasks `input` asks for; `inbox` lists requests in triage instead. */
+export const listTasks = async (
+  tx: Tx,
+  userId: string,
+  input: z.infer<typeof ListInput>,
+  inbox?: Inbox,
+) => {
+  const keys = SORTS[input.sort];
+
+  const where = and(
+    taskConditions(userId, input, inbox),
+    inGroup(input.groupBy, input.groupValue),
+    inGroup(input.subGroupBy, input.subGroupValue),
+  );
+
+  const rows = await tx
+    .select({
+      task: columns,
+      statusOrder: statuses.order,
+      statusName: sql<string>`lower(${statuses.name})`,
+    })
+    .from(tasks)
+    .innerJoin(statuses, eq(statuses.id, tasks.statusId))
+    .where(and(where, afterCursor(keys, decodeCursor(input.cursor))))
+    .orderBy(...orderOf(keys))
+    .limit(input.limit + 1);
+
+  const page = pageOf(rows, input.limit, (row) => cursorOf(input.sort, row));
+
+  return {
+    items: page.items.map((row) => row.task),
+    nextCursor: page.nextCursor,
+    ...(await countOf(tx, tasks, where)),
+  };
+};
+
 const list = reads(PERMISSIONS.taskView)
   .route({
     summary:
       'List tasks by team, project, cycle, mine, contact, filter or search, narrowed to a group; sort by status, priority, manual order, updated or created; 100 a page max',
   })
-  .input(
-    TaskFilter.extend(PageInput.shape)
-      .extend(GroupInput.shape)
-      .extend({ sort: z.enum(SORT_KEYS).default('status') }),
-  )
+  .input(ListInput)
   .output(CountedPage(Task))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const keys = SORTS[input.sort];
-
-    const where = and(
-      taskConditions(member.userId, input),
-      inGroup(input.groupBy, input.groupValue),
-      inGroup(input.subGroupBy, input.subGroupValue),
-    );
-
-    const rows = await tx
-      .select({
-        task: columns,
-        statusOrder: statuses.order,
-        statusName: sql<string>`lower(${statuses.name})`,
-      })
-      .from(tasks)
-      .innerJoin(statuses, eq(statuses.id, tasks.statusId))
-      .where(and(where, afterCursor(keys, decodeCursor(input.cursor))))
-      .orderBy(...orderOf(keys))
-      .limit(input.limit + 1);
-
-    const page = pageOf(rows, input.limit, (row) => cursorOf(input.sort, row));
-
-    return {
-      items: page.items.map((row) => row.task),
-      nextCursor: page.nextCursor,
-      ...(await countOf(tx, tasks, where)),
-    };
-  });
+  .handler(({ input, context: { tx, member } }) => listTasks(tx, member.userId, input));
 
 /** How many tasks match, and how many in each group (and sub-group): the lists' headers. */
 const counts = reads(PERMISSIONS.taskView)

@@ -69,15 +69,10 @@ export type TaskChanges = z.infer<typeof TaskChanges>;
 type CheckedChanges = TaskChanges & { propertiesData?: Record<string, unknown> };
 
 /**
- * Without a status a task starts in the team's first to-do status (a task
- * from triage in its backlog). `id` and `createdBy` keep a triage's.
+ * Without a status a task starts in the team's first to-do status. A request waiting in triage
+ * opens its GitHub issue once accepted (`triage.ts`).
  */
-export const createTask = async (
-  tx: Tx,
-  actor: Actor,
-  input: CheckedNew,
-  from?: { id: string; createdBy: string | null; fromTriage: true },
-) => {
+export const createTask = async (tx: Tx, actor: Actor, input: CheckedNew) => {
   checkDates(input.startDate, input.targetDate);
   await lockTeam(tx, input.teamId);
   await checkTags(tx, input.tagIds);
@@ -86,25 +81,19 @@ export const createTask = async (
   await checkMilestone(tx, input.milestoneId, input.projectId);
   await checkParent(tx, null, input.parentId ?? null);
 
-  const status = await statusFor(
-    tx,
-    input.teamId,
-    input.statusId,
-    from ? STATUS_TYPES.backlog : STATUS_TYPES.unstarted,
-  );
+  const status = await statusFor(tx, input.teamId, input.statusId, STATUS_TYPES.unstarted);
 
   const [task] = await tx
     .insert(tasks)
     .values({
       ...input,
-      ...(from && { id: from.id }),
       orgId: actor.orgId,
       number: await nextNumber(tx, input.teamId),
       sortOrder: await topOrder(tx),
       statusId: status.id,
       statusType: status.type,
       statusChangedAt: new Date(),
-      createdBy: (from ? from.createdBy : null) ?? actor.userId ?? null,
+      createdBy: actor.userId ?? null,
     })
     .returning();
 
@@ -113,7 +102,8 @@ export const createTask = async (
   await subscribe(tx, actor.orgId, task.id, [task.createdBy, task.assigneeId]);
   await publishTaskCreated(tx, actor, task);
   await publishFirstAssignee(tx, actor, task);
-  await queueIssueCreate(tx, task);
+
+  if (task.statusType !== STATUS_TYPES.triage) await queueIssueCreate(tx, task);
 
   await liveSignal(tx, actor.orgId, 'tasks');
 
@@ -139,9 +129,13 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
   const projectId = input.projectId === undefined ? before.projectId : input.projectId;
 
   if (movesTeam) {
+    // A request waiting in triage goes to the new team's triage, or its backlog without one.
     const status = input.statusId
       ? await statusFor(tx, teamId, input.statusId, before.statusType)
-      : await firstStatusOf(tx, teamId, before.statusType);
+      : ((await firstStatusOf(tx, teamId, before.statusType)) ??
+        (before.statusType === STATUS_TYPES.triage
+          ? await firstStatusOf(tx, teamId, STATUS_TYPES.backlog)
+          : undefined));
 
     if (!status) throw refused('The team has no status of this type');
 
@@ -180,6 +174,14 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
     changes.statusChangedAt = new Date();
   }
 
+  // Out of triage, a snooze no longer applies.
+  const leavesTriage =
+    before.statusType === STATUS_TYPES.triage &&
+    changes.statusType !== undefined &&
+    changes.statusType !== STATUS_TYPES.triage;
+
+  if (leavesTriage) changes.snoozedUntil = null;
+
   if (input.targetDate && input.cycleId === undefined && !movesTeam) {
     const cycle = await openCycleOn(tx, teamId, input.targetDate);
 
@@ -196,6 +198,8 @@ export const updateTask = async (tx: Tx, actor: Actor, id: string, input: Checke
 
   await publishTaskChanges(tx, actor, task, before);
   await queueIssueSync(tx, [task]);
+
+  if (leavesTriage) await queueIssueCreate(tx, task);
 
   await liveSignal(tx, actor.orgId, 'tasks', `task.${id}`);
 

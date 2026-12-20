@@ -4,7 +4,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { liveSignal } from '#/db/core-functions.ts';
 import { githubInstallations, githubLinks, githubRepos } from '#/db/github.ts';
-import { tasks, triages } from '#/db/schema.ts';
+import { tasks } from '#/db/schema.ts';
 import { conflict, found, notFound, reads, refused, writes, writesThroughCore } from '#/orpc.ts';
 import { Id } from '#/modules/shared.ts';
 import { type AppKeys, asInstallation, asMemberError, isGone, repoParams } from './client.ts';
@@ -24,7 +24,7 @@ const Links = z.object({
   repos: z.array(Repo),
 });
 
-const linksOf = async (tx: Tx, record: 'taskId' | 'triageId', id: string, teamId: string) => {
+const linksOf = async (tx: Tx, taskId: string, teamId: string) => {
   const [installation] = await tx
     .select({ id: githubInstallations.installationId })
     .from(githubInstallations)
@@ -35,7 +35,7 @@ const linksOf = async (tx: Tx, record: 'taskId' | 'triageId', id: string, teamId
     links: await tx
       .select(linkColumns)
       .from(githubLinks)
-      .where(eq(githubLinks[record], id))
+      .where(eq(githubLinks.taskId, taskId))
       .orderBy(asc(githubLinks.kind), desc(githubLinks.githubUpdatedAt)),
     repos: await tx
       .select({
@@ -61,22 +61,7 @@ const taskLinks = reads(PERMISSIONS.taskView)
       .from(tasks)
       .where(eq(tasks.id, input.taskId));
 
-    return linksOf(tx, 'taskId', input.taskId, found(task, 'task').teamId);
-  });
-
-const triageLinks = reads(PERMISSIONS.triageView)
-  .route({
-    summary: "Get a triage request's GitHub links, its team's repos, and if GitHub is connected",
-  })
-  .input(z.object({ triageId: Id }))
-  .output(Links)
-  .handler(async ({ input, context: { tx } }) => {
-    const [triage] = await tx
-      .select({ teamId: triages.teamId })
-      .from(triages)
-      .where(eq(triages.id, input.triageId));
-
-    return linksOf(tx, 'triageId', input.triageId, found(triage, 'triage request').teamId);
+    return linksOf(tx, input.taskId, found(task, 'task').teamId);
   });
 
 /** Opens the task's issue in one of its team's repositories, now. */
@@ -238,21 +223,20 @@ const link = writesThroughCore(PERMISSIONS.taskUpdate)
   });
 
 const unlink = writes(PERMISSIONS.taskUpdate)
-  .route({ summary: 'Remove a GitHub link from a task or triage request; GitHub is untouched' })
+  .route({ summary: 'Remove a GitHub link from a task; GitHub is untouched' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const [removed] = await tx.delete(githubLinks).where(eq(githubLinks.id, input.id)).returning({
       id: githubLinks.id,
       taskId: githubLinks.taskId,
-      triageId: githubLinks.triageId,
     });
 
     if (!removed) throw notFound('link');
 
-    await liveSignal(tx, member.orgId, `github.${removed.taskId ?? removed.triageId}`);
+    await liveSignal(tx, member.orgId, `github.${removed.taskId}`);
 
     return { id: removed.id };
   });
 
-export const linkProcedures = { taskLinks, triageLinks, createIssue, link, unlink };
+export const linkProcedures = { taskLinks, createIssue, link, unlink };

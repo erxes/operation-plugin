@@ -49,10 +49,6 @@ export type CycleSummary = Outputs['cycles']['summaries'][number];
 
 export type CycleChanges = Omit<Inputs['cycles']['update'], 'id'>;
 
-export type Triage = Outputs['triages']['get'];
-
-export type TriageChanges = Omit<Inputs['triages']['update'], 'id'>;
-
 export type Tag = Outputs['tags']['list'][number];
 
 export type Template = Outputs['templates']['get'];
@@ -78,6 +74,8 @@ export const STATUS_TYPES = {
   backlog: 3,
   completed: 4,
   cancelled: 5,
+  /** A request waiting to be accepted or declined; triage's own status, out of lists and boards. */
+  triage: 6,
 } as const;
 
 /** Done or cancelled: nothing left to do, so lists fade it and drop its due date. */
@@ -98,6 +96,7 @@ export const STATUS_TYPE_LABELS: Record<number, [key: string, english: string]> 
   [STATUS_TYPES.started]: ['status-started', 'In progress'],
   [STATUS_TYPES.completed]: ['status-completed', 'Done'],
   [STATUS_TYPES.cancelled]: ['status-cancelled', 'Cancelled'],
+  [STATUS_TYPES.triage]: ['status-triage', 'Triage'],
 };
 
 /** A project's status is a status type; these are its colours. */
@@ -107,6 +106,7 @@ export const STATUS_TYPE_COLORS: Record<number, string> = {
   [STATUS_TYPES.started]: '#F59E0B',
   [STATUS_TYPES.completed]: '#16A34A',
   [STATUS_TYPES.cancelled]: '#DC2626',
+  [STATUS_TYPES.triage]: '#F97316',
 };
 
 /** 0 none, 1 urgent, 2 high, 3 medium, 4 low. */

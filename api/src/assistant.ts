@@ -9,7 +9,7 @@ export const ASSISTANT_SKILLS = [
     description:
       'Create a task in the right team and status, with its assignee, project, cycle and dates',
     instructions: `1. \`operation:teams.list\` (\`mine: true\` for the member's own teams). Match the member's words to one team; ask when two fit.
-2. Leave \`statusId\` out to start in the team's first to-do status, or pick one from \`operation:statuses.list\` for that team. Status types: 1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled.
+2. Leave \`statusId\` out to start in the team's first to-do status, or pick one from \`operation:statuses.list\` for that team. Status types: 1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled, 6 triage (requests waiting).
 3. An assignee is a team member's user id from \`operation:teams.members\`. Set one only when the member names someone.
 4. \`projectId\` from \`operation:projects.list\`, \`cycleId\` from \`operation:cycles.open\`, both for the same team. Priority: 0 none, 1 urgent, 2 high, 3 medium, 4 low.
 5. \`operation:tasks.create\` with \`teamId\` and \`name\`. \`startDate\` and \`targetDate\` are ISO date-times; the start can't be after the target.
@@ -20,10 +20,10 @@ export const ASSISTANT_SKILLS = [
     description:
       'Send a request to a team through triage, or accept or decline the requests waiting',
     instructions: `1. Only teams that take triage get requests: \`operation:teams.list\` with \`triageEnabled: true\`.
-2. To send one, \`operation:triages.create\` with \`teamId\` and \`name\`. The team's members are notified.
-3. To review, \`operation:triages.list\` for the team, then \`operation:triages.get\` to read one before you decide.
-4. Accept with \`operation:triages.accept\`: the request becomes a task with the same id, in \`statusId\` (from \`operation:statuses.list\`) or the team's first status of \`statusType\`. Its GitHub links move with it.
-5. Decline with \`operation:triages.decline\` and a \`reason\`; the request is kept. Accept or decline only when the member says so.`,
+2. To send one, \`operation:tasks.request\` with \`teamId\` and \`name\`: a task in the team's Triage status, numbered with its tasks. The team's members are notified.
+3. To review, \`operation:tasks.triage\` for the team, then \`operation:tasks.get\` to read one before you decide.
+4. Accept with \`operation:tasks.accept\`: the task keeps its number and moves to \`statusId\` (from \`operation:statuses.list\`) or the team's first status of \`statusType\`, backlog by default.
+5. Decline with \`operation:tasks.decline\` and a \`reason\` (the task is cancelled), or \`operation:tasks.markDuplicate\` with the \`taskId\` it repeats. Accept or decline only when the member says so.`,
   },
   {
     name: 'run-cycle',

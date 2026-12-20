@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { uniqueViolation } from '#/db/client.ts';
-import { projects, tasks, triages } from '#/db/schema.ts';
+import { projects, tasks } from '#/db/schema.ts';
 import { tags } from '#/db/org.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
@@ -77,10 +77,10 @@ const update = writes(PERMISSIONS.tagManage)
     return tag;
   });
 
-/** Taken off every task, triage request and project too. */
+/** Taken off every task and project too. */
 const remove = writes(PERMISSIONS.tagManage)
   .route({
-    summary: 'Delete a tag for good and take it off every task, triage request and project',
+    summary: 'Delete a tag for good and take it off every task and project',
   })
   .input(z.object({ id: Id }))
   .output(Removed)
@@ -89,7 +89,7 @@ const remove = writes(PERMISSIONS.tagManage)
 
     if (!tag) throw notFound('tag');
 
-    await inOrder([tasks, triages, projects], (table) =>
+    await inOrder([tasks, projects], (table) =>
       tx
         .update(table)
         .set({ tagIds: sql`array_remove(${table.tagIds}, ${input.id})` })

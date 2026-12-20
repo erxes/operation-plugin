@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
-import type { Triage } from '~/lib/types.ts';
+import type { Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { ReviewForm } from './ReviewForm.tsx';
 
@@ -17,18 +17,18 @@ const useTaskOptions = (search: string) => {
     placeholderData: keepPreviousData,
   });
 
-  return (found.data?.items ?? []).map((task) => ({
-    value: task.id,
-    label: task.name,
-    icon: <StatusIcon type={task.statusType} />,
+  return (found.data?.items ?? []).map((other) => ({
+    value: other.id,
+    label: other.name,
+    icon: <StatusIcon type={other.statusType} />,
   }));
 };
 
 /**
- * Mark as duplicate: the request is declined as a repeat of a task; its requester follows the
- * task from then on and hears why.
+ * Mark as duplicate: the request is cancelled as a repeat of a task and related to it; its
+ * requester follows that task from then on and hears why.
  */
-export const DuplicateForm = ({ triage, onDone }: { triage: Triage; onDone: () => void }) => {
+export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void }) => {
   const { t } = useTranslation('operation');
   const [search, setSearch] = useState('');
   const options = useTaskOptions(useDeferredValue(search));
@@ -36,8 +36,8 @@ export const DuplicateForm = ({ triage, onDone }: { triage: Triage; onDone: () =
   const [submitted, setSubmitted] = useState(false);
 
   const mark = useMutation(
-    orpc.triages.markDuplicate.mutationOptions(
-      useMutationHandlers([orpc.triages.key()], () => {
+    orpc.tasks.markDuplicate.mutationOptions(
+      useMutationHandlers([orpc.tasks.key()], () => {
         toast({ title: t('request-duplicate', 'Marked as a duplicate') });
         onDone();
       }),
@@ -53,7 +53,7 @@ export const DuplicateForm = ({ triage, onDone }: { triage: Triage; onDone: () =
       onSubmit={() => {
         setSubmitted(true);
 
-        if (taskId) mark.mutate({ id: triage.id, taskId });
+        if (taskId) mark.mutate({ id: task.id, taskId });
       }}
     >
       <PanelFormRow

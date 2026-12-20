@@ -1,6 +1,6 @@
 import type { EventInput } from '#/db/core-functions.ts';
 
-// What happens to a task, project, cycle or triage request goes on its Activity tab in core
+// What happens to a task, project or cycle goes on its Activity tab in core
 // (the manifest's `timelines`) as events published in the change's transaction. Notes on the
 // tab are core's.
 

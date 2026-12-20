@@ -15,7 +15,6 @@ import { addOperationStyles } from './pluginStyles.ts';
 import { CYCLE_TYPE } from '@/cycles/record/cycleRecord.ts';
 import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
-import { TRIAGE_TYPE } from '@/triages/record/triageRecord.ts';
 
 addOperationStyles();
 
@@ -86,30 +85,10 @@ const CyclePage = () => {
   );
 };
 
-/**
- * A triage request; the old plugin's `team/:teamId/triage/:triageId`, which notifications still
- * link to, too. Without the team in the address, the request names it.
- */
-const TriagePage = () => {
-  const { triageId = '', teamId } = useParams();
-
-  const triage = useQuery({
-    ...orpc.triages.get.queryOptions({ input: { id: triageId } }),
-    enabled: !teamId,
-  });
-
-  const team = teamId ?? triage.data?.teamId;
-
-  return (
-    <RecordPage
-      contentType={TRIAGE_TYPE}
-      contentId={triageId}
-      listPath={team ? paths.teamTriage(team) : paths.myTasks}
-    />
-  );
-};
-
 // The old plugin's addresses, which notifications, mentions and bookmarks still use.
+// A request is a task with the same id, so its old address opens the task.
+const OldRequest = () => <Navigate to={paths.task(useParams().triageId ?? '')} replace />;
+
 const OldTeamHome = () => <Navigate to={paths.teamTasks(useParams().teamId ?? '')} replace />;
 
 // A project's `/overview` and `/tasks` tabs, under a team or not, are tabs of its record now.
@@ -145,8 +124,8 @@ const MainRoutes = () => {
           <Route path="team/:teamId" element={<OldTeamHome />} />
           <Route path="team/:teamId/tasks" element={<TeamTasks />} />
           <Route path="team/:teamId/tasks/:taskId" element={<TaskPage />} />
-          <Route path="triage/:triageId" element={<TriagePage />} />
-          <Route path="team/:teamId/triage/:triageId" element={<TriagePage />} />
+          <Route path="triage/:triageId" element={<OldRequest />} />
+          <Route path="team/:teamId/triage/:triageId" element={<OldRequest />} />
           <Route path="team/:teamId/triage" element={<TeamTriage />} />
           <Route path="cycles/:cycleId" element={<CyclePage />} />
           <Route path="team/:teamId/cycles" element={<CyclesPage />} />

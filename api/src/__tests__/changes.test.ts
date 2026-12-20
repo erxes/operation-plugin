@@ -37,7 +37,6 @@ describe('an update that changes nothing', () => {
         call(router.statuses.update, { id: a.status.id }, own),
         call(router.tasks.update, { id: a.task.id }, own),
         call(router.tasks.updateMany, { ids: [a.task.id], changes: {} }, own),
-        call(router.triages.update, { id: a.triage.id }, own),
         call(router.projects.update, { id: a.project.id }, own),
         call(router.milestones.update, { id: a.milestone.id }, own),
         call(router.cycles.update, { id: a.cycle.id }, own),
@@ -51,6 +50,6 @@ describe('an update that changes nothing', () => {
       ),
     );
 
-    expect(outcomes).toEqual(Array.from({ length: 10 }, () => 'Nothing to change'));
+    expect(outcomes).toEqual(Array.from({ length: 9 }, () => 'Nothing to change'));
   });
 });

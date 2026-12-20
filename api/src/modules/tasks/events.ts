@@ -233,30 +233,3 @@ export const publishConverted = (
       summary: `${task.name} converted to the project ${project.name}`,
     }),
   );
-
-/** Room the summary leaves for the reason, under core's 500 characters. */
-const REASON_LENGTH = 400;
-
-/** On the task a triage request became: who accepted it, and why. */
-export const publishAccepted = (tx: Tx, actor: TimelineActor, task: Task, reason?: string) => {
-  const why =
-    reason && reason.length > REASON_LENGTH ? `${reason.slice(0, REASON_LENGTH)}…` : reason;
-
-  return publishEvent(
-    tx,
-    aboutTask(actor, task, {
-      type: EVENTS.triageAccepted,
-      payload: { reason: reason ?? null },
-      summary: why ? `Accepted the request: ${why}` : 'Accepted the request',
-      // Its requester hears it is now a task, unless they accepted it themselves.
-      notify:
-        task.createdBy && task.createdBy !== actor.userId
-          ? {
-              userIds: [task.createdBy],
-              title: `Your request ${task.name} was accepted`,
-              link: taskLink(task.id),
-            }
-          : undefined,
-    }),
-  );
-};

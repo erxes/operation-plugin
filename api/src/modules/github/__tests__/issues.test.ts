@@ -49,7 +49,7 @@ const DESCRIPTION = JSON.stringify([
 ]);
 
 describe('GitHub issues to Operation', () => {
-  it('bring a new issue in as a triage request, once however often GitHub sends it', async () => {
+  it('bring a new issue in as a request in triage, once however often GitHub sends it', async () => {
     const { orgId, admin, team } = await world.connected({ triageEnabled: true });
 
     const issue = world.github.openIssue(
@@ -63,26 +63,25 @@ describe('GitHub issues to Operation', () => {
     await world.webhook(orgId, 'issues', issueEvent('opened', issue), { delivery: 'd-2' });
     await world.runJobs(orgId);
 
-    const { items } = await call(router.triages.list, { teamId: team.id }, as(admin));
+    const { items } = await call(router.tasks.triage, { teamId: team.id }, as(admin));
 
     expect(items).toMatchObject([
-      { name: 'Export fails on Safari', description: '<p>Steps: open export</p>', createdBy: null },
+      {
+        name: 'Export fails on Safari',
+        description: '<p>Steps: open export</p>',
+        createdBy: null,
+        statusType: STATUS_TYPES.triage,
+      },
     ]);
 
-    const { links } = await call(
-      router.github.triageLinks,
-      { triageId: items[0]?.id ?? '' },
-      as(admin),
-    );
+    // Accepted, the request moves on with its number and keeps its issue.
+    const request = items[0];
+    const task = await call(router.tasks.accept, { id: request?.id ?? '' }, as(admin));
 
-    expect(links).toMatchObject([{ kind: 'issue', number: issue.number, state: 'open' }]);
-
-    // Accepted, the request is a task and keeps its issue.
-    const task = await call(router.triages.accept, { id: items[0]?.id ?? '' }, as(admin));
-
+    expect(task).toMatchObject({ number: request?.number, statusType: STATUS_TYPES.backlog });
     expect(
       (await call(router.github.taskLinks, { taskId: task.id }, as(admin))).links,
-    ).toMatchObject([{ kind: 'issue', number: issue.number, taskId: task.id, triageId: null }]);
+    ).toMatchObject([{ kind: 'issue', number: issue.number, taskId: task.id, state: 'open' }]);
   });
 
   it("put a new issue in the team's backlog when the team doesn't take triage", async () => {

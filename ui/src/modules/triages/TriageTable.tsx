@@ -7,13 +7,7 @@ import {
   IconTags,
   IconUserPlus,
 } from '@tabler/icons-react';
-import {
-  cn,
-  RecordTable,
-  type RecordTableColumnDef,
-  RecordTableInlineCell,
-  useFormat,
-} from 'erxes-ui';
+import { RecordTable, type RecordTableColumnDef, RecordTableInlineCell, useFormat } from 'erxes-ui';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MemberLabel } from '~/components/MemberAvatar.tsx';
@@ -21,20 +15,18 @@ import { PriorityPicker, TagsPicker } from '~/components/pickers.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { useMember } from '~/lib/members.ts';
-import type { Triage } from '~/lib/types.ts';
-import { DECLINED, useTriageSave } from './record/triageRecord.ts';
+import type { Task } from '~/lib/types.ts';
+import { useTaskSave } from '@/tasks/record/taskRecord.ts';
 import { TriageStates, type TriageViewProps } from './TriageList.tsx';
 import { PagedTable } from '~/components/PagedTable.tsx';
 
-type CellProps = { triage: Triage; teamKey: string; onOpen: (id: string) => void };
+type CellProps = { triage: Task; teamKey: string; onOpen: (id: string) => void };
 
 /** The name opens the request in core's panel; a declined one is dimmed. */
 const NameCell = ({ triage, onOpen }: CellProps) => (
   <RecordTableInlineCell>
     <RecordTableInlineCell.Anchor onClick={() => onOpen(triage.id)}>
-      <span className={cn('truncate', triage.status === DECLINED && 'opacity-60')}>
-        {triage.name}
-      </span>
+      <span className="truncate">{triage.name}</span>
     </RecordTableInlineCell.Anchor>
   </RecordTableInlineCell>
 );
@@ -49,13 +41,13 @@ const IdCell = ({ triage, teamKey }: CellProps) => (
 
 const PriorityCell = ({ triage }: CellProps) => {
   const me = useMe();
-  const { save } = useTriageSave(triage.id);
+  const { save } = useTaskSave(triage.id);
 
   return (
     <PriorityPicker
       variant="cell"
       value={triage.priority}
-      disabled={!me.can('triage.update')}
+      disabled={!me.can('task.update')}
       onChange={(priority) => save({ priority: priority ?? 0 })}
     />
   );
@@ -63,13 +55,13 @@ const PriorityCell = ({ triage }: CellProps) => {
 
 const TagsCell = ({ triage }: CellProps) => {
   const me = useMe();
-  const { save } = useTriageSave(triage.id);
+  const { save } = useTaskSave(triage.id);
 
   return (
     <TagsPicker
       variant="cell"
       values={triage.tagIds}
-      disabled={!me.can('triage.update')}
+      disabled={!me.can('task.update')}
       onChange={(tagIds) => save({ tagIds })}
     />
   );
@@ -91,7 +83,7 @@ const CreatedCell = ({ triage }: CellProps) => (
 const useColumns = (
   teamKey: string,
   onOpen: (id: string) => void,
-): RecordTableColumnDef<Triage>[] => {
+): RecordTableColumnDef<Task>[] => {
   const { t } = useTranslation('operation');
 
   const column = (
@@ -99,7 +91,7 @@ const useColumns = (
     head: { label: string; icon: Icon },
     Cell: ComponentType<CellProps>,
     size: number,
-  ): RecordTableColumnDef<Triage> => ({
+  ): RecordTableColumnDef<Task> => ({
     id,
     header: () => <RecordTable.InlineHead label={head.label} icon={head.icon} />,
     cell: ({ row }) => <Cell triage={row.original} teamKey={teamKey} onOpen={onOpen} />,
@@ -144,7 +136,7 @@ export const TriageTable = (props: TriageViewProps) => {
         data={rows}
         stickyColumns={['name']}
         className="m-3"
-        tableId="operation_triages"
+        tableId="operation_triage"
       >
         <PagedTable pages={triages} count={rows.length} />
       </RecordTable.Provider>

@@ -136,7 +136,7 @@ describe('audit log', () => {
 
   it('records a declined request with its reason, a cycle ended early and a new time zone', async () => {
     const { orgId, lead, team } = await setup();
-    const triage = await call(router.triages.create, { teamId: team.id, name: 'Spam' }, as(lead));
+    const triage = await call(router.tasks.request, { teamId: team.id, name: 'Spam' }, as(lead));
     const start = new Date();
 
     const cycle = await call(
@@ -145,7 +145,7 @@ describe('audit log', () => {
       as(lead),
     );
 
-    await call(router.triages.decline, { id: triage.id, reason: 'Not ours' }, as(lead));
+    await call(router.tasks.decline, { id: triage.id, reason: 'Not ours' }, as(lead));
     const { next } = await call(router.cycles.end, { id: cycle.id }, as(lead));
     await call(router.settings.update, { timezone: 'Asia/Ulaanbaatar' }, as(lead));
     await call(router.settings.update, { timezone: 'Asia/Ulaanbaatar' }, as(lead));

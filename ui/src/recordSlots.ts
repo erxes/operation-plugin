@@ -123,29 +123,14 @@ export const CycleReportTab = lazyNamed(
   'CycleReportTab',
 );
 
-export const TriageTitle = lazyNamed(
-  withText(() => import('@/triages/record/TriagePanel.tsx')),
-  'TriageTitle',
+export const RequestNew = lazyNamed(
+  withText(() => import('@/triages/record/RequestNew.tsx')),
+  'RequestNew',
 );
 
-export const TriageActions = lazyNamed(
-  withText(() => import('@/triages/record/TriagePanel.tsx')),
-  'TriageActions',
-);
-
-export const TriageDetail = lazyNamed(
-  withText(() => import('@/triages/record/TriageDetail.tsx')),
-  'TriageDetail',
-);
-
-export const TriageDescriptionTab = lazyNamed(
-  withText(() => import('@/triages/record/TriageDetail.tsx')),
-  'TriageDescriptionTab',
-);
-
-export const TriageNew = lazyNamed(
-  withText(() => import('@/triages/record/TriageNew.tsx')),
-  'TriageNew',
+export const RequestDetail = lazyNamed(
+  withText(() => import('@/triages/record/RequestDetail.tsx')),
+  'RequestDetail',
 );
 
 export const TaskConnectNew = lazyNamed(

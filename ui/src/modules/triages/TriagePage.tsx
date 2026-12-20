@@ -25,7 +25,8 @@ import { useLive } from '~/lib/live.ts';
 import { useMe } from '~/lib/me.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { orpc } from '~/orpc.ts';
-import { reviewAtom, TRIAGE_TYPE } from './record/triageRecord.ts';
+import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
+import { REQUEST_TYPE, reviewAtom } from './record/triageRecord.ts';
 import { TriageList, type TriageViewProps, useTriages } from './TriageList.tsx';
 import { TriageTable } from './TriageTable.tsx';
 import { useTriageFields } from './useTriageFields.ts';
@@ -36,7 +37,7 @@ const LIST = 'operation-triage';
 
 const DISPLAYS = ['list', 'table'] as const;
 
-/** A switch among the bar's own controls: Show declined, Snoozed. */
+/** A switch among the bar's own controls: Snoozed. */
 const BarToggle = ({
   id,
   label,
@@ -128,17 +129,16 @@ const TriageBody = ({
   const shown = useCurrentRecord();
   const setReview = useSetAtom(reviewAtom);
   const bar = useListFilterParams();
-  const [showDeclined, setShowDeclined] = useState(false);
   const [snoozed, setSnoozed] = useState(false);
-  const current = shown?.contentType === TRIAGE_TYPE ? shown.contentId : null;
-  const triages = useTriages({ teamId, includeDeclined: showDeclined, snoozed, ...bar });
+  const current = shown?.contentType === TASK_TYPE ? shown.contentId : null;
+  const triages = useTriages({ teamId, snoozed, ...bar });
   const ids = (triages.data?.pages ?? []).flatMap((page) => page.items.map((item) => item.id));
 
-  const openTriage = (id: string) => open({ contentType: TRIAGE_TYPE, contentId: id });
+  const openTriage = (id: string) => open({ contentType: TASK_TYPE, contentId: id });
 
   const review = (mode: 'accept' | 'decline') => (id: string) => {
     setReview({ id, mode });
-    open({ contentType: TRIAGE_TYPE, contentId: id });
+    open({ contentType: TASK_TYPE, contentId: id });
   };
 
   useTriageKeys({
@@ -167,12 +167,6 @@ const TriageBody = ({
             checked={snoozed}
             onCheckedChange={setSnoozed}
           />
-          <BarToggle
-            id="triage-declined"
-            label={t('show-declined', 'Show declined')}
-            checked={showDeclined}
-            onCheckedChange={setShowDeclined}
-          />
           <DisplayMenu list={LIST} displays={DISPLAYS} />
         </ListFilter>
       </ViewBar>
@@ -181,7 +175,6 @@ const TriageBody = ({
         teamKey={teamKey}
         current={current}
         filtered={Boolean(bar.filter || bar.search)}
-        showDeclined={showDeclined}
         action={action}
         onOpen={openTriage}
       />
@@ -198,10 +191,10 @@ export const TriagePage = () => {
   const team = useQuery(orpc.teams.get.queryOptions({ input: { id: teamId } }));
   const off = team.data && !team.data.triageEnabled;
 
-  useLive(['triages'], [orpc.triages.list.key()]);
+  useLive(['tasks'], [orpc.tasks.triage.key()]);
 
   const newRequest = me.can('triage.create') && !off && (
-    <NewRequest onClick={() => openNew(TRIAGE_TYPE, { teamId })} />
+    <NewRequest onClick={() => openNew(REQUEST_TYPE, { teamId })} />
   );
 
   return (

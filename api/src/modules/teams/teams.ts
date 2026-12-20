@@ -16,6 +16,7 @@ import {
 import { notFound, reads, writes } from '#/orpc.ts';
 import { Id, IdList, Removed, changesOf } from '#/modules/shared.ts';
 import { memberProcedures } from './members.ts';
+import { closeTriage, openTriage } from './triage.ts';
 import {
   getTeam,
   MemberIds,
@@ -130,11 +131,11 @@ const create = writes(PERMISSIONS.teamCreate)
         statusNames: z
           .array(
             z.object({
-              type: z.number().int().min(1).max(5),
+              type: z.number().int().min(1).max(6),
               name: z.string().trim().min(1).max(100),
             }),
           )
-          .max(5)
+          .max(6)
           .default([]),
       }),
   )
@@ -160,6 +161,16 @@ const create = writes(PERMISSIONS.teamCreate)
         teamId: team.id,
       })),
     );
+
+    if (team.triageEnabled) {
+      await openTriage(
+        tx,
+        member.orgId,
+        team.id,
+        statusNames.find((named) => named.type === STATUS_TYPES.triage)?.name,
+      );
+    }
+
     await notifyAdded(
       tx,
       member,
@@ -174,7 +185,7 @@ const create = writes(PERMISSIONS.teamCreate)
 const update = writes(PERMISSIONS.teamUpdate)
   .route({
     summary:
-      "Update a team's name, icon, estimates, cycles or triage; estimates off clears tasks' points",
+      "Update a team's name, icon, estimates, cycles or triage; triage on adds its Triage status, off moves waiting requests to the backlog; estimates off clears tasks' points",
   })
   .input(Fields.partial().extend({ id: Id }))
   .output(Team)
@@ -186,6 +197,10 @@ const update = writes(PERMISSIONS.teamUpdate)
       .set(changesOf(fields))
       .where(eq(teams.id, id))
       .returning(columns);
+
+    if (fields.triageEnabled === true) await openTriage(tx, member.orgId, id);
+
+    if (fields.triageEnabled === false) await closeTriage(tx, member, id);
 
     // Estimates switched off: the team's tasks lose theirs.
     if (
@@ -200,11 +215,10 @@ const update = writes(PERMISSIONS.teamUpdate)
     return withKey(team ?? before);
   });
 
-/** Deletes the team with its statuses, cycles, tasks, triage and templates. */
+/** Deletes the team with its statuses, cycles, tasks and templates. */
 const remove = writes(PERMISSIONS.teamRemove)
   .route({
-    summary:
-      'Delete a team for good with its statuses, cycles, tasks, triage and own projects; audited',
+    summary: 'Delete a team for good with its statuses, cycles, tasks and own projects; audited',
   })
   .input(z.object({ id: Id }))
   .output(Removed)

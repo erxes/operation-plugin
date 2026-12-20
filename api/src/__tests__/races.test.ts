@@ -31,16 +31,16 @@ const setup = async () => {
 };
 
 describe('at the same time, and after the fact', () => {
-  it('accepts a request once when two accept it together; the other is told it is gone', async () => {
+  it('accepts a request once when two accept it together; the other is told it is decided', async () => {
     const { lead, team } = await setup();
-    const triage = await call(router.triages.create, { teamId: team.id, name: 'Crash' }, as(lead));
+    const triage = await call(router.tasks.request, { teamId: team.id, name: 'Crash' }, as(lead));
 
     expect(
       await settled([
-        call(router.triages.accept, { id: triage.id }, as(lead)),
-        call(router.triages.accept, { id: triage.id }, as(lead)),
+        call(router.tasks.accept, { id: triage.id }, as(lead)),
+        call(router.tasks.accept, { id: triage.id }, as(lead)),
       ]),
-    ).toEqual(['NOT_FOUND', 'ok']);
+    ).toEqual(['BAD_REQUEST', 'ok']);
   });
 
   it('answers an automation step delivered twice at once with its one result', async () => {

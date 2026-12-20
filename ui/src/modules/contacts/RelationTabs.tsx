@@ -1,16 +1,14 @@
 import {
   IconBriefcase,
-  IconCalendar,
-  IconClock,
   IconInbox,
   IconLink,
   IconPlus,
   IconClipboardText,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { type TRelationTabProps, useFormat, useOpenRecord } from 'erxes-ui';
+import { type TRelationTabProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { RecordDetail, RecordRow, RecordRows } from '~/components/RecordRows.tsx';
+import { RecordRows } from '~/components/RecordRows.tsx';
 import { useMe } from '~/lib/me.ts';
 import { useMembers } from '~/lib/members.ts';
 import { useLive } from '~/lib/live.ts';
@@ -20,7 +18,7 @@ import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
 import { TASK_TYPE } from '@/tasks/record/taskRecord.ts';
 import { ProjectRecordRow } from '@/projects/ProjectRecordRow.tsx';
 import { TaskRecordRow } from '@/tasks/TaskRecordRow.tsx';
-import { TRIAGE_TYPE } from '@/triages/record/triageRecord.ts';
+import { REQUEST_TYPE } from '@/triages/record/triageRecord.ts';
 import { contactField, PROJECT_CONNECT_TYPE, TASK_CONNECT_TYPE } from './connect/connectRecord.ts';
 import {
   type NewChoice,
@@ -46,60 +44,42 @@ const newDefaults = ({ customerIds, companyIds }: TRelationTabProps) => ({
   companyId: companyIds[0] ?? null,
 });
 
-/** The contact's triage requests still waiting for review; shown only when there are some. */
-const TriageSection = (props: TRelationTabProps) => {
+/**
+ * The contact's requests waiting in triage: tasks the team hasn't accepted yet, so out of the
+ * tasks above. Shown only when there are some.
+ */
+const RequestSection = (props: TRelationTabProps) => {
   const { t } = useTranslation('operation');
-  const format = useFormat();
-  const { open } = useOpenRecord();
-  const field = contactField(props.contentType);
+  const { customerIds, companyIds } = props;
 
-  useLive(['triages'], [orpc.triages.list.key()]);
+  useLive(['tasks'], [orpc.tasks.triage.key()]);
 
-  const triages = useQuery(
-    orpc.triages.list.queryOptions({
-      input:
-        field === 'customerId'
-          ? { customerId: props.contentId, limit: LIMIT }
-          : { companyId: props.contentId, limit: LIMIT },
-    }),
-  );
+  const requests = useQuery({
+    ...orpc.tasks.triage.queryOptions({ input: { customerIds, companyIds, limit: LIMIT } }),
+    enabled: hasContacts(props),
+  });
 
-  const items = triages.data?.items ?? [];
+  const items = requests.data?.items ?? [];
 
-  // A member who may not view triage sees only their tasks.
-  if (!items.length && (!triages.error || statusOf(triages.error) === 403)) return null;
+  // A member who may not view triage sees only the tasks.
+  if (!items.length && (!requests.error || statusOf(requests.error) === 403)) return null;
 
   return (
     <RelationSection
       icon={<IconInbox />}
-      title={t('triages', 'Triages')}
-      count={triages.data?.totalCount}
+      title={t('requests', 'Requests')}
+      count={requests.data?.totalCount}
     >
-      <RecordRows loading={false} error={triages.error} empty={false}>
-        {items.map((triage) => (
-          <RecordRow
-            key={triage.id}
-            onOpen={() => open({ contentType: TRIAGE_TYPE, contentId: triage.id })}
-            icon={<IconInbox />}
-            name={triage.name}
-            details={
-              <>
-                <RecordDetail icon={<IconClock aria-hidden className="size-3.5" />}>
-                  {t('awaiting-review', 'Awaiting review')}
-                </RecordDetail>
-                <RecordDetail icon={<IconCalendar aria-hidden className="size-3.5" />}>
-                  {format.date(triage.createdAt, 'MMM d')}
-                </RecordDetail>
-              </>
-            }
-          />
+      <RecordRows loading={false} error={requests.error} empty={false}>
+        {items.map((task) => (
+          <TaskRecordRow key={task.id} task={task} assignee={undefined} />
         ))}
       </RecordRows>
     </RelationSection>
   );
 };
 
-/** The contact's tasks, open ones first, with Connect, New (a task or a triage) and Unlink. */
+/** The contact's tasks, open ones first, with Connect, New (a task or a request) and Unlink. */
 const TaskSection = (props: TRelationTabProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
@@ -129,10 +109,10 @@ const TaskSection = (props: TRelationTabProps) => {
       onSelect: () => openNew(TASK_TYPE, newDefaults(props)),
     },
     me.can('triage.create') && {
-      key: 'triage',
+      key: 'request',
       icon: <IconInbox />,
-      label: t('triage', 'Triage'),
-      onSelect: () => openNew(TRIAGE_TYPE, newDefaults(props)),
+      label: t('request', 'Request'),
+      onSelect: () => openNew(REQUEST_TYPE, newDefaults(props)),
     },
   ].filter((choice) => choice !== false);
 
@@ -183,13 +163,13 @@ const TaskSection = (props: TRelationTabProps) => {
 };
 
 /**
- * "Tasks & triages" on a customer or a company: their tasks, then their requests waiting for
- * review. A record opens on top in the same panel.
+ * "Tasks & requests" on a customer or a company: their tasks, then their requests waiting in
+ * triage. A task opens on top in the same panel.
  */
 export const TasksTab = (props: TRelationTabProps) => (
   <div className="flex flex-col gap-2 p-1">
     <TaskSection {...props} />
-    <TriageSection {...props} />
+    <RequestSection {...props} />
   </div>
 );
 

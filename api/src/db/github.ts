@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
-  check,
   foreignKey,
   index,
   integer,
@@ -13,7 +12,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { date, id, timestamps } from './columns.ts';
-import { tasks, teams, triages } from './schema.ts';
+import { tasks, teams } from './schema.ts';
 import { table } from './table.ts';
 
 // GitHub. Each organisation makes its own private GitHub App from Operation's manifest, so its
@@ -110,16 +109,15 @@ export const GITHUB_KINDS = ['issue', 'pull'] as const;
 export const GITHUB_STATES = ['open', 'closed', 'merged'] as const;
 
 /**
- * An issue or pull request on a task or triage request. An issue belongs to one record; a pull
- * request names any number of tasks. The record's issue state follows the task both ways.
+ * An issue or pull request on a task. An issue belongs to one task; a pull request names any
+ * number of tasks. The issue's state follows the task both ways.
  */
 export const githubLinks = table(
   'github_links',
   {
     id: id(),
     orgId: text().notNull(),
-    taskId: text(),
-    triageId: text(),
+    taskId: text().notNull(),
     kind: text({ enum: GITHUB_KINDS }).notNull(),
     /** The installation that reaches the repository; removing it keeps the link, frozen. */
     installationId: bigint({ mode: 'number' }).notNull(),
@@ -152,27 +150,17 @@ export const githubLinks = table(
       columns: [t.orgId, t.taskId],
       foreignColumns: [tasks.orgId, tasks.id],
     }).onDelete('cascade'),
-    foreignKey({
-      name: 'operation_github_links_triage_fkey',
-      columns: [t.orgId, t.triageId],
-      foreignColumns: [triages.orgId, triages.id],
-    }).onDelete('cascade'),
-    check('operation_github_links_one_record', sql`num_nonnulls(${t.taskId}, ${t.triageId}) = 1`),
     uniqueIndex('operation_github_links_issue_key')
       .on(t.orgId, t.repoId, t.number)
       .where(sql`${t.kind} = 'issue'`),
-    // A record has one issue, however many members or jobs open one at once.
+    // A task has one issue, however many members or jobs open one at once.
     uniqueIndex('operation_github_links_task_issue_key')
       .on(t.orgId, t.taskId)
-      .where(sql`${t.kind} = 'issue' and ${t.taskId} is not null`),
-    uniqueIndex('operation_github_links_triage_issue_key')
-      .on(t.orgId, t.triageId)
-      .where(sql`${t.kind} = 'issue' and ${t.triageId} is not null`),
+      .where(sql`${t.kind} = 'issue'`),
     uniqueIndex('operation_github_links_pull_key')
       .on(t.orgId, t.repoId, t.number, t.taskId)
       .where(sql`${t.kind} = 'pull'`),
     index('operation_github_links_task_idx').on(t.orgId, t.taskId),
-    index('operation_github_links_triage_idx').on(t.orgId, t.triageId),
   ],
 );
 

@@ -21,6 +21,7 @@ type RuleContext = { userId: string; teamId: string | undefined };
  */
 const FIELDS = new Map<string, FilterColumn>(
   Object.entries({
+    'subject.name': { type: 'text', expr: tasks.name },
     'subject.statusType': { type: 'select', expr: sql`${tasks.statusType}::text` },
     'subject.priority': { type: 'select', expr: sql`${tasks.priority}::text` },
     'subject.assigneeId': { type: 'member', expr: tasks.assigneeId },
@@ -34,6 +35,7 @@ const FIELDS = new Map<string, FilterColumn>(
     'subject.startDate': { type: 'date', expr: orgDay(tasks.startDate), dateOnly: true },
     'subject.targetDate': { type: 'date', expr: orgDay(tasks.targetDate), dateOnly: true },
     'subject.createdAt': { type: 'date', expr: orgDay(tasks.createdAt), dateOnly: true },
+    'subject.updatedAt': { type: 'date', expr: orgDay(tasks.updatedAt), dateOnly: true },
     'subject.completedAt': {
       type: 'date',
       expr: orgDay(

@@ -8,25 +8,24 @@ import { MemberAvatar } from '~/components/MemberAvatar.tsx';
 import { EmptyState, ErrorState } from '~/components/States.tsx';
 import { taskRef } from '~/lib/format.ts';
 import { type Member, useMembers } from '~/lib/members.ts';
-import type { Triage } from '~/lib/types.ts';
+import type { Task } from '~/lib/types.ts';
 import { useWide } from '~/lib/useWide.ts';
 import { orpc } from '~/orpc.ts';
-import { DECLINED, snoozedUntil } from './record/triageRecord.ts';
+import { snoozedUntil } from './record/triageRecord.ts';
 
-/** What the triage page lists: its team, the bar's filter and search, and the declined toggle. */
+/** What the triage page lists: its team, the bar's filter and search, and the snoozed toggle. */
 export type TriageFilter = {
   teamId: string;
-  includeDeclined: boolean;
   /** Only the snoozed requests; otherwise those asleep stay out. */
   snoozed: boolean;
   filter?: string;
   search?: string;
 };
 
-/** A team's requests, newest first; declined ones only when asked for. */
+/** A team's requests waiting in triage, newest first. */
 export const useTriages = (filter: TriageFilter) =>
   useInfiniteQuery(
-    orpc.triages.list.infiniteOptions({
+    orpc.tasks.triage.infiniteOptions({
       input: (cursor: string | undefined) => ({ ...filter, cursor, limit: 50 }),
       initialPageParam: undefined,
       getNextPageParam: (page) => page.nextCursor ?? undefined,
@@ -41,7 +40,7 @@ const TriageItem = ({
   picked,
   onOpen,
 }: {
-  item: Triage;
+  item: Task;
   teamKey: string;
   author: Member | undefined;
   picked: boolean;
@@ -50,7 +49,6 @@ const TriageItem = ({
   const { t } = useTranslation('operation');
   const format = useFormat();
   const ref = useRef<HTMLButtonElement>(null);
-  const declined = item.status === DECLINED;
   // Asleep as of when the row first drew; a woken request drops the line on the next load.
   const [drawnAt] = useState(Date.now);
   const asleep = snoozedUntil(item, drawnAt);
@@ -71,9 +69,7 @@ const TriageItem = ({
           picked && 'bg-accent',
         )}
       >
-        <span
-          className={cn('flex items-center gap-2 text-sm font-medium', declined && 'opacity-60')}
-        >
+        <span className="flex items-center gap-2 text-sm font-medium">
           <PriorityIcon priority={item.priority} />
           <span className="truncate">{item.name}</span>
         </span>
@@ -83,14 +79,7 @@ const TriageItem = ({
           <span aria-hidden>·</span>
           {format.dateTime(item.createdAt)}
         </span>
-        {declined && (
-          <span className="truncate text-xs text-muted-foreground">
-            {t('declined-because', 'Declined: {{reason}}', {
-              reason: item.declineReason || t('no-reason', 'No reason was given.'),
-            })}
-          </span>
-        )}
-        {!declined && asleep && (
+        {asleep && (
           <span className="truncate text-xs text-muted-foreground">
             {t('snoozed-until', 'Snoozed until {{date}}', { date: format.dateTime(asleep) })}
           </span>
@@ -130,7 +119,6 @@ export type TriageViewProps = {
   current: string | null;
   /** The bar narrows the list: an empty one says nothing matches. */
   filtered: boolean;
-  showDeclined: boolean;
   action: ReactNode;
   onOpen: (id: string) => void;
 };
@@ -139,7 +127,6 @@ export type TriageViewProps = {
 export const TriageStates = ({
   triages,
   filtered,
-  showDeclined,
   action,
   children,
 }: TriageViewProps & { children: ReactNode }) => {
@@ -172,9 +159,7 @@ export const TriageStates = ({
         description={
           filtered
             ? t('no-matching-tasks-hint', 'Clear a filter to see more.')
-            : showDeclined
-              ? t('triage-empty-declined', 'No requests, declined or waiting.')
-              : t('triage-empty-hint', 'New requests to this team land here.')
+            : t('triage-empty-hint', 'New requests to this team land here.')
         }
         action={filtered ? undefined : action}
       />

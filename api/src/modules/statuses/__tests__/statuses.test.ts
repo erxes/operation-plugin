@@ -20,7 +20,7 @@ describe('statuses', () => {
       (status) => status.type,
     );
 
-    // Triage requests aren't tasks, so no status of that type.
+    // A team not taking triage has no Triage status.
     const workflow = Object.values(STATUS_TYPES).filter((type) => type !== STATUS_TYPES.triage);
 
     expect(new Set(types)).toEqual(new Set(workflow));

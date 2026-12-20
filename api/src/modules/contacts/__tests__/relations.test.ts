@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { PROJECT_STATUSES } from '#/db/projectStatus.ts';
-import { projects, STATUS_TYPES, statuses, tasks, teams, triages } from '#/db/schema.ts';
+import { projects, STATUS_TYPES, statuses, tasks, teams } from '#/db/schema.ts';
 import { RELATIONS } from '#/relations.ts';
 import { newOrg } from '#/test/helpers.ts';
 import { CATEGORY, columnsOf, rowsOf } from '#/test/views.ts';
@@ -72,15 +72,33 @@ const seed = async (orgId: string) =>
       },
     ]);
 
-    await tx.insert(triages).values([
-      { orgId, teamId, number: 1, name: 'Help', customerId: 'bat', priority: 1 },
+    const [triage] = await tx
+      .insert(statuses)
+      .values({ orgId, teamId, name: 'Triage', color: '#000', type: STATUS_TYPES.triage })
+      .returning({ id: statuses.id, type: statuses.type });
+
+    const cancelled = made.find((status) => status.type === STATUS_TYPES.cancelled);
+
+    await tx.insert(tasks).values([
       {
         orgId,
         teamId,
-        number: 2,
+        number: 100,
+        name: 'Help',
+        customerId: 'bat',
+        priority: 1,
+        statusId: triage?.id ?? '',
+        statusType: STATUS_TYPES.triage,
+      },
+      {
+        orgId,
+        teamId,
+        number: 101,
         name: 'Spam',
         customerId: 'bat',
-        status: STATUS_TYPES.cancelled,
+        statusId: cancelled?.id ?? '',
+        statusType: STATUS_TYPES.cancelled,
+        declineReason: 'Not ours',
       },
     ]);
   });
@@ -146,10 +164,11 @@ describe('customer relations: the views core’s customer filter reads', () => {
     await seed(orgId);
     await seed(other);
 
-    // The task without a customer is left out; the other organisation's stay there.
+    // The task without a customer and the request waiting in triage are left out, the declined
+    // request is a cancelled task; the other organisation's stay there.
     const tasksOf = await rowsOf(orgId, 'operation_customer_tasks');
 
-    expect(tasksOf).toHaveLength(TYPES.length);
+    expect(tasksOf).toHaveLength(TYPES.length + 1);
     expect(new Set(tasksOf.map((row) => row.org_id))).toEqual(new Set([orgId]));
     expect(tasksOf.filter((row) => row.project)).toMatchObject([
       { record_id: 'bat', team: 'Support', project: 'Project 0', assignee: 'saraa' },

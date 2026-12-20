@@ -4,18 +4,29 @@ import { z } from 'zod';
 import { AUDIT, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { liveSignal, recordAudit } from '#/db/core-functions.ts';
-import { statuses, tasks, templates } from '#/db/schema.ts';
-import { found, conflict, notFound, reads, writes } from '#/orpc.ts';
+import { statuses, STATUS_TYPES, tasks, templates } from '#/db/schema.ts';
+import { found, conflict, notFound, reads, refused, writes } from '#/orpc.ts';
 import { getTeam } from '#/modules/teams/service.ts';
 import { Id, Removed, changesOf } from '#/modules/shared.ts';
 
+/** The types members give statuses; triage's own status comes with triage (`teams/triage.ts`). */
 const StatusType = z.number().int().min(1).max(5);
+
+/** Any status's type, triage too. */
+const AnyStatusType = z.number().int().min(1).max(6);
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 const { orgId, ...columns } = getTableColumns(statuses);
 
 const Status = createSelectSchema(statuses).omit({ orgId: true });
+
+/** Triage's status keeps its type and goes only with triage. */
+const notTriage = (status: { type: number }, what: string) => {
+  if (status.type === STATUS_TYPES.triage) {
+    throw refused(`The Triage status ${what}: turn triage off in the team's settings instead`);
+  }
+};
 
 export const getStatus = async (tx: Tx, id: string) => {
   const [status] = await tx.select(columns).from(statuses).where(eq(statuses.id, id));
@@ -38,8 +49,8 @@ export const firstStatusOf = async (tx: Tx, teamId: string, type: number) => {
 };
 
 /**
- * Refuses taking the team's last status of a type away: new tasks need a to-do status, triage
- * a backlog one, and a task moving teams one of its own type.
+ * Refuses taking the team's last status of a type away: new tasks need a to-do status, accepted
+ * requests a backlog one, and a task moving teams one of its own type.
  */
 const keepOneOfType = async (tx: Tx, status: { id: string; teamId: string; type: number }) => {
   const [other] = await tx
@@ -58,13 +69,13 @@ const keepOneOfType = async (tx: Tx, status: { id: string; teamId: string; type:
   if (!other) throw conflict('The team keeps at least one status of each type');
 };
 
-/** A team's statuses by type (started, unstarted, backlog, completed, cancelled), then order. */
+/** A team's statuses by type (started, unstarted, backlog, completed, cancelled, triage), then order. */
 const list = reads(PERMISSIONS.statusView)
   .route({
     summary:
-      "List a team's task statuses by type (1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled), then order",
+      "List a team's task statuses by type (1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled, 6 triage), then order",
   })
-  .input(z.object({ teamId: Id, type: StatusType.optional() }))
+  .input(z.object({ teamId: Id, type: AnyStatusType.optional() }))
   .output(z.array(Status))
   .handler(async ({ input, context: { tx } }) =>
     tx
@@ -132,7 +143,10 @@ const update = writes(PERMISSIONS.statusManage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const before = await getStatus(tx, id);
 
-    if (fields.type && fields.type !== before.type) await keepOneOfType(tx, before);
+    if (fields.type && fields.type !== before.type) {
+      notTriage(before, 'keeps its type');
+      await keepOneOfType(tx, before);
+    }
 
     const [status] = await tx
       .update(statuses)
@@ -205,6 +219,8 @@ const remove = writes(PERMISSIONS.statusManage)
   .output(Removed)
   .handler(async ({ input, context: { tx, member } }) => {
     const status = await getStatus(tx, input.id);
+
+    notTriage(status, "can't be deleted");
 
     const [used] = await tx
       .select({ id: tasks.id })

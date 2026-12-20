@@ -8,7 +8,6 @@ import { useLive } from '~/lib/live.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { GitHubLinks, Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { notAccepted } from '~/modules/triages/record/triageRecord.ts';
 import { addOperationStyles } from '~/pluginStyles.ts';
 import { branchName } from './github.ts';
 import { LinkRow } from './LinkRow.tsx';
@@ -200,27 +199,6 @@ export const TaskGitHub = ({
         <Links data={links.data} canUnlink={!disabled} />
         {!disabled && <TaskActions task={task} teamKey={teamKey} data={links.data} />}
       </div>
-    </PanelSection>
-  );
-};
-
-/** A triage request's issue, read-only: accepting it moves the link to the task. */
-export const TriageGitHub = ({ triageId }: { triageId: string }) => {
-  const input = { triageId };
-
-  // Accepting the request removes it, so its links are asked for no more (they move to the task).
-  const links = useQuery({
-    ...orpc.github.triageLinks.queryOptions({ input }),
-    enabled: notAccepted(triageId),
-  });
-
-  useLive([`github.${triageId}`], [orpc.github.triageLinks.key({ input })]);
-
-  if (!links.data || links.data.links.length === 0) return null;
-
-  return (
-    <PanelSection title="GitHub" icon={IconBrandGithub} nested>
-      <Links data={links.data} canUnlink={false} />
     </PanelSection>
   );
 };

@@ -53,17 +53,17 @@ describe('another organisation', () => {
         () => call(router.tasks.setProperties, { id: a.task.id, patch: {} }, by),
       ],
       ['tasks.import', () => call(router.tasks.import, { teamId: a.team.id, rows: [row] }, by)],
-      ['triages.get', () => call(router.triages.get, { id: a.triage.id }, by)],
+      ['tasks.request', () => call(router.tasks.request, { teamId: a.team.id, name: 'Mine' }, by)],
       [
-        'triages.create',
-        () => call(router.triages.create, { teamId: a.team.id, name: 'Mine' }, by),
+        'tasks.decline',
+        () => call(router.tasks.decline, { id: a.triage.id, reason: 'Not ours' }, by),
       ],
-      ['triages.update', () => call(router.triages.update, { id: a.triage.id, name: 'Mine' }, by)],
+      ['tasks.accept', () => call(router.tasks.accept, { id: a.triage.id }, by)],
       [
-        'triages.decline',
-        () => call(router.triages.decline, { id: a.triage.id, reason: 'Not ours' }, by),
+        'tasks.markDuplicate',
+        () => call(router.tasks.markDuplicate, { id: a.triage.id, taskId: a.task.id }, by),
       ],
-      ['triages.accept', () => call(router.triages.accept, { id: a.triage.id }, by)],
+      ['tasks.snooze', () => call(router.tasks.snooze, { id: a.triage.id, until: null }, by)],
       ['projects.get', () => call(router.projects.get, { id: a.project.id }, by)],
       [
         'projects.create',
@@ -156,7 +156,7 @@ describe('another organisation', () => {
     expect(
       await call(router.tasks.updateMany, { ids: [a.task.id], changes: { priority: 1 } }, by),
     ).toEqual([]);
-    expect(await call(router.triages.list, { teamId: a.team.id }, by)).toMatchObject({
+    expect(await call(router.tasks.triage, { teamId: a.team.id }, by)).toMatchObject({
       items: [],
       totalCount: 0,
     });

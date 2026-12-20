@@ -124,7 +124,7 @@ describe('what tasks and projects take', () => {
       call(router.projects.create, { name: 'P', teamIds: [team.id], tagIds: [tag.id] }, as(lead)),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(
-      call(router.triages.create, { teamId: team.id, name: 'R', tagIds: [tag.id] }, as(lead)),
+      call(router.tasks.request, { teamId: team.id, name: 'R', tagIds: [tag.id] }, as(lead)),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 

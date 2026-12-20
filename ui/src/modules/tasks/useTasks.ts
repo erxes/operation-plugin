@@ -9,6 +9,7 @@ import { useLive } from '~/lib/live.ts';
 import {
   type Status,
   STATUS_TYPE_ORDER,
+  STATUS_TYPES,
   type Task,
   type TaskFilter,
   type TaskPage,
@@ -141,6 +142,12 @@ export const useTeamStatuses = (teamIds: string[]) => {
   });
 
   return new Map(
-    ids.map((teamId, index) => [teamId, (results[index]?.data ?? []).toSorted(byTypeOrder)]),
+    // Requests waiting in triage stay out of boards and lists: the triage page has them.
+    ids.map((teamId, index) => [
+      teamId,
+      (results[index]?.data ?? [])
+        .filter((status) => status.type !== STATUS_TYPES.triage)
+        .toSorted(byTypeOrder),
+    ]),
   );
 };

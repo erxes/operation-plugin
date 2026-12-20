@@ -18,10 +18,9 @@ import { taskScheduleProcedures } from '#/modules/tasks/schedule.ts';
 import { subscriberProcedures } from '#/modules/tasks/subscribers.ts';
 import { taskProcedures } from '#/modules/tasks/tasks.ts';
 import { taskTransferProcedures } from '#/modules/tasks/transfer.ts';
+import { triageProcedures } from '#/modules/tasks/triage.ts';
 import { teamProcedures } from '#/modules/teams/teams.ts';
 import { templateProcedures } from '#/modules/templates/templates.ts';
-import { triageReviewProcedures } from '#/modules/triages/review.ts';
-import { triageProcedures } from '#/modules/triages/triages.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
@@ -37,8 +36,8 @@ export const router = {
     ...relationProcedures,
     ...subscriberProcedures,
     ...archiveProcedures,
+    ...triageProcedures,
   },
-  triages: { ...triageProcedures, ...triageReviewProcedures },
   initiatives: initiativeProcedures,
   projects: { ...projectProcedures, ...projectTransferProcedures, ...projectUpdateProcedures },
   milestones: milestoneProcedures,

@@ -8,6 +8,7 @@ import {
   STATUS_TYPE_COLORS,
   STATUS_TYPE_LABELS,
   STATUS_TYPE_ORDER,
+  STATUS_TYPES,
   type Team,
 } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -26,14 +27,18 @@ export type Variant = {
   display?: ReactNode;
 };
 
-/** A team's statuses in board order: type (backlog first), then the team's order. */
-export const useStatusOptions = (teamId: string | undefined) => {
+/**
+ * A team's statuses in board order: type (backlog first), then the team's order. Triage's own
+ * status only as `keepId`, the request a picker shows: accepting moves it on (`TriageReview.tsx`).
+ */
+export const useStatusOptions = (teamId: string | undefined, keepId?: string) => {
   const { data = [] } = useQuery({
     ...orpc.statuses.list.queryOptions({ input: { teamId: teamId ?? '' } }),
     enabled: Boolean(teamId),
   });
 
   return data
+    .filter((status) => status.type !== STATUS_TYPES.triage || status.id === keepId)
     .toSorted(
       (a, b) =>
         STATUS_TYPE_ORDER.indexOf(a.type) - STATUS_TYPE_ORDER.indexOf(b.type) || a.order - b.order,
@@ -100,7 +105,7 @@ export const StatusPicker = ({
       label={t('status', 'Status')}
       value={value}
       onChange={(id) => id && onChange(id)}
-      options={useStatusOptions(teamId)}
+      options={useStatusOptions(teamId, value)}
     />
   );
 };

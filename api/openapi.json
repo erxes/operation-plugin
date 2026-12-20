@@ -288,14 +288,14 @@
                   },
                   "statusNames": {
                     "type": "array",
-                    "maxItems": 5,
+                    "maxItems": 6,
                     "items": {
                       "type": "object",
                       "properties": {
                         "type": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 5
+                          "maximum": 6
                         },
                         "name": {
                           "type": "string",
@@ -398,7 +398,7 @@
     "/teams/update": {
       "post": {
         "operationId": "teams.update",
-        "summary": "Update a team's name, icon, estimates, cycles or triage; estimates off clears tasks' points",
+        "summary": "Update a team's name, icon, estimates, cycles or triage; triage on adds its Triage status, off moves waiting requests to the backlog; estimates off clears tasks' points",
         "requestBody": {
           "required": true,
           "content": {
@@ -533,7 +533,7 @@
     "/teams/remove": {
       "post": {
         "operationId": "teams.remove",
-        "summary": "Delete a team for good with its statuses, cycles, tasks, triage and own projects; audited",
+        "summary": "Delete a team for good with its statuses, cycles, tasks and own projects; audited",
         "requestBody": {
           "required": true,
           "content": {
@@ -827,7 +827,7 @@
     "/statuses/list": {
       "post": {
         "operationId": "statuses.list",
-        "summary": "List a team's task statuses by type (1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled), then order",
+        "summary": "List a team's task statuses by type (1 started, 2 unstarted, 3 backlog, 4 completed, 5 cancelled, 6 triage), then order",
         "requestBody": {
           "required": true,
           "content": {
@@ -843,7 +843,7 @@
                   "type": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 5
+                    "maximum": 6
                   }
                 },
                 "required": [
@@ -1644,6 +1644,28 @@
                               }
                             ]
                           },
+                          "declineReason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snoozedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "sortOrder": {
                             "type": "number",
                             "minimum": -140737488355328,
@@ -1690,6 +1712,8 @@
                           "estimatePoint",
                           "parentId",
                           "archivedAt",
+                          "declineReason",
+                          "snoozedUntil",
                           "sortOrder",
                           "propertiesData",
                           "createdAt",
@@ -2117,6 +2141,28 @@
                         }
                       ]
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "sortOrder": {
                       "type": "number",
                       "minimum": -140737488355328,
@@ -2163,6 +2209,8 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
                     "sortOrder",
                     "propertiesData",
                     "createdAt",
@@ -2645,6 +2693,28 @@
                         }
                       ]
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "sortOrder": {
                       "type": "number",
                       "minimum": -140737488355328,
@@ -2691,6 +2761,8 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
                     "sortOrder",
                     "propertiesData",
                     "createdAt",
@@ -3081,6 +3153,28 @@
                         }
                       ]
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "sortOrder": {
                       "type": "number",
                       "minimum": -140737488355328,
@@ -3127,6 +3221,8 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
                     "sortOrder",
                     "propertiesData",
                     "createdAt",
@@ -3482,6 +3578,28 @@
                           }
                         ]
                       },
+                      "declineReason": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "snoozedUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "sortOrder": {
                         "type": "number",
                         "minimum": -140737488355328,
@@ -3528,6 +3646,8 @@
                       "estimatePoint",
                       "parentId",
                       "archivedAt",
+                      "declineReason",
+                      "snoozedUntil",
                       "sortOrder",
                       "propertiesData",
                       "createdAt",
@@ -4265,6 +4385,28 @@
                         }
                       ]
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "sortOrder": {
                       "type": "number",
                       "minimum": -140737488355328,
@@ -4311,6 +4453,8 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
                     "sortOrder",
                     "propertiesData",
                     "createdAt",
@@ -4617,6 +4761,28 @@
                               }
                             ]
                           },
+                          "declineReason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snoozedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "sortOrder": {
                             "type": "number",
                             "minimum": -140737488355328,
@@ -4663,6 +4829,8 @@
                           "estimatePoint",
                           "parentId",
                           "archivedAt",
+                          "declineReason",
+                          "snoozedUntil",
                           "sortOrder",
                           "propertiesData",
                           "createdAt",
@@ -5802,10 +5970,10 @@
         ]
       }
     },
-    "/triages/list": {
+    "/tasks/triage": {
       "post": {
-        "operationId": "triages.list",
-        "summary": "List triage requests newest first, a page at a time with a total count; filter by team, search, creator, customer, company; snoozed ones only with snoozed",
+        "operationId": "tasks.triage",
+        "summary": "List the requests waiting in triage, newest first, with a total count; filter by team, contact, filter or search; snoozed ones only with snoozed",
         "requestBody": {
           "required": true,
           "content": {
@@ -5813,6 +5981,36 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "customerIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "companyIds": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "filter": {
+                    "type": "string"
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "cursor": {
                     "type": "string",
                     "maxLength": 4000
@@ -5823,40 +6021,9 @@
                     "maximum": 100,
                     "default": 50
                   },
-                  "teamId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "search": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
-                  "createdBy": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "customerId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "companyId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "includeDeclined": {
-                    "type": "boolean",
-                    "default": false
-                  },
                   "snoozed": {
                     "type": "boolean",
                     "default": false
-                  },
-                  "filter": {
-                    "type": "string"
                   }
                 }
               }
@@ -5900,32 +6067,15 @@
                               }
                             ]
                           },
-                          "status": {
+                          "statusId": {
+                            "type": "string"
+                          },
+                          "statusType": {
                             "type": "integer",
                             "minimum": -2147483648,
                             "maximum": 2147483647
                           },
-                          "declineReason": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "duplicateOfId": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "snoozedUntil": {
+                          "statusChangedAt": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -5941,6 +6091,26 @@
                             "type": "integer",
                             "minimum": -2147483648,
                             "maximum": 2147483647
+                          },
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdBy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "tagIds": {
                             "type": "array",
@@ -5968,7 +6138,31 @@
                               }
                             ]
                           },
-                          "createdBy": {
+                          "startDate": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "targetDate": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "cycleId": {
                             "anyOf": [
                               {
                                 "type": "string"
@@ -5977,6 +6171,94 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "projectId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "milestoneId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "estimatePoint": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "parentId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "archivedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "declineReason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snoozedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sortOrder": {
+                            "type": "number",
+                            "minimum": -140737488355328,
+                            "maximum": 140737488355327
+                          },
+                          "propertiesData": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
                           },
                           "createdAt": {
                             "type": "string",
@@ -5995,15 +6277,27 @@
                           "number",
                           "name",
                           "description",
-                          "status",
-                          "declineReason",
-                          "duplicateOfId",
-                          "snoozedUntil",
+                          "statusId",
+                          "statusType",
+                          "statusChangedAt",
                           "priority",
+                          "assigneeId",
+                          "createdBy",
                           "tagIds",
                           "customerId",
                           "companyId",
-                          "createdBy",
+                          "startDate",
+                          "targetDate",
+                          "cycleId",
+                          "projectId",
+                          "milestoneId",
+                          "estimatePoint",
+                          "parentId",
+                          "archivedAt",
+                          "declineReason",
+                          "snoozedUntil",
+                          "sortOrder",
+                          "propertiesData",
                           "createdAt",
                           "updatedAt"
                         ]
@@ -6043,10 +6337,10 @@
         "x-erxes-reads": true
       }
     },
-    "/triages/get": {
+    "/tasks/request": {
       "post": {
-        "operationId": "triages.get",
-        "summary": "Get one triage request by id",
+        "operationId": "tasks.request",
+        "summary": "Send a request to a team that takes triage: a task numbered next in its Triage status; notifies the team's other members",
         "requestBody": {
           "required": true,
           "content": {
@@ -6054,185 +6348,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "teamId": {
-                      "type": "string"
-                    },
-                    "number": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "description": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "declineReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duplicateOfId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "snoozedUntil": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "priority": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "tagIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "customerId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "companyId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdBy": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "teamId",
-                    "number",
-                    "name",
-                    "description",
-                    "status",
-                    "declineReason",
-                    "duplicateOfId",
-                    "snoozedUntil",
-                    "priority",
-                    "tagIds",
-                    "customerId",
-                    "companyId",
-                    "createdBy",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-erxes-permissions": [
-          "operation.triage.view"
-        ],
-        "x-erxes-reads": true
-      }
-    },
-    "/triages/create": {
-      "post": {
-        "operationId": "triages.create",
-        "summary": "Send a numbered triage request to a team that takes triage; notifies the team's other members",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  },
                   "description": {
                     "anyOf": [
                       {
@@ -6286,11 +6401,16 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                   }
                 },
                 "required": [
-                  "name",
-                  "teamId"
+                  "teamId",
+                  "name"
                 ]
               }
             }
@@ -6328,32 +6448,15 @@
                         }
                       ]
                     },
-                    "status": {
+                    "statusId": {
+                      "type": "string"
+                    },
+                    "statusType": {
                       "type": "integer",
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
-                    "declineReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duplicateOfId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "snoozedUntil": {
+                    "statusChangedAt": {
                       "anyOf": [
                         {
                           "type": "string",
@@ -6369,6 +6472,26 @@
                       "type": "integer",
                       "minimum": -2147483648,
                       "maximum": 2147483647
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "tagIds": {
                       "type": "array",
@@ -6396,7 +6519,31 @@
                         }
                       ]
                     },
-                    "createdBy": {
+                    "startDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cycleId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -6405,6 +6552,94 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "milestoneId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "estimatePoint": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
+                    "propertiesData": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
                     },
                     "createdAt": {
                       "type": "string",
@@ -6423,15 +6658,27 @@
                     "number",
                     "name",
                     "description",
-                    "status",
-                    "declineReason",
-                    "duplicateOfId",
-                    "snoozedUntil",
+                    "statusId",
+                    "statusType",
+                    "statusChangedAt",
                     "priority",
+                    "assigneeId",
+                    "createdBy",
                     "tagIds",
                     "customerId",
                     "companyId",
-                    "createdBy",
+                    "startDate",
+                    "targetDate",
+                    "cycleId",
+                    "projectId",
+                    "milestoneId",
+                    "estimatePoint",
+                    "parentId",
+                    "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
+                    "sortOrder",
+                    "propertiesData",
                     "createdAt",
                     "updatedAt"
                   ]
@@ -6445,416 +6692,10 @@
         ]
       }
     },
-    "/triages/update": {
+    "/tasks/accept": {
       "post": {
-        "operationId": "triages.update",
-        "summary": "Change a triage request's name, description, priority, tags, customer or company",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  },
-                  "description": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 200000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "priority": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 4
-                  },
-                  "tagIds": {
-                    "type": "array",
-                    "maxItems": 500,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
-                    }
-                  },
-                  "customerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "companyId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "teamId": {
-                      "type": "string"
-                    },
-                    "number": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "description": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "declineReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duplicateOfId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "snoozedUntil": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "priority": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "tagIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "customerId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "companyId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdBy": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "teamId",
-                    "number",
-                    "name",
-                    "description",
-                    "status",
-                    "declineReason",
-                    "duplicateOfId",
-                    "snoozedUntil",
-                    "priority",
-                    "tagIds",
-                    "customerId",
-                    "companyId",
-                    "createdBy",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-erxes-permissions": [
-          "operation.triage.update"
-        ]
-      }
-    },
-    "/triages/decline": {
-      "post": {
-        "operationId": "triages.decline",
-        "summary": "Decline a triage request with a reason; it is kept, not deleted, and the decline is audited",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2000
-                  }
-                },
-                "required": [
-                  "id",
-                  "reason"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "teamId": {
-                      "type": "string"
-                    },
-                    "number": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "description": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "declineReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duplicateOfId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "snoozedUntil": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "priority": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "tagIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "customerId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "companyId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdBy": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "teamId",
-                    "number",
-                    "name",
-                    "description",
-                    "status",
-                    "declineReason",
-                    "duplicateOfId",
-                    "snoozedUntil",
-                    "priority",
-                    "tagIds",
-                    "customerId",
-                    "companyId",
-                    "createdBy",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-erxes-permissions": [
-          "operation.triage.update"
-        ]
-      }
-    },
-    "/triages/accept": {
-      "post": {
-        "operationId": "triages.accept",
-        "summary": "Accept a triage request: it becomes a task with the same id in statusId or the team's first status of statusType, optionally assigned and in a project or cycle",
+        "operationId": "tasks.accept",
+        "summary": "Accept a request waiting in triage: it keeps its number and moves to statusId or the team's first status of statusType (backlog by default), optionally assigned and in a project or cycle",
         "requestBody": {
           "required": true,
           "content": {
@@ -7116,6 +6957,28 @@
                         }
                       ]
                     },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "sortOrder": {
                       "type": "number",
                       "minimum": -140737488355328,
@@ -7162,6 +7025,8 @@
                     "estimatePoint",
                     "parentId",
                     "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
                     "sortOrder",
                     "propertiesData",
                     "createdAt",
@@ -7177,10 +7042,316 @@
         ]
       }
     },
-    "/triages/markDuplicate": {
+    "/tasks/decline": {
       "post": {
-        "operationId": "triages.markDuplicate",
-        "summary": "Decline a triage request as a duplicate of a task; its requester follows the task and hears of it",
+        "operationId": "tasks.decline",
+        "summary": "Decline a request waiting in triage with a reason: it is cancelled, not deleted, its requester hears why, and the decline is audited",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "teamId": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "statusId": {
+                      "type": "string"
+                    },
+                    "statusType": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "statusChangedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tagIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "customerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "companyId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cycleId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "milestoneId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "estimatePoint": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
+                    "propertiesData": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "teamId",
+                    "number",
+                    "name",
+                    "description",
+                    "statusId",
+                    "statusType",
+                    "statusChangedAt",
+                    "priority",
+                    "assigneeId",
+                    "createdBy",
+                    "tagIds",
+                    "customerId",
+                    "companyId",
+                    "startDate",
+                    "targetDate",
+                    "cycleId",
+                    "projectId",
+                    "milestoneId",
+                    "estimatePoint",
+                    "parentId",
+                    "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
+                    "sortOrder",
+                    "propertiesData",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "operation.triage.update"
+        ]
+      }
+    },
+    "/tasks/markDuplicate": {
+      "post": {
+        "operationId": "tasks.markDuplicate",
+        "summary": "Decline a request waiting in triage as a duplicate of a task: it is cancelled and related to it, and its requester follows that task and hears of it",
         "requestBody": {
           "required": true,
           "content": {
@@ -7239,32 +7410,15 @@
                         }
                       ]
                     },
-                    "status": {
+                    "statusId": {
+                      "type": "string"
+                    },
+                    "statusType": {
                       "type": "integer",
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
-                    "declineReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duplicateOfId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "snoozedUntil": {
+                    "statusChangedAt": {
                       "anyOf": [
                         {
                           "type": "string",
@@ -7280,6 +7434,26 @@
                       "type": "integer",
                       "minimum": -2147483648,
                       "maximum": 2147483647
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "tagIds": {
                       "type": "array",
@@ -7307,7 +7481,31 @@
                         }
                       ]
                     },
-                    "createdBy": {
+                    "startDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cycleId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -7316,6 +7514,94 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "milestoneId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "estimatePoint": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
+                    "propertiesData": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
                     },
                     "createdAt": {
                       "type": "string",
@@ -7334,15 +7620,27 @@
                     "number",
                     "name",
                     "description",
-                    "status",
-                    "declineReason",
-                    "duplicateOfId",
-                    "snoozedUntil",
+                    "statusId",
+                    "statusType",
+                    "statusChangedAt",
                     "priority",
+                    "assigneeId",
+                    "createdBy",
                     "tagIds",
                     "customerId",
                     "companyId",
-                    "createdBy",
+                    "startDate",
+                    "targetDate",
+                    "cycleId",
+                    "projectId",
+                    "milestoneId",
+                    "estimatePoint",
+                    "parentId",
+                    "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
+                    "sortOrder",
+                    "propertiesData",
                     "createdAt",
                     "updatedAt"
                   ]
@@ -7356,10 +7654,10 @@
         ]
       }
     },
-    "/triages/snooze": {
+    "/tasks/snooze": {
       "post": {
-        "operationId": "triages.snooze",
-        "summary": "Snooze a triage request until a time: it leaves the inbox and comes back then; null wakes it now",
+        "operationId": "tasks.snooze",
+        "summary": "Snooze a request waiting in triage until a time: it leaves the inbox and comes back then; null wakes it now",
         "requestBody": {
           "required": true,
           "content": {
@@ -7425,32 +7723,15 @@
                         }
                       ]
                     },
-                    "status": {
+                    "statusId": {
+                      "type": "string"
+                    },
+                    "statusType": {
                       "type": "integer",
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
-                    "declineReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duplicateOfId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "snoozedUntil": {
+                    "statusChangedAt": {
                       "anyOf": [
                         {
                           "type": "string",
@@ -7466,6 +7747,26 @@
                       "type": "integer",
                       "minimum": -2147483648,
                       "maximum": 2147483647
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "tagIds": {
                       "type": "array",
@@ -7493,7 +7794,31 @@
                         }
                       ]
                     },
-                    "createdBy": {
+                    "startDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "targetDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cycleId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -7502,6 +7827,94 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "milestoneId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "estimatePoint": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "declineReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "snoozedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "number",
+                      "minimum": -140737488355328,
+                      "maximum": 140737488355327
+                    },
+                    "propertiesData": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
                     },
                     "createdAt": {
                       "type": "string",
@@ -7520,15 +7933,27 @@
                     "number",
                     "name",
                     "description",
-                    "status",
-                    "declineReason",
-                    "duplicateOfId",
-                    "snoozedUntil",
+                    "statusId",
+                    "statusType",
+                    "statusChangedAt",
                     "priority",
+                    "assigneeId",
+                    "createdBy",
                     "tagIds",
                     "customerId",
                     "companyId",
-                    "createdBy",
+                    "startDate",
+                    "targetDate",
+                    "cycleId",
+                    "projectId",
+                    "milestoneId",
+                    "estimatePoint",
+                    "parentId",
+                    "archivedAt",
+                    "declineReason",
+                    "snoozedUntil",
+                    "sortOrder",
+                    "propertiesData",
                     "createdAt",
                     "updatedAt"
                   ]
@@ -15570,7 +15995,7 @@
     "/tags/remove": {
       "post": {
         "operationId": "tags.remove",
-        "summary": "Delete a tag for good and take it off every task, triage request and project",
+        "summary": "Delete a tag for good and take it off every task and project",
         "requestBody": {
           "required": true,
           "content": {
@@ -16569,24 +16994,7 @@
                             "type": "string"
                           },
                           "taskId": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "triageId": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": "string"
                           },
                           "kind": {
                             "enum": [
@@ -16705,7 +17113,6 @@
                         "required": [
                           "id",
                           "taskId",
-                          "triageId",
                           "kind",
                           "installationId",
                           "repoId",
@@ -16767,248 +17174,6 @@
         "x-erxes-reads": true
       }
     },
-    "/github/triageLinks": {
-      "post": {
-        "operationId": "github.triageLinks",
-        "summary": "Get a triage request's GitHub links, its team's repos, and if GitHub is connected",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "triageId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
-                  }
-                },
-                "required": [
-                  "triageId"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "connected": {
-                      "type": "boolean"
-                    },
-                    "links": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "taskId": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "triageId": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "kind": {
-                            "enum": [
-                              "issue",
-                              "pull"
-                            ],
-                            "type": "string"
-                          },
-                          "installationId": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "repoId": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "repoFullName": {
-                            "type": "string"
-                          },
-                          "number": {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
-                          },
-                          "url": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "state": {
-                            "enum": [
-                              "open",
-                              "closed",
-                              "merged"
-                            ],
-                            "type": "string"
-                          },
-                          "stateReason": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "draft": {
-                            "type": "boolean"
-                          },
-                          "authorLogin": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "authorAvatarUrl": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "branch": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "review": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "closes": {
-                            "type": "boolean"
-                          },
-                          "manual": {
-                            "type": "boolean"
-                          },
-                          "githubUpdatedAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "taskId",
-                          "triageId",
-                          "kind",
-                          "installationId",
-                          "repoId",
-                          "repoFullName",
-                          "number",
-                          "url",
-                          "title",
-                          "state",
-                          "stateReason",
-                          "draft",
-                          "authorLogin",
-                          "authorAvatarUrl",
-                          "branch",
-                          "review",
-                          "closes",
-                          "manual",
-                          "githubUpdatedAt",
-                          "createdAt",
-                          "updatedAt"
-                        ]
-                      }
-                    },
-                    "repos": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "fullName": {
-                            "type": "string"
-                          },
-                          "createIssues": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "fullName",
-                          "createIssues"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "connected",
-                    "links",
-                    "repos"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-erxes-permissions": [
-          "operation.triage.view"
-        ],
-        "x-erxes-reads": true
-      }
-    },
     "/github/createIssue": {
       "post": {
         "operationId": "github.createIssue",
@@ -17051,24 +17216,7 @@
                       "type": "string"
                     },
                     "taskId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "triageId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": "string"
                     },
                     "kind": {
                       "enum": [
@@ -17187,7 +17335,6 @@
                   "required": [
                     "id",
                     "taskId",
-                    "triageId",
                     "kind",
                     "installationId",
                     "repoId",
@@ -17259,24 +17406,7 @@
                       "type": "string"
                     },
                     "taskId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "triageId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": "string"
                     },
                     "kind": {
                       "enum": [
@@ -17395,7 +17525,6 @@
                   "required": [
                     "id",
                     "taskId",
-                    "triageId",
                     "kind",
                     "installationId",
                     "repoId",
@@ -17429,7 +17558,7 @@
     "/github/unlink": {
       "post": {
         "operationId": "github.unlink",
-        "summary": "Remove a GitHub link from a task or triage request; GitHub is untouched",
+        "summary": "Remove a GitHub link from a task; GitHub is untouched",
         "requestBody": {
           "required": true,
           "content": {

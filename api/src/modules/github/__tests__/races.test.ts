@@ -34,7 +34,7 @@ describe('GitHub deliveries that race or arrive out of order', () => {
     await world.webhook(orgId, 'issues', issueEvent('opened', issue), { delivery: 'race-b' });
     await world.runJobs(orgId, true);
 
-    expect((await call(router.triages.list, { teamId: team.id }, as(admin))).items).toHaveLength(1);
+    expect((await call(router.tasks.triage, { teamId: team.id }, as(admin))).items).toHaveLength(1);
   });
 
   it('follow a close delivered after the rename that came later, and a changed close reason', async () => {

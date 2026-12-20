@@ -79,19 +79,13 @@ change(
 
 change(P.taskRemove, 'tasks.remove', 'tasks.removeMany', 'templates.remove');
 
-read(P.triageView, 'triages.list', 'triages.get');
+read(P.triageView, 'tasks.triage');
 
-change(P.triageCreate, 'triages.create');
+change(P.triageCreate, 'tasks.request');
 
-change(
-  P.triageUpdate,
-  'triages.update',
-  'triages.decline',
-  'triages.markDuplicate',
-  'triages.snooze',
-);
+change(P.triageUpdate, 'tasks.decline', 'tasks.markDuplicate', 'tasks.snooze');
 
-change(P.triageConvert, 'triages.accept');
+change(P.triageConvert, 'tasks.accept');
 
 read(
   P.projectView,
@@ -160,8 +154,6 @@ change(
 );
 
 read(P.taskView, 'github.taskLinks');
-
-read(P.triageView, 'github.triageLinks');
 
 change(P.taskUpdate, 'github.createIssue', 'github.link', 'github.unlink');
 

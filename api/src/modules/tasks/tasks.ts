@@ -1,9 +1,9 @@
 import { FilterParam } from '@erxes/plugin-sdk/filter';
-import { and, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gt, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS, TIMELINES } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { tasks } from '#/db/schema.ts';
+import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import {
   checkNewProperties,
   FieldValues,
@@ -47,8 +47,28 @@ export const TaskFilter = z.object({
 
 export type TaskFilter = z.infer<typeof TaskFilter>;
 
-export const taskConditions = (userId: string, filter: TaskFilter): SQL | undefined =>
+/** The triage inbox: requests waiting now, or those snoozed until later. */
+export type Inbox = 'waiting' | 'snoozed';
+
+/** Requests waiting in triage stay out of every list but the inbox (`triage.ts`). */
+const inTriage = (inbox: Inbox | undefined) => {
+  if (!inbox) return ne(tasks.statusType, STATUS_TYPES.triage);
+
+  const asleep = gt(tasks.snoozedUntil, sql`now()`);
+
+  return and(
+    eq(tasks.statusType, STATUS_TYPES.triage),
+    inbox === 'snoozed' ? asleep : sql`not coalesce(${asleep}, false)`,
+  );
+};
+
+export const taskConditions = (
+  userId: string,
+  filter: TaskFilter,
+  inbox?: Inbox,
+): SQL | undefined =>
   and(
+    inTriage(inbox),
     filter.archived ? isNotNull(tasks.archivedAt) : isNull(tasks.archivedAt),
     filter.search ? ilike(tasks.name, contains(filter.search)) : undefined,
     filter.parentId ? eq(tasks.parentId, filter.parentId) : undefined,

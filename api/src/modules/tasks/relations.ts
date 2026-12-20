@@ -139,6 +139,41 @@ const relations = reads(PERMISSIONS.taskView)
  * Relates two tasks, replacing a relation they already had. Marking a task a duplicate cancels
  * it.
  */
+export const relateTasks = async (
+  tx: Tx,
+  actor: Actor & { userId: string },
+  task: Task,
+  other: Task,
+  asked: z.infer<typeof NewRelation>,
+) => {
+  if (task.id === other.id) throw refused("A task can't relate to itself");
+
+  const [from, to] = asked === 'blocked_by' ? [other, task] : [task, other];
+  const type = asked === 'blocked_by' ? 'blocks' : asked;
+
+  await tx
+    .delete(taskRelations)
+    .where(
+      or(
+        and(eq(taskRelations.taskId, task.id), eq(taskRelations.relatedId, other.id)),
+        and(eq(taskRelations.taskId, other.id), eq(taskRelations.relatedId, task.id)),
+      ),
+    );
+  await tx.insert(taskRelations).values({
+    orgId: actor.orgId,
+    taskId: from.id,
+    relatedId: to.id,
+    type,
+    createdBy: actor.userId,
+  });
+
+  await publishRelation(tx, actor, { type, from, to }, false);
+
+  if (type === 'duplicate') await closeDuplicate(tx, actor, task);
+
+  await liveSignal(tx, actor.orgId, 'tasks', `task.${task.id}`, `task.${other.id}`);
+};
+
 const relate = writes(PERMISSIONS.taskUpdate)
   .route({
     summary:
@@ -148,34 +183,8 @@ const relate = writes(PERMISSIONS.taskUpdate)
   .output(z.array(Relation))
   .handler(async ({ input, context: { tx, member } }) => {
     const task = await getTask(tx, input.id);
-    const other = await getTask(tx, input.relatedId);
 
-    if (task.id === other.id) throw refused("A task can't relate to itself");
-
-    const [from, to] = input.type === 'blocked_by' ? [other, task] : [task, other];
-    const type = input.type === 'blocked_by' ? 'blocks' : input.type;
-
-    await tx
-      .delete(taskRelations)
-      .where(
-        or(
-          and(eq(taskRelations.taskId, task.id), eq(taskRelations.relatedId, other.id)),
-          and(eq(taskRelations.taskId, other.id), eq(taskRelations.relatedId, task.id)),
-        ),
-      );
-    await tx.insert(taskRelations).values({
-      orgId: member.orgId,
-      taskId: from.id,
-      relatedId: to.id,
-      type,
-      createdBy: member.userId,
-    });
-
-    await publishRelation(tx, member, { type, from, to }, false);
-
-    if (type === 'duplicate') await closeDuplicate(tx, member, task);
-
-    await liveSignal(tx, member.orgId, 'tasks', `task.${task.id}`, `task.${other.id}`);
+    await relateTasks(tx, member, task, await getTask(tx, input.relatedId), input.type);
 
     return relationsOf(tx, task.id);
   });

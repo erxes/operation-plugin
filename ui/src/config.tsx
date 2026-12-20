@@ -45,11 +45,8 @@ import {
   TaskSubTasksTab,
   TasksTab,
   TaskTitle,
-  TriageActions,
-  TriageDescriptionTab,
-  TriageDetail,
-  TriageNew,
-  TriageTitle,
+  RequestDetail,
+  RequestNew,
 } from './recordSlots.ts';
 import { SETTINGS_PAGES } from '@/settings/settingsPages.ts';
 import {
@@ -66,12 +63,7 @@ import {
   taskPath,
   taskDataFields,
 } from '@/tasks/record/taskRecord.ts';
-import {
-  TRIAGE_TIMELINE,
-  TRIAGE_TYPE,
-  triageContacts,
-  triagePath,
-} from '@/triages/record/triageRecord.ts';
+import { REQUEST_TYPE } from '@/triages/record/triageRecord.ts';
 
 // The config's words, which core shows in the member's language: the English is the key.
 getI18n().addResourceBundle(
@@ -95,7 +87,8 @@ getI18n().addResourceBundle(
     Tags: 'Шошго',
     General: 'Ерөнхий',
     Description: 'Тайлбар',
-    'Tasks & triages': 'Даалгавар ба хүсэлт',
+    'Tasks & requests': 'Даалгавар ба хүсэлт',
+    'New request': 'Шинэ хүсэлт',
     'Task connection': 'Даалгаврын холбоос',
     'Project connection': 'Төслийн холбоос',
     'Connect task': 'Даалгавар холбох',
@@ -194,20 +187,18 @@ export const CONFIG: IUIConfig = {
       ],
       activity: CYCLE_TIMELINE,
     },
+    // Actions, not records: a contact's tab opens them to link existing tasks and projects, and
+    // "New request" sends a request, which then opens as its task.
     {
-      contentType: TRIAGE_TYPE,
+      contentType: REQUEST_TYPE,
       title: 'Request',
+      newTitle: 'New request',
       icon: IconInbox,
-      detailPath: triagePath,
-      Title: TriageTitle,
-      Actions: TriageActions,
-      Detail: TriageDetail,
-      New: TriageNew,
-      tabs: [{ ...DESCRIPTION_TAB, component: TriageDescriptionTab }],
-      contacts: triageContacts,
-      activity: TRIAGE_TIMELINE,
+      detailPath: taskPath,
+      Title: ConnectTitle,
+      Detail: RequestDetail,
+      New: RequestNew,
     },
-    // Actions, not records: a contact's tab opens them to link existing tasks and projects.
     {
       contentType: TASK_CONNECT_TYPE,
       title: 'Task connection',
@@ -233,7 +224,7 @@ export const CONFIG: IUIConfig = {
   relationTabs: [
     {
       name: 'operation-tasks',
-      title: 'Tasks & triages',
+      title: 'Tasks & requests',
       icon: IconChecklist,
       hosts: CONTACT_HOSTS,
       component: TasksTab,

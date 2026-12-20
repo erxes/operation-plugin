@@ -14,7 +14,7 @@ import { useTagChoices } from '@/tasks/useTaskFields.tsx';
 
 /**
  * The fields the triage list's filter bar offers, as `subject.<column>` paths the API applies
- * (`api/src/modules/triages/triageFilter.ts`).
+ * to tasks (`api/src/modules/tasks/taskFilter.ts`).
  */
 export const useTriageFields = (): TListFilterField[] => {
   const { t } = useTranslation('operation');

@@ -6,7 +6,7 @@ import { STATUS_TYPES, tasks } from '#/db/schema.ts';
 import { firstStatusOf } from '#/modules/statuses/statuses.ts';
 import { createTask, updateTask } from '#/modules/tasks/service.ts';
 import { getTeam } from '#/modules/teams/service.ts';
-import { createTriage } from '#/modules/triages/service.ts';
+import { requestTask } from '#/modules/tasks/triage.ts';
 import { asInstallation, isGone, repoParams } from './client.ts';
 import { GitHubEvent, type IssuesEvent } from './payloads.ts';
 import { applyPull, applyReview } from './pulls.ts';
@@ -113,7 +113,7 @@ const applyIssue = async (tx: Tx, app: App, event: IssuesEvent) => {
     }
   }
 
-  await liveSignal(tx, app.orgId, `github.${link.taskId ?? link.triageId}`);
+  await liveSignal(tx, app.orgId, `github.${link.taskId}`);
 
   return true;
 };
@@ -136,8 +136,8 @@ const issueHtml = async (app: App, installationId: number, event: IssuesEvent) =
 class AlreadyImported extends Error {}
 
 /**
- * A new issue in a repository whose team takes them: a triage request, or a task in the team's
- * backlog when the team doesn't take triage. Issues Operation opened itself are already tasks.
+ * A new issue in a repository whose team takes them: a request waiting in the team's triage, or a
+ * task in its backlog when the team doesn't take triage. Issues Operation opened itself are already tasks.
  */
 const importIssue = async (app: App, installationId: number, event: IssuesEvent) => {
   const { issue, repository } = event;
@@ -157,20 +157,16 @@ const importIssue = async (app: App, installationId: number, event: IssuesEvent)
     const team = await getTeam(tx, repo.teamId);
     const fields = { teamId: team.id, name: issue.title.trim().slice(0, 500), description };
 
-    const record = team.triageEnabled
-      ? { triageId: (await createTriage(tx, actor, fields)).id }
-      : {
-          taskId: (
-            await createTask(tx, actor, {
-              ...fields,
-              statusId: (await firstStatusOf(tx, team.id, STATUS_TYPES.backlog))?.id,
-            })
-          ).id,
-        };
+    const task = team.triageEnabled
+      ? await requestTask(tx, actor, fields)
+      : await createTask(tx, actor, {
+          ...fields,
+          statusId: (await firstStatusOf(tx, team.id, STATUS_TYPES.backlog))?.id,
+        });
 
     const added = await addLinks(tx, app.orgId, [
       {
-        ...record,
+        taskId: task.id,
         kind: 'issue',
         installationId,
         repoId: repository.id,

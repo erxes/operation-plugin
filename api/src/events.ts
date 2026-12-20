@@ -15,7 +15,6 @@ export const EVENTS = {
   taskRelated: 'operation.task.related',
   taskUnrelated: 'operation.task.unrelated',
   triageCreated: 'operation.triage.created',
-  triageChanged: 'operation.triage.changed',
   triageDeclined: 'operation.triage.declined',
   triageAccepted: 'operation.triage.accepted',
   teamMemberAdded: 'operation.team.member_added',
@@ -93,7 +92,6 @@ export const ACTIVITY_TYPES = [
   { type: EVENTS.cycleChanged, label: 'Cycle changed', icon: 'IconCalendarEvent', color: GREY },
   { type: EVENTS.cycleEnded, label: 'Cycle ended', icon: 'IconCalendarEvent', color: GREEN },
   { type: EVENTS.triageCreated, label: 'Request sent', icon: 'IconMessage', color: YELLOW },
-  { type: EVENTS.triageChanged, label: 'Request changed', icon: 'IconFileText', color: GREY },
   { type: EVENTS.triageDeclined, label: 'Request declined', icon: 'IconMessage', color: RED },
   { type: EVENTS.triageAccepted, label: 'Request accepted', icon: 'IconChecklist', color: GREEN },
   {
@@ -132,7 +130,6 @@ export const EVENT_TYPES = [
   { type: EVENTS.taskRelated, label: 'Tasks linked (blocks, related or duplicate)' },
   { type: EVENTS.taskUnrelated, label: 'Tasks unlinked' },
   { type: EVENTS.triageCreated, label: 'Triage request created', subject: 'customer' },
-  { type: EVENTS.triageChanged, label: 'Triage request changed' },
   { type: EVENTS.triageDeclined, label: 'Triage request declined' },
   { type: EVENTS.triageAccepted, label: 'Triage request accepted' },
   { type: EVENTS.teamMemberAdded, label: 'Member added to a team' },
