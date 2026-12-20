@@ -78,7 +78,7 @@ test('Decline needs a reason, and cancels the request with it', async ({
   // The last request decided, the panel closes; the task keeps the reason.
   await expect(panel(page)).toHaveCount(0);
   await page.goto(`/operation/tasks/${triage.id}`);
-  await expect(page.getByText('Already planned')).toBeVisible();
+  await expect(page.getByText('Already planned', { exact: true })).toBeVisible();
   expect(await operation.tasks.get({ id: triage.id })).toMatchObject({
     statusType: 5,
     declineReason: 'Already planned',
