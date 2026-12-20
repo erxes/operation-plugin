@@ -87,3 +87,25 @@ test('the timesheet adds up the week by task and day', async ({ page, operation,
 
   await expect(line).toContainText('2h 30m');
 });
+
+test("a project's Overview sums the time logged on its tasks", async ({
+  page,
+  operation,
+  team,
+}) => {
+  const project = await operation.projects.create({ name: 'Rebrand', teamIds: [team.id] });
+
+  const task = await operation.tasks.create({
+    teamId: team.id,
+    name: 'New logo',
+    projectId: project.id,
+  });
+
+  await operation.time.log({ taskId: task.id, startedAt: new Date(), seconds: 3 * 3600 });
+  await page.goto(`/operation/projects/${project.id}`);
+
+  const logged = page.getByRole('region', { name: 'Time logged' });
+
+  await expect(logged).toContainText('3h');
+  await expect(logged.getByRole('list', { name: 'Time by member' })).toContainText('Olivia');
+});

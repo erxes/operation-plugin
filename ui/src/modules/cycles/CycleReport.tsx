@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Skeleton, Tabs } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TimeTotals } from '@/time/TimeTotals.tsx';
 import { MemberLabel } from '~/components/MemberAvatar.tsx';
 import { ProgressBreakdown, ProgressChart, ProgressSummary } from '~/components/Progress.tsx';
 import { ErrorState, RowError } from '~/components/States.tsx';
 import { memberName, useMembers } from '~/lib/members.ts';
-import type { Cycle, CycleProgress } from '~/lib/types.ts';
+import type { Cycle, CycleProgress, Progress } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 
 /** The focus on the unassigned work. */
@@ -74,6 +75,41 @@ const Shown = ({ statistics }: { statistics: CycleProgress | undefined }) => {
   );
 };
 
+/** The Projects and Time tabs' panels: progress per project, and time per member. */
+const ProjectAndTimeTabs = ({
+  cycleId,
+  rows,
+  projectNames,
+}: {
+  cycleId: string;
+  rows: (Progress & { projectId: string | null })[];
+  projectNames: Map<string, string>;
+}) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <>
+      <Tabs.Content value="projects" className="mt-3">
+        <ProgressBreakdown
+          rows={rows.map((row) => ({
+            key: row.projectId ?? NONE,
+            label: row.projectId
+              ? (projectNames.get(row.projectId) ?? '…')
+              : t('no-project', 'No project'),
+            progress: row,
+          }))}
+        />
+      </Tabs.Content>
+      <Tabs.Content value="time" className="mt-3">
+        <TimeTotals
+          cycleId={cycleId}
+          empty={t('no-time-in-cycle', 'No time logged on this cycle’s tasks yet.')}
+        />
+      </Tabs.Content>
+    </>
+  );
+};
+
 /**
  * The cycle's progress, chart and breakdowns. Picking an assignee narrows the summary and chart
  * to their work.
@@ -129,6 +165,9 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
           <Tabs.Trigger value="projects" variant="underline">
             {t('projects', 'Projects')}
           </Tabs.Trigger>
+          <Tabs.Trigger value="time" variant="underline">
+            {t('time', 'Time')}
+          </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="assignees" className="mt-3">
           <ProgressBreakdown
@@ -146,17 +185,11 @@ export const CycleReport = ({ cycle }: { cycle: Cycle }) => {
             }))}
           />
         </Tabs.Content>
-        <Tabs.Content value="projects" className="mt-3">
-          <ProgressBreakdown
-            rows={all.data.progressByProject.map((row) => ({
-              key: row.projectId ?? NONE,
-              label: row.projectId
-                ? (projectNames.get(row.projectId) ?? '…')
-                : t('no-project', 'No project'),
-              progress: row,
-            }))}
-          />
-        </Tabs.Content>
+        <ProjectAndTimeTabs
+          cycleId={cycle.id}
+          rows={all.data.progressByProject}
+          projectNames={projectNames}
+        />
       </Tabs>
     </div>
   );

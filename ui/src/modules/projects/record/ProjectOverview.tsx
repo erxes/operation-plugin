@@ -20,6 +20,7 @@ import { useMember } from '~/lib/members.ts';
 import type { Project } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { Milestones } from '@/projects/Milestones.tsx';
+import { TimeTotals, useTimeTotals } from '@/time/TimeTotals.tsx';
 import { ProjectDescription } from './ProjectDescription.tsx';
 import { useProject } from './projectRecord.ts';
 
@@ -126,6 +127,20 @@ const ProgressGlance = ({ project }: { project: Project }) => {
   );
 };
 
+/** Time logged on the project's tasks, when any is. */
+const TimeGlance = ({ project }: { project: Project }) => {
+  const { t } = useTranslation('operation');
+  const report = useTimeTotals({ projectId: project.id });
+
+  if (!report.data || report.data.totalSeconds === 0) return null;
+
+  return (
+    <Part title={t('time-logged-title', 'Time logged')}>
+      <TimeTotals projectId={project.id} />
+    </Part>
+  );
+};
+
 /**
  * Overview, the project's own page opens on it: its description, the latest update, progress at
  * a glance and its milestones, as a project's page reads in Linear. Its fields stay on Detail.
@@ -142,6 +157,7 @@ export const ProjectOverviewTab = ({ contentId }: TRecordSlotProps) => {
       <ProjectDescription project={project} />
       <LatestUpdate project={project} />
       <ProgressGlance project={project} />
+      <TimeGlance project={project} />
       <Milestones projectId={project.id} />
     </div>
   );
