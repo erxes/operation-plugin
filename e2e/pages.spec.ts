@@ -51,6 +51,7 @@ const MAIN = [
   '/operation/insights',
   '/operation/tasks',
 ];
+
 const TEAM_PAGES = ['triage', 'projects', 'tasks', 'cycles'];
 
 const SETTINGS = [
