@@ -7,21 +7,11 @@ import { percent } from '~/lib/format.ts';
 import { useMembers } from '~/lib/members.ts';
 import { orpc } from '~/orpc.ts';
 import { formatDuration } from './duration.ts';
+import { ShareBar } from './ShareBar.tsx';
 
 /** The time logged on a project's or a cycle's tasks, days in the member's time zone. */
 export const useTimeTotals = (filter: { projectId?: string; cycleId?: string }) =>
   useQuery(orpc.time.report.queryOptions({ input: { ...filter, timeZone: localTimeZone() } }));
-
-/** A member's share as a bar the width of their part of the most anyone logged. */
-const ShareBar = ({ share }: { share: number }) => {
-  const cssVariables: Record<`--${string}`, string> = { '--bar-width': `${share}%` };
-
-  return (
-    <span className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-      <span aria-hidden className="w-(--bar-width) bg-primary" style={cssVariables} />
-    </span>
-  );
-};
 
 /** Logged time summed per member, most first. */
 const byMember = (rows: { memberId: string; seconds: number }[]) => {

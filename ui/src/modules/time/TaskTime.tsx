@@ -10,6 +10,7 @@ import { orpc } from '~/orpc.ts';
 import { formatClock, formatDuration } from './duration.ts';
 import { TimeEntryForm } from './TimeEntryForm.tsx';
 import { TimeEntryRow } from './TimeEntryRow.tsx';
+import { TimeEstimate } from './TimeEstimate.tsx';
 import { useElapsed, useRunningTimer, useTimerActions } from './useTime.ts';
 
 /** The tab with every entry, beside Overview on the task's page and in its panel. */
@@ -130,6 +131,7 @@ export const TaskTimeSection = ({ task, all = false }: { task: Task; all?: boole
           </Button>
         )}
       </div>
+      <TimeEstimate task={task} logged={query.data?.totalSeconds ?? 0} />
       {logging && (
         <div className="rounded-md border p-3">
           <TimeEntryForm taskId={task.id} onDone={() => setLogging(false)} />

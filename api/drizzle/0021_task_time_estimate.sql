@@ -1,0 +1,1 @@
+ALTER TABLE "operation_tasks" ADD COLUMN "time_estimate" integer;

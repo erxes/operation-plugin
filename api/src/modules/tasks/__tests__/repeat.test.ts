@@ -39,6 +39,7 @@ const setup = async () => {
       name: 'Weekly backup check',
       assigneeId: 'dev',
       priority: 2,
+      timeEstimate: 5400,
       statusId: started.id,
     },
     as(lead),
@@ -82,6 +83,7 @@ describe('repeating tasks', () => {
       name: 'Weekly backup check',
       assigneeId: 'dev',
       priority: 2,
+      timeEstimate: 5400,
       statusType: STATUS_TYPES.unstarted,
     });
     expect(copy?.targetDate?.toISOString().slice(0, 10)).toBe(

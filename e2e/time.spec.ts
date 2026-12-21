@@ -48,10 +48,7 @@ test('a running timer shows in the corner of every page and stops from there', a
   page,
   operation,
   team,
-}, info) => {
-  // One timer per member: the owner's timer is shared by both themes' runs.
-  test.skip(info.project.name !== 'light', 'one timer per member');
-
+}) => {
   await operation.tasks.create({ teamId: team.id, name: 'Fix the checkout' });
   await page.goto(teamPage(team.id, 'tasks'));
   await openTask(page, 'Fix the checkout');
@@ -108,4 +105,37 @@ test("a project's Overview sums the time logged on its tasks", async ({
 
   await expect(logged).toContainText('3h');
   await expect(logged.getByRole('list', { name: 'Time by member' })).toContainText('Olivia');
+});
+
+test('an estimate shows what is left, then how far over the logged time is', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const task = await operation.tasks.create({ teamId: team.id, name: 'Migrate the data' });
+
+  await operation.time.log({ taskId: task.id, startedAt: new Date(), seconds: 5400 });
+  await page.goto(teamPage(team.id, 'tasks'));
+  await openTask(page, 'Migrate the data');
+
+  const estimate = async (length: string) => {
+    const form = panel(page).getByRole('form', { name: 'Time estimate' });
+
+    await form.getByRole('textbox', { name: 'Estimated' }).fill(length);
+    await form.getByRole('button', { name: 'Save' }).click();
+  };
+
+  await panel(page).getByRole('button', { name: 'Set a time estimate' }).click();
+  await estimate('4h');
+  await expect(panel(page).getByText('4h estimated')).toBeVisible();
+  await expect(panel(page).getByText('2h 30m left')).toBeVisible();
+
+  await panel(page).getByRole('button', { name: 'Edit the time estimate' }).click();
+  await estimate('1h');
+  await expect(panel(page).getByText('30m over')).toBeVisible();
+
+  // Blank clears it.
+  await panel(page).getByRole('button', { name: 'Edit the time estimate' }).click();
+  await estimate('');
+  await expect(panel(page).getByRole('button', { name: 'Set a time estimate' })).toBeVisible();
 });

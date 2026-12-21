@@ -158,6 +158,7 @@ const FIELDS = [
   ['startDate', 'start date'],
   ['targetDate', 'due date'],
   ['estimatePoint', 'estimate'],
+  ['timeEstimate', 'time estimate'],
   ['tagIds', 'tags'],
   ['customerId', 'customer'],
   ['companyId', 'company'],

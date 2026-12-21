@@ -238,6 +238,8 @@ export const tasks = table(
     /** Removing the milestone clears it (`milestones.remove`). */
     milestoneId: text(),
     estimatePoint: integer(),
+    /** How long the work should take, in seconds, as Jira's original estimate: logged time is weighed against it. */
+    timeEstimate: integer(),
     /** The task this one is a sub-task of, in any team. Deleting the parent clears it. */
     parentId: text(),
     /** Archived tasks leave lists and boards until restored. */

@@ -50,6 +50,8 @@ export const TaskFields = z.object({
   projectId: Id.nullable(),
   milestoneId: Id.nullable(),
   estimatePoint: z.number().int().min(0).max(1000).nullable(),
+  /** Seconds, from a minute to a thousand hours. */
+  timeEstimate: z.number().int().min(60).max(3_600_000).nullable(),
   /** Makes it a sub-task of that task, in any team; null makes it a top-level task again. */
   parentId: Id.nullable(),
 });

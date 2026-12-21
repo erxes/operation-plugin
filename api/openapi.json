@@ -1622,6 +1622,18 @@
                               }
                             ]
                           },
+                          "timeEstimate": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "parentId": {
                             "anyOf": [
                               {
@@ -1710,6 +1722,7 @@
                           "projectId",
                           "milestoneId",
                           "estimatePoint",
+                          "timeEstimate",
                           "parentId",
                           "archivedAt",
                           "declineReason",
@@ -2119,6 +2132,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -2207,6 +2232,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -2375,6 +2401,18 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "timeEstimate": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 3600000
                       },
                       {
                         "type": "null"
@@ -2671,6 +2709,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -2759,6 +2809,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -2926,6 +2977,18 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "timeEstimate": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 3600000
                       },
                       {
                         "type": "null"
@@ -3131,6 +3194,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -3219,6 +3294,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -3556,6 +3632,18 @@
                           }
                         ]
                       },
+                      "timeEstimate": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "parentId": {
                         "anyOf": [
                           {
@@ -3644,6 +3732,7 @@
                       "projectId",
                       "milestoneId",
                       "estimatePoint",
+                      "timeEstimate",
                       "parentId",
                       "archivedAt",
                       "declineReason",
@@ -4363,6 +4452,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -4451,6 +4552,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -4739,6 +4841,18 @@
                               }
                             ]
                           },
+                          "timeEstimate": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "parentId": {
                             "anyOf": [
                               {
@@ -4827,6 +4941,7 @@
                           "projectId",
                           "milestoneId",
                           "estimatePoint",
+                          "timeEstimate",
                           "parentId",
                           "archivedAt",
                           "declineReason",
@@ -6765,6 +6880,18 @@
                               }
                             ]
                           },
+                          "timeEstimate": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "parentId": {
                             "anyOf": [
                               {
@@ -6853,6 +6980,7 @@
                           "projectId",
                           "milestoneId",
                           "estimatePoint",
+                          "timeEstimate",
                           "parentId",
                           "archivedAt",
                           "declineReason",
@@ -7146,6 +7274,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -7234,6 +7374,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -7496,6 +7637,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -7584,6 +7737,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -7802,6 +7956,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -7890,6 +8056,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -8108,6 +8275,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -8196,6 +8375,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -8421,6 +8601,18 @@
                         }
                       ]
                     },
+                    "timeEstimate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "anyOf": [
                         {
@@ -8509,6 +8701,7 @@
                     "projectId",
                     "milestoneId",
                     "estimatePoint",
+                    "timeEstimate",
                     "parentId",
                     "archivedAt",
                     "declineReason",
@@ -17011,6 +17204,18 @@
                           }
                         ]
                       },
+                      "timeEstimate": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 60,
+                            "maximum": 3600000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "parentId": {
                         "anyOf": [
                           {
@@ -17248,6 +17453,18 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "timeEstimate": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 60,
+                            "maximum": 3600000
                           },
                           {
                             "type": "null"

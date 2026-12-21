@@ -27,6 +27,29 @@ const backdate = (orgId: string, id: string, seconds: number) =>
   );
 
 describe('time tracking', () => {
+  it('keeps a time estimate on the task, tells the change, and refuses one under a minute', async () => {
+    const { orgId, lead, task } = await setup();
+
+    const updated = await call(
+      router.tasks.update,
+      { id: task.id, timeEstimate: 4 * HOUR },
+      as(lead),
+    );
+
+    expect(updated.timeEstimate).toBe(4 * HOUR);
+    expect((await eventsOf(orgId)).map((event) => event.summary)).toContain(
+      'Changed the time estimate of Billing',
+    );
+
+    await expect(
+      call(router.tasks.update, { id: task.id, timeEstimate: 30 }, as(lead)),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    const cleared = await call(router.tasks.update, { id: task.id, timeEstimate: null }, as(lead));
+
+    expect(cleared.timeEstimate).toBeNull();
+  });
+
   it('logs time by hand and totals it per member', async () => {
     const { orgId, lead, task } = await setup();
     const dev = memberOf(orgId, 'dev', [PERMISSIONS.taskView, PERMISSIONS.timeLog]);

@@ -136,6 +136,7 @@ const copyOf = async (tx: Tx, row: Row, today: string) => {
     customerId: task.customerId,
     companyId: task.companyId,
     estimatePoint: task.estimatePoint,
+    timeEstimate: task.timeEstimate,
     targetDate: due ? new Date(due.at) : null,
   };
 
