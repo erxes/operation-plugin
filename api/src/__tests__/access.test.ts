@@ -53,6 +53,7 @@ read(
   'tasks.properties',
   'tasks.export',
   'tasks.summaries',
+  'tasks.byIds',
   'tasks.relations',
   'tasks.subscribers',
 );
