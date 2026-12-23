@@ -1,5 +1,6 @@
 /** Absolute paths: core-ui mounts the plugin at `/operation/*`. */
 export const paths = {
+  inbox: '/operation/inbox',
   myTasks: '/operation/tasks',
   task: (id: string) => `/operation/tasks/${id}`,
   projects: '/operation/projects',

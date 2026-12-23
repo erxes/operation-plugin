@@ -33,6 +33,10 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   Time tab every entry. The running timer is the config's `floatingWidget`, in
   the corner of every erxes page; the timesheet is `/operation/timesheet` and
   core's Reports › Operation › Timesheet (the config's `reports`).
+- The inbox (`modules/inbox`, `/operation/inbox`, first in the sidebar with its unread
+  count) is core's notifications, read with core's typed client: Operation's own and
+  core's mentions in notes on Operation's records, one row per record. A row opens its
+  record in core's panel and marks it read; core's `inbox` live topic refreshes it.
 - Data goes through `src/orpc.ts`: `useQuery(orpc.tasks.list.queryOptions(...))`,
   `useMutation(orpc.tasks.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.

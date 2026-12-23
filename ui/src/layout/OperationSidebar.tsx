@@ -9,6 +9,7 @@ import {
   IconChecklist,
   IconClipboard,
   IconDotsVertical,
+  IconInbox,
   IconRestore,
   IconSettings,
   IconTemplate,
@@ -31,6 +32,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useLive } from '~/lib/live.ts';
+import { useInboxUnread } from '@/inbox/useInbox.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Team } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -195,7 +197,24 @@ const TeamsNavigation = () => {
   );
 };
 
-/** All projects and the member's own tasks, then the teams they are in. */
+/** Inbox, with its unread count, as Linear's sidebar starts. */
+const InboxItem = () => {
+  const { t } = useTranslation('operation');
+  const { pathname } = useLocation();
+  const unread = useInboxUnread();
+
+  return (
+    <Sidebar.MenuItem>
+      <Sidebar.MenuButton isActive={pathname === paths.inbox} render={<Link to={paths.inbox} />}>
+        <IconInbox />
+        <span className="min-w-0 flex-1 truncate">{t('inbox', 'Inbox')}</span>
+      </Sidebar.MenuButton>
+      {unread > 0 && <Sidebar.MenuBadge>{unread > 99 ? '99+' : unread}</Sidebar.MenuBadge>}
+    </Sidebar.MenuItem>
+  );
+};
+
+/** Inbox and the member's own tasks, then projects, initiatives, timesheet and insights, then their teams. */
 export const OperationSidebar = () => {
   const { t } = useTranslation('operation');
   const { pathname } = useLocation();
@@ -205,6 +224,17 @@ export const OperationSidebar = () => {
       <Sidebar.Group variant="flush">
         <Sidebar.GroupContent>
           <Sidebar.Menu>
+            <InboxItem />
+            {/* Only the list itself: a task's page belongs to its team's Tasks. */}
+            <Sidebar.MenuItem>
+              <Sidebar.MenuButton
+                isActive={pathname === paths.myTasks}
+                render={<Link to={paths.myTasks} />}
+              >
+                <IconUserFilled className="text-accent-foreground" />
+                <span className="min-w-0 flex-1 truncate">{t('my-tasks', 'My tasks')}</span>
+              </Sidebar.MenuButton>
+            </Sidebar.MenuItem>
             <NavigationMenuLinkItem
               to={paths.projects}
               name={t('projects', 'Projects')}
@@ -225,16 +255,6 @@ export const OperationSidebar = () => {
               name={t('insights', 'Insights')}
               icon={IconChartBar}
             />
-            {/* Only the list itself: a task's page belongs to its team's Tasks. */}
-            <Sidebar.MenuItem>
-              <Sidebar.MenuButton
-                isActive={pathname === paths.myTasks}
-                render={<Link to={paths.myTasks} />}
-              >
-                <IconUserFilled className="text-accent-foreground" />
-                <span className="min-w-0 flex-1 truncate">{t('my-tasks', 'My tasks')}</span>
-              </Sidebar.MenuButton>
-            </Sidebar.MenuItem>
           </Sidebar.Menu>
         </Sidebar.GroupContent>
       </Sidebar.Group>

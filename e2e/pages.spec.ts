@@ -45,6 +45,7 @@ const opensThroughSidebar = async (page: Page, href: string, errors: string[]) =
 const sorted = (list: string[]) => list.toSorted((a, b) => a.localeCompare(b));
 
 const MAIN = [
+  '/operation/inbox',
   '/operation/projects',
   '/operation/initiatives',
   '/operation/timesheet',
