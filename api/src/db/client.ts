@@ -8,11 +8,17 @@ import * as schema from './schema.ts';
 
 export const pool = new Pool({ connectionString: config.dataUrl, application_name: PLUGIN });
 
-// An idle connection that breaks (Postgres restarted, a failover) is dropped and replaced. Without
-// a listener, its error would end the process.
-pool.on('error', (error) => {
-  logger.error({ err: error }, 'idle database connection failed');
+// A connection that breaks (Postgres restarted, a failover, a timeout) is dropped and replaced, and
+// the query or transaction on it fails. Without a listener, its error would end the process. The
+// pool listens only while a connection is idle, so each connection gets a listener of its own.
+pool.on('connect', (client) => {
+  client.on('error', (error) => {
+    logger.error({ err: error }, 'database connection failed');
+  });
 });
+
+// The pool repeats an idle connection's error, which the connection's own listener has logged.
+pool.on('error', () => undefined);
 
 export const db = drizzle({ client: pool, schema, casing: 'snake_case' });
 
