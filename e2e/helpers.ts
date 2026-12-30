@@ -18,14 +18,6 @@ export const openRow = async (page: Page, name: string) => {
   await expect(panel(page).getByRole('button', { name, exact: true })).toBeVisible();
 };
 
-/** Opens a tab the panel's width leaves behind its "+N More" menu. */
-export const openMoreTab = async (page: Page, name: string) => {
-  await panel(page)
-    .getByRole('button', { name: /^\+\d+ More$/ })
-    .click();
-  await page.getByRole('menuitem', { name, exact: true }).click();
-};
-
 /** A team's page: tasks, projects, cycles or triage. */
 export const teamPage = (teamId: string, name: 'tasks' | 'projects' | 'cycles' | 'triage') =>
   `/operation/team/${teamId}/${name}`;

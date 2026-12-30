@@ -43,7 +43,11 @@ test('a project’s page opens on Overview, where a milestone is added', async (
     .toBe(1);
 });
 
-test('in the panel a project’s description is its own tab', async ({ page, operation, team }) => {
+test('a project’s description leads Detail in the panel, and Overview on its page', async ({
+  page,
+  operation,
+  team,
+}) => {
   const name = unique('Website');
 
   const project = await operation.projects.create({
@@ -54,16 +58,11 @@ test('in the panel a project’s description is its own tab', async ({ page, ope
 
   await page.goto('/operation/projects');
   await openRow(page, name);
-  await expect(panel(page).getByText('Status', { exact: true })).toBeVisible();
-  await expect(panel(page).getByText('Launch before summer.')).toHaveCount(0);
-
-  await panel(page).getByRole('tab', { name: 'Description' }).click();
   await expect(panel(page).getByText('Launch before summer.')).toBeVisible();
+  await expect(panel(page).getByRole('button', { name: 'Show more' })).toHaveCount(0);
 
-  // Its own page has it on Overview.
   await page.goto(`/operation/projects/${project.id}`);
   await expect(page.getByText('Launch before summer.')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Description' })).toHaveCount(0);
 });
 
 test('the project list shows new progress when a task of the project is done', async ({

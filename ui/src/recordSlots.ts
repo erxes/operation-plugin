@@ -38,11 +38,6 @@ export const TaskOverviewTab = lazyNamed(
   'TaskOverviewTab',
 );
 
-export const TaskDescriptionTab = lazyNamed(
-  withText(() => import('@/tasks/record/TaskTabs.tsx')),
-  'TaskDescriptionTab',
-);
-
 export const TaskTimeTab = lazyNamed(
   withText(() => import('@/time/TaskTimeTab.tsx')),
   'TaskTimeTab',
@@ -81,11 +76,6 @@ export const ProjectDetail = lazyNamed(
 export const ProjectNew = lazyNamed(
   withText(() => import('@/projects/record/ProjectNew.tsx')),
   'ProjectNew',
-);
-
-export const ProjectDescriptionTab = lazyNamed(
-  withText(() => import('@/projects/record/ProjectTabs.tsx')),
-  'ProjectDescriptionTab',
 );
 
 export const ProjectOverviewTab = lazyNamed(

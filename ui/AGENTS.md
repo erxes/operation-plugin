@@ -27,7 +27,7 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   `RecordPage`. Customers and companies get Tasks and Projects tabs
   (`modules/contacts/RelationTabs.tsx`). A task's and a project's own page opens
   on Overview (`pageTab`: the description and what the record holds); in the
-  panel the description is its own tab. A request waiting in triage is
+  panel the description leads the Detail tab, folded (`components/FoldedDescription.tsx`). A request waiting in triage is
   decided in its card on Detail (`modules/triages/record/TriageCard.tsx`).
 - Time tracking (`modules/time`): a task's Detail has its timer and Log time, its
   Time tab every entry. The running timer is the config's `floatingWidget`, in

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { openMoreTab, openRow, panel, row, teamPage } from './helpers.ts';
+import { openRow, panel, row, teamPage } from './helpers.ts';
 
 test('a sub-task shows under its parent, and the parent counts it', async ({
   page,
@@ -14,7 +14,7 @@ test('a sub-task shows under its parent, and the parent counts it', async ({
   await expect(row(page, 'Launch the site')).toContainText('0/1');
 
   await openRow(page, 'Launch the site');
-  await openMoreTab(page, 'Sub-tasks');
+  await panel(page).getByRole('tab', { name: 'Sub-tasks' }).click();
   await expect(panel(page).getByText('Write the copy')).toBeVisible();
 });
 
@@ -40,25 +40,53 @@ test('a task’s page opens on Overview: its description, then its sub-tasks', a
   await expect(
     page.getByRole('region', { name: 'Sub-tasks' }).getByText('App Store listing'),
   ).toBeVisible();
-  // Sub-tasks and the description have their own tabs in the panel only.
+  // Sub-tasks have their own tab in the panel only.
   await expect(page.getByRole('tab', { name: 'Sub-tasks' })).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: 'Description' })).toHaveCount(0);
 });
 
-test('in the panel a task’s description is its own tab', async ({ page, operation, team }) => {
+test('in the panel a long description is folded above the fields', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const lines = Array.from({ length: 12 }, (_, line) => `<p>Step ${line + 1} of the plan.</p>`);
+
   await operation.tasks.create({
     teamId: team.id,
     name: 'Ship the app',
-    description: '<p>Stores first, then the website.</p>',
+    description: lines.join(''),
   });
 
   await page.goto(teamPage(team.id, 'tasks'));
   await openRow(page, 'Ship the app');
-  await expect(panel(page).getByText('Status', { exact: true })).toBeVisible();
-  await expect(panel(page).getByText('Stores first, then the website.')).toHaveCount(0);
+  await expect(panel(page).getByText('Step 1 of the plan.')).toBeInViewport();
+  await expect(panel(page).getByText('Step 12 of the plan.')).not.toBeInViewport();
 
-  await panel(page).getByRole('tab', { name: 'Description' }).click();
-  await expect(panel(page).getByText('Stores first, then the website.')).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Show more' }).click();
+  await expect(panel(page).getByText('Step 12 of the plan.')).toBeInViewport();
+
+  await panel(page).getByRole('button', { name: 'Show less' }).click();
+  await expect(panel(page).getByText('Step 12 of the plan.')).not.toBeInViewport();
+});
+
+test('Add description opens the editor, and what is typed is saved', async ({
+  page,
+  operation,
+  team,
+}) => {
+  const task = await operation.tasks.create({ teamId: team.id, name: 'Ship the app' });
+
+  await page.goto(teamPage(team.id, 'tasks'));
+  await openRow(page, 'Ship the app');
+  await panel(page).getByRole('button', { name: 'Add description' }).click();
+  await expect(panel(page).locator('[contenteditable="true"]')).toBeFocused();
+  await page.keyboard.type('Stores first.');
+  await panel(page).getByText('General', { exact: true }).click();
+
+  await expect
+    .poll(async () => (await operation.tasks.get({ id: task.id })).description)
+    .toContain('Stores first.');
+  await expect(panel(page).getByText('Stores first.')).toBeVisible();
 });
 
 test('a task picked as its blocker marks it Blocked in the list', async ({

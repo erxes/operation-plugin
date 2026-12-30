@@ -15,7 +15,6 @@ import { useTasks } from '@/tasks/useTasks.ts';
 import { Milestones } from '@/projects/Milestones.tsx';
 import { ProjectProgress } from '@/projects/ProjectProgress.tsx';
 import { ProjectUpdates } from '@/projects/ProjectUpdates.tsx';
-import { ProjectDescription } from './ProjectDescription.tsx';
 import { useProject } from './projectRecord.ts';
 
 /**
@@ -79,21 +78,6 @@ export const ProjectTasksTab = ({ contentId }: TRecordSlotProps) => {
   if (expanded) return <TaskBoard projectId={project.id} projectTeamIds={project.teamIds} />;
 
   return <TaskRows project={project} />;
-};
-
-/** Description, in the panel: its own tab, so Detail is the fields. Its page has it on Overview. */
-export const ProjectDescriptionTab = ({ contentId }: TRecordSlotProps) => {
-  const { project, error, retry } = useProject(contentId);
-
-  if (error) return <ErrorState error={error} retry={retry} />;
-
-  if (!project) return <Spinner />;
-
-  return (
-    <div className="p-3">
-      <ProjectDescription project={project} />
-    </div>
-  );
 };
 
 /** Milestones, in the panel: the project's stages with their progress. Its page has them on Overview. */

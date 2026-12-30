@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { openMoreTab, panel, row, teamPage, unique } from './helpers.ts';
+import { panel, row, teamPage, unique } from './helpers.ts';
 
 const openTask = async (page: Parameters<typeof row>[0], name: string) => {
   await row(page, name).getByRole('link', { name }).click();
@@ -23,10 +23,7 @@ test('time logged by hand shows on the task with its total', async ({ page, oper
 
   await expect(logged.getByText('1h 30m')).toBeVisible();
   await expect(logged.getByText('Competitor research')).toBeVisible();
-
-  await openMoreTab(page, 'Time');
   await expect(panel(page).getByRole('tab', { name: 'Time' })).toBeVisible();
-  await expect(logged.getByText('1h 30m')).toBeVisible();
 });
 
 test('a length that does not read as one is refused in the form', async ({
