@@ -8,6 +8,9 @@ import { PLUGIN } from '~/orpc.ts';
  */
 export const REQUEST_TYPE = `${PLUGIN}:request`;
 
+/** What a request was called before 2026-12-20: links to one still open its task. */
+export const OLD_REQUEST_TYPE = `${PLUGIN}:triage`;
+
 export type ReviewMode = 'accept' | 'decline' | 'duplicate';
 
 /**

@@ -74,7 +74,7 @@ import {
   taskPath,
   taskDataFields,
 } from '@/tasks/record/taskRecord.ts';
-import { REQUEST_TYPE } from '@/triages/record/triageRecord.ts';
+import { OLD_REQUEST_TYPE, REQUEST_TYPE } from '@/triages/record/triageRecord.ts';
 
 // The config's words, which core shows in the member's language: the English is the key.
 getI18n().addResourceBundle(
@@ -221,6 +221,14 @@ const recordTypes: TPanelRecordType[] = [
     Title: ConnectTitle,
     Detail: RequestDetail,
     New: RequestNew,
+  },
+  {
+    contentType: OLD_REQUEST_TYPE,
+    title: 'Request',
+    icon: IconInbox,
+    detailPath: taskPath,
+    Title: ConnectTitle,
+    Detail: RequestDetail,
   },
   {
     contentType: TASK_CONNECT_TYPE,
