@@ -153,7 +153,7 @@ export const ProjectOverviewTab = ({ contentId }: TRecordSlotProps) => {
   if (!project) return <Spinner />;
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-8 px-6 py-4">
+    <div className="flex w-full flex-col gap-8 px-6 py-4">
       <ProjectDescription project={project} />
       <LatestUpdate project={project} />
       <ProgressGlance project={project} />

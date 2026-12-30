@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { panel, row, teamPage, unique } from './helpers.ts';
+import { openRow, panel, row, teamPage, unique } from './helpers.ts';
 
 test('New project creates a project of the team and opens it beside the list', async ({
   page,
@@ -41,6 +41,29 @@ test('a project’s page opens on Overview, where a milestone is added', async (
   await expect
     .poll(async () => (await operation.milestones.list({ projectId: project.id })).items.length)
     .toBe(1);
+});
+
+test('in the panel a project’s description is its own tab', async ({ page, operation, team }) => {
+  const name = unique('Website');
+
+  const project = await operation.projects.create({
+    name,
+    teamIds: [team.id],
+    description: '<p>Launch before summer.</p>',
+  });
+
+  await page.goto('/operation/projects');
+  await openRow(page, name);
+  await expect(panel(page).getByText('Status', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Launch before summer.')).toHaveCount(0);
+
+  await panel(page).getByRole('tab', { name: 'Description' }).click();
+  await expect(panel(page).getByText('Launch before summer.')).toBeVisible();
+
+  // Its own page has it on Overview.
+  await page.goto(`/operation/projects/${project.id}`);
+  await expect(page.getByText('Launch before summer.')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Description' })).toHaveCount(0);
 });
 
 test('the project list shows new progress when a task of the project is done', async ({

@@ -11,14 +11,7 @@ import {
   IconUsersPlus,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  DateField,
-  PanelField,
-  PanelSection,
-  Spinner,
-  type TRecordSlotProps,
-  usePanelExpanded,
-} from 'erxes-ui';
+import { DateField, PanelField, PanelSection, Spinner, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { MemberField, MembersPicker } from '~/components/MemberPicker.tsx';
@@ -31,7 +24,6 @@ import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import type { Project, ProjectChanges } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { ProjectDescription } from './ProjectDescription.tsx';
 import { useProject, useProjectSave } from './projectRecord.ts';
 
 type RowsProps = {
@@ -41,7 +33,7 @@ type RowsProps = {
 };
 
 // Laid out as the task's Detail tab: small headed groups of rows, each value saved as it
-// changes, then the description across the panel.
+// changes.
 
 /** Status, priority, lead and the two dates: where the project stands. */
 const StateRows = ({ project, save, disabled }: RowsProps) => {
@@ -164,12 +156,11 @@ const ContactRows = ({ project, save, disabled }: RowsProps) => {
 };
 
 /**
- * The Detail tab: in the panel the description first, then the project's fields as core draws a
- * customer's. On the project's own page the description is on Overview.
+ * The Detail tab: the project's fields as core draws a customer's. The description has its own
+ * tab in the panel, and is on Overview on the project's own page.
  */
 export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
-  const expanded = usePanelExpanded();
   const { project, error, retry } = useProject(contentId);
   const { save } = useProjectSave(contentId);
 
@@ -181,7 +172,6 @@ export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
 
   return (
     <div className="flex flex-col gap-4 p-3">
-      {!expanded && <ProjectDescription project={project} />}
       <StateRows {...rows} />
       <PeopleRows {...rows} />
       <ContactRows {...rows} />

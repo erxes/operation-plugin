@@ -1,11 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { panel, row, teamPage } from './helpers.ts';
-
-/** Opens a task from its row: it opens beside the list. */
-const openRow = async (page: Parameters<typeof row>[0], name: string) => {
-  await row(page, name).getByRole('link', { name }).click();
-  await expect(panel(page).getByRole('button', { name, exact: true })).toBeVisible();
-};
+import { openMoreTab, openRow, panel, row, teamPage } from './helpers.ts';
 
 test('a sub-task shows under its parent, and the parent counts it', async ({
   page,
@@ -20,7 +14,7 @@ test('a sub-task shows under its parent, and the parent counts it', async ({
   await expect(row(page, 'Launch the site')).toContainText('0/1');
 
   await openRow(page, 'Launch the site');
-  await panel(page).getByRole('tab', { name: 'Sub-tasks' }).click();
+  await openMoreTab(page, 'Sub-tasks');
   await expect(panel(page).getByText('Write the copy')).toBeVisible();
 });
 
@@ -46,8 +40,25 @@ test('a task’s page opens on Overview: its description, then its sub-tasks', a
   await expect(
     page.getByRole('region', { name: 'Sub-tasks' }).getByText('App Store listing'),
   ).toBeVisible();
-  // Sub-tasks have their own tab in the panel only.
+  // Sub-tasks and the description have their own tabs in the panel only.
   await expect(page.getByRole('tab', { name: 'Sub-tasks' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Description' })).toHaveCount(0);
+});
+
+test('in the panel a task’s description is its own tab', async ({ page, operation, team }) => {
+  await operation.tasks.create({
+    teamId: team.id,
+    name: 'Ship the app',
+    description: '<p>Stores first, then the website.</p>',
+  });
+
+  await page.goto(teamPage(team.id, 'tasks'));
+  await openRow(page, 'Ship the app');
+  await expect(panel(page).getByText('Status', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Stores first, then the website.')).toHaveCount(0);
+
+  await panel(page).getByRole('tab', { name: 'Description' }).click();
+  await expect(panel(page).getByText('Stores first, then the website.')).toBeVisible();
 });
 
 test('a task picked as its blocker marks it Blocked in the list', async ({

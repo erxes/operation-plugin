@@ -48,6 +48,22 @@ const SubTasks = ({ task }: { task: Task }) => {
   );
 };
 
+/** Description, in the panel: its own tab, so Detail is the fields. Its page has it on Overview. */
+export const TaskDescriptionTab = ({ contentId }: TRecordSlotProps) => {
+  const me = useMe();
+  const { task, error, retry } = useTask(contentId);
+
+  if (error) return <ErrorState error={error} retry={retry} />;
+
+  if (!task) return <Spinner />;
+
+  return (
+    <div className="p-3">
+      <TaskDescription task={task} disabled={!me.can('task.update')} />
+    </div>
+  );
+};
+
 /** Sub-tasks, in the panel: the tasks under this one. */
 export const TaskSubTasksTab = ({ contentId }: TRecordSlotProps) => {
   const { task, error, retry } = useTask(contentId);
@@ -76,7 +92,7 @@ export const TaskOverviewTab = ({ contentId }: TRecordSlotProps) => {
   if (!task) return <Spinner />;
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-6 px-6 py-4">
+    <div className="flex w-full flex-col gap-6 px-6 py-4">
       <TaskDescription task={task} disabled={!me.can('task.update')} />
       <SubTasks task={task} />
     </div>

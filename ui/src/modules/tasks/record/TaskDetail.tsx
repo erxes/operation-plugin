@@ -13,14 +13,7 @@ import {
   IconUsers,
   IconUsersGroup,
 } from '@tabler/icons-react';
-import {
-  DateField,
-  PanelField,
-  PanelSection,
-  Spinner,
-  type TRecordSlotProps,
-  usePanelExpanded,
-} from 'erxes-ui';
+import { DateField, PanelField, PanelSection, Spinner, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
@@ -42,7 +35,6 @@ import { TaskGitHub } from '@/github/GitHubSection.tsx';
 import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
 import { TaskTimeSection } from '@/time/TaskTime.tsx';
 import { TriageCard } from '@/triages/record/TriageCard.tsx';
-import { TaskDescription } from './TaskDescription.tsx';
 import { TaskRepeat } from './TaskRepeat.tsx';
 import { ArchivedNote, ParentField, RelationsSection } from './TaskLinks.tsx';
 import { useTask, useTaskSave } from './taskRecord.ts';
@@ -55,7 +47,7 @@ type RowsProps = {
 };
 
 // Laid out as core lays out a customer's Detail tab: small headed groups of rows, each value
-// saved as it changes, then the description across the panel.
+// saved as it changes.
 
 /** Status, priority, assignee and the two dates: where the work stands. */
 const StateRows = ({ task, save, disabled }: RowsProps) => {
@@ -207,12 +199,11 @@ const ContactRows = ({ task, save, disabled }: RowsProps) => {
 };
 
 /**
- * The Detail tab: a request's triage card, then, in the panel, the description, then the task's
- * fields as core draws a customer's. On the task's own page the description is on Overview.
+ * The Detail tab: a request's triage card, then the task's fields as core draws a customer's.
+ * The description has its own tab in the panel, and is on Overview on the task's own page.
  */
 export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
-  const expanded = usePanelExpanded();
   const { task, team, error, retry } = useTask(contentId);
   const { save } = useTaskSave(contentId);
 
@@ -226,7 +217,6 @@ export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
     <div className="flex flex-col gap-4 p-3">
       <TriageCard task={task} />
       <ArchivedNote task={task} disabled={rows.disabled} />
-      {!expanded && <TaskDescription task={task} disabled={rows.disabled} />}
       <StateRows {...rows} />
       <TaskTimeSection task={task} />
       <TaskGitHub task={task} teamKey={team.key} disabled={rows.disabled} />

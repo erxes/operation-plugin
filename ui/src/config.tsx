@@ -1,5 +1,6 @@
 import {
   IconActivityHeartbeat,
+  IconAlignLeft,
   IconLayoutList,
   IconBriefcase,
   IconChartLine,
@@ -31,6 +32,7 @@ import {
   CycleTitle,
   ProjectActions,
   ProjectConnectNew,
+  ProjectDescriptionTab,
   ProjectDetail,
   ProjectMilestonesTab,
   ProjectNew,
@@ -42,6 +44,7 @@ import {
   ProjectTitle,
   TaskActions,
   TaskConnectNew,
+  TaskDescriptionTab,
   TaskDetail,
   TaskNew,
   TaskOverviewTab,
@@ -121,13 +124,24 @@ type RecordType = Omit<TPanelRecordType, 'tabs'> & {
 
 /**
  * On a record's own page Overview comes first: its description with room to write and what it
- * holds, as an issue's or project's page reads in Linear. The panel keeps them on Detail and tabs.
+ * holds, as an issue's or project's page reads in Linear. The panel has a tab for each.
  */
 const OVERVIEW_TAB = {
   value: 'overview',
   label: 'Overview',
   icon: IconLayoutList,
   expandedOnly: true,
+};
+
+/**
+ * In the panel the description has its own tab. It shares Overview's value: core puts the
+ * `pageTab` right after Detail, never in More, and expanding from it opens Overview, which has it.
+ */
+const DESCRIPTION_TAB = {
+  value: OVERVIEW_TAB.value,
+  label: 'Description',
+  icon: IconAlignLeft,
+  panelOnly: true,
 };
 
 /** Core's customers and companies, where the relation tabs show. */
@@ -147,6 +161,7 @@ const recordTypes: RecordType[] = [
     pageTab: OVERVIEW_TAB.value,
     tabs: [
       { ...OVERVIEW_TAB, component: TaskOverviewTab },
+      { ...DESCRIPTION_TAB, component: TaskDescriptionTab },
       {
         value: 'sub-tasks',
         label: 'Sub-tasks',
@@ -172,6 +187,7 @@ const recordTypes: RecordType[] = [
     pageTab: OVERVIEW_TAB.value,
     tabs: [
       { ...OVERVIEW_TAB, component: ProjectOverviewTab },
+      { ...DESCRIPTION_TAB, component: ProjectDescriptionTab },
       {
         value: 'updates',
         label: 'Updates',
