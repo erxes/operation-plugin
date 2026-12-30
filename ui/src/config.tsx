@@ -14,7 +14,7 @@ import {
   IconClock,
   IconSubtask,
 } from '@tabler/icons-react';
-import type { IUIConfig, TPanelRecordType, TRecordTab } from 'erxes-ui';
+import type { IUIConfig, TPanelRecordType } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
 import { CYCLE_TIMELINE, CYCLE_TYPE, cyclePath } from '@/cycles/record/cycleRecord.ts';
 import { PROJECT_CONNECT_TYPE, TASK_CONNECT_TYPE } from '@/contacts/connect/connectRecord.ts';
@@ -27,6 +27,7 @@ import {
   CycleDetail,
   CycleNew,
   CycleReportTab,
+  CycleSubtitle,
   CycleTasksTab,
   CycleTitle,
   ProjectActions,
@@ -36,6 +37,7 @@ import {
   ProjectNew,
   ProjectOverviewTab,
   ProjectProgressTab,
+  ProjectSubtitle,
   ProjectUpdatesTab,
   ProjectsTab,
   ProjectTasksTab,
@@ -45,7 +47,9 @@ import {
   TaskDetail,
   TaskNew,
   TaskOverviewTab,
+  TaskSubtitle,
   TaskSubTasksTab,
+  TaskSummary,
   TaskTimeTab,
   TasksTab,
   TimesheetReport,
@@ -110,16 +114,6 @@ getI18n().addResourceBundle(
 );
 
 /**
- * A record type as core's postgre branch reads it: its own page opens on `pageTab`, and a tab
- * with `panelOnly` stays off that page. The installed erxes-ui's types predate both; a core
- * without them opens the page on Activity and shows every tab.
- */
-type RecordType = Omit<TPanelRecordType, 'tabs'> & {
-  pageTab?: string;
-  tabs?: (TRecordTab & { panelOnly?: boolean })[];
-};
-
-/**
  * On a record's own page Overview comes first: its description with room to write and what it
  * holds, as an issue's or project's page reads in Linear. The panel keeps them on Detail and tabs.
  */
@@ -134,13 +128,15 @@ const OVERVIEW_TAB = {
 const CONTACT_HOSTS = ['core:customer', 'core:company'];
 
 /** The records core's side panel opens, and their pages. */
-const recordTypes: RecordType[] = [
+const recordTypes: TPanelRecordType[] = [
   {
     contentType: TASK_TYPE,
     title: 'Task',
     icon: IconClipboardText,
     detailPath: taskPath,
     Title: TaskTitle,
+    Subtitle: TaskSubtitle,
+    Summary: TaskSummary,
     Actions: TaskActions,
     Detail: TaskDetail,
     New: TaskNew,
@@ -166,6 +162,7 @@ const recordTypes: RecordType[] = [
     icon: IconBriefcase,
     detailPath: projectPath,
     Title: ProjectTitle,
+    Subtitle: ProjectSubtitle,
     Actions: ProjectActions,
     Detail: ProjectDetail,
     New: ProjectNew,
@@ -203,6 +200,7 @@ const recordTypes: RecordType[] = [
     icon: IconRefresh,
     detailPath: cyclePath,
     Title: CycleTitle,
+    Subtitle: CycleSubtitle,
     Actions: CycleActions,
     Detail: CycleDetail,
     New: CycleNew,

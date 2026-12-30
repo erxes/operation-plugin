@@ -27,8 +27,16 @@ and renders `./operation` (the `Operation` export) under `/operation/*`.
   `RecordPage`. Customers and companies get Tasks and Projects tabs
   (`modules/contacts/RelationTabs.tsx`). A task's and a project's own page opens
   on Overview (`pageTab`: the description and what the record holds); in the
-  panel the description leads the Detail tab, folded (`components/FoldedDescription.tsx`). A request waiting in triage is
-  decided in its card on Detail (`modules/triages/record/TriageCard.tsx`).
+  panel the description leads the Detail tab, about four lines of it.
+- A record's slots: `Title` is the name and nothing else; `Subtitle` its key, its
+  status to change and whom it is for; `Summary` what to do now, such as a request's
+  decision in triage (`modules/triages/record/TriageCard.tsx`); `Detail` its
+  `PanelSection`s, an optional row marked `empty` while it has no value. The panel and
+  its sections bring their own padding. Every name is one click from its record:
+  `ContactLink`, `RecordLink`, `MemberField` (`components/MemberPicker.tsx`).
+- A form's label is above its control, short fields share a row in `PanelFormColumns`,
+  and the optional rest waits in `PanelFormMore`. An action that asks something (decline,
+  log time, repeat) asks in the record with `RecordActionForm`, never in a dialog.
 - Time tracking (`modules/time`): a task's Detail has its timer and Log time, its
   Time tab every entry. The running timer is the config's `floatingWidget`, in
   the corner of every erxes page; the timesheet is `/operation/timesheet` and

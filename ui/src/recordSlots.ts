@@ -18,6 +18,16 @@ export const TaskTitle = lazyNamed(
   'TaskTitle',
 );
 
+export const TaskSubtitle = lazyNamed(
+  withText(() => import('@/tasks/record/TaskPanel.tsx')),
+  'TaskSubtitle',
+);
+
+export const TaskSummary = lazyNamed(
+  withText(() => import('@/tasks/record/TaskPanel.tsx')),
+  'TaskSummary',
+);
+
 export const TaskActions = lazyNamed(
   withText(() => import('@/tasks/record/TaskPanel.tsx')),
   'TaskActions',
@@ -63,6 +73,11 @@ export const ProjectTitle = lazyNamed(
   'ProjectTitle',
 );
 
+export const ProjectSubtitle = lazyNamed(
+  withText(() => import('@/projects/record/ProjectPanel.tsx')),
+  'ProjectSubtitle',
+);
+
 export const ProjectActions = lazyNamed(
   withText(() => import('@/projects/record/ProjectPanel.tsx')),
   'ProjectActions',
@@ -106,6 +121,11 @@ export const ProjectProgressTab = lazyNamed(
 export const CycleTitle = lazyNamed(
   withText(() => import('@/cycles/record/CyclePanel.tsx')),
   'CycleTitle',
+);
+
+export const CycleSubtitle = lazyNamed(
+  withText(() => import('@/cycles/record/CyclePanel.tsx')),
+  'CycleSubtitle',
 );
 
 export const CycleActions = lazyNamed(

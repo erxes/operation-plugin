@@ -1,6 +1,14 @@
-import { IconArchive, IconLink, IconPlus, IconSubtask, IconX } from '@tabler/icons-react';
+import { IconPlus, IconSubtask, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, cn, PanelField, PanelSection, useFormat } from 'erxes-ui';
+import {
+  Button,
+  cn,
+  PanelField,
+  PanelSection,
+  RecordLink,
+  RecordNextStep,
+  useFormat,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
@@ -16,8 +24,8 @@ import {
 } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { TaskPicker } from '@/tasks/TaskPicker.tsx';
-import { useOpenTask } from '@/tasks/useOpenTask.ts';
 import { useTeamsById } from '@/tasks/useTasks.ts';
+import { TASK_TYPE } from './taskRecord.ts';
 
 type Props = { task: Task; disabled: boolean };
 
@@ -30,7 +38,7 @@ export const ParentField = ({
   const { t } = useTranslation('operation');
 
   return (
-    <PanelField label={t('parent-task', 'Parent task')} icon={IconSubtask}>
+    <PanelField label={t('parent-task', 'Parent task')} icon={IconSubtask} empty={!task.parentId}>
       <TaskPicker
         label={t('parent-task', 'Parent task')}
         value={task.parentId}
@@ -70,35 +78,33 @@ const RelationRow = ({
   onRemove: () => void;
 }) => {
   const { t } = useTranslation('operation');
-  const openTask = useOpenTask();
   const team = useTeamsById().get(relation.task.teamId);
   const ref = taskRef(team?.key, relation.task.number);
   const closed = isClosed(relation.task.statusType);
 
   return (
-    <li className="group/relation flex min-h-8 items-center gap-2 rounded px-2 hover:bg-accent">
-      <span className="w-24 shrink-0 text-xs text-muted-foreground">{word}</span>
+    <li className="flex min-h-9 items-center gap-2">
+      <span className="w-24 shrink-0 text-muted-foreground">{word}</span>
       <StatusIcon
         type={relation.task.statusType}
         color={STATUS_TYPE_COLORS[relation.task.statusType]}
-        className="size-3.5 shrink-0"
+        className="size-4 shrink-0"
       />
-      <button
-        type="button"
-        className={cn(
-          'min-w-0 flex-1 truncate text-left text-sm hover:underline',
-          closed && 'text-muted-foreground line-through',
-        )}
-        onClick={() => openTask(relation.task.id)}
-      >
-        <span className="text-xs text-muted-foreground tabular-nums">{ref}</span>{' '}
-        {relation.task.name}
-      </button>
+      <div className="flex min-w-0 flex-1">
+        <RecordLink
+          record={{ contentType: TASK_TYPE, contentId: relation.task.id }}
+          title={relation.task.name}
+        >
+          <span className={cn('block truncate', closed && 'text-muted-foreground line-through')}>
+            <span className="text-muted-foreground tabular-nums">{ref}</span> {relation.task.name}
+          </span>
+        </RecordLink>
+      </div>
       {!disabled && (
         <Button
           variant="ghost"
           size="icon"
-          className="opacity-0 group-hover/relation:opacity-100 group-focus-within/relation:opacity-100"
+          tone="muted"
           aria-label={t('remove-relation', 'Remove {{word}} {{ref}}', { word, ref })}
           onClick={onRemove}
         >
@@ -125,10 +131,10 @@ const AddRelation = ({
   const types: NewType[] = ['blocks', 'blocked_by', 'related', 'duplicate'];
 
   return (
-    <div className="flex items-center gap-1 px-2">
+    <div className="flex items-center gap-2 pt-1">
       <Picker
-        variant="ghost"
-        className="w-32 shrink-0"
+        variant="outline"
+        className="w-36 shrink-0"
         label={t('relation-type', 'Relation')}
         value={type}
         onChange={(next) => {
@@ -144,7 +150,7 @@ const AddRelation = ({
         exclude={[task.id, ...relations.map((relation) => relation.task.id)]}
         display={
           <span className="flex items-center gap-1.5 text-muted-foreground">
-            <IconPlus className="size-3.5" aria-hidden />
+            <IconPlus className="size-4" aria-hidden />
             {t('pick-task', 'Pick a task')}
           </span>
         }
@@ -165,9 +171,9 @@ export const RelationsSection = ({ task, disabled }: Props) => {
   const unrelate = useMutation(orpc.tasks.unrelate.mutationOptions(handlers));
 
   return (
-    <PanelSection title={t('relations', 'Relations')} nested>
+    <PanelSection title={t('relations', 'Relations')}>
       {relations.length > 0 && (
-        <ul aria-label={t('relations', 'Relations')} className="flex flex-col">
+        <ul aria-label={t('relations', 'Relations')} className="flex flex-col text-sm">
           {relations.map((relation) => (
             <RelationRow
               key={relation.id}
@@ -187,10 +193,7 @@ export const RelationsSection = ({ task, disabled }: Props) => {
         />
       )}
       {disabled && relations.length === 0 && (
-        <p className="px-2 text-sm text-muted-foreground">
-          <IconLink className="mr-1 inline size-3.5" aria-hidden />
-          {t('no-relations', 'No relations')}
-        </p>
+        <p className="text-sm text-muted-foreground">{t('no-relations', 'No relations')}</p>
       )}
     </PanelSection>
   );
@@ -208,23 +211,21 @@ export const ArchivedNote = ({ task, disabled }: Props) => {
   if (!task.archivedAt) return null;
 
   return (
-    <div className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2 text-sm">
-      <IconArchive className="size-4 text-muted-foreground" aria-hidden />
-      <span className="flex-1">
-        {t('archived-on', 'Archived on {{date}}', {
-          date: format.date(task.archivedAt, 'MMM d, yyyy'),
-        })}
-      </span>
+    <RecordNextStep
+      text={t('archived-on', 'Archived on {{date}}', {
+        date: format.date(task.archivedAt, 'MMM d, yyyy'),
+      })}
+    >
       {!disabled && (
         <Button
           variant="outline"
-          size="sm"
+          size="lg"
           disabled={restore.isPending}
           onClick={() => restore.mutate({ ids: [task.id] })}
         >
           {t('restore', 'Restore')}
         </Button>
       )}
-    </div>
+    </RecordNextStep>
   );
 };

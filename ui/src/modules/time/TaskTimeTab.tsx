@@ -45,17 +45,17 @@ export const TaskTimeTab = ({ contentId }: TRecordSlotProps) => {
   const { byMember } = query.data;
 
   return (
-    <div className="flex flex-col gap-4 p-3">
+    <>
       <TaskTimeSection task={task.data} all />
       {byMember.length > 1 && (
-        <PanelSection title={t('by-member', 'By member')} nested>
-          <ul className="flex flex-col gap-1.5 px-2">
+        <PanelSection title={t('by-member', 'By member')}>
+          <ul className="flex flex-col gap-2">
             {byMember.map((total) => (
               <MemberTotal key={total.memberId} {...total} />
             ))}
           </ul>
         </PanelSection>
       )}
-    </div>
+    </>
   );
 };

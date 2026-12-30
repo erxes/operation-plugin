@@ -1,9 +1,15 @@
-import { IconCalendar, IconClock, IconMessage } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { DateField, Input, PanelFormRow, Textarea, toIsoDay } from 'erxes-ui';
+import {
+  DateField,
+  Input,
+  PanelFormColumns,
+  PanelFormRow,
+  RecordActionForm,
+  Textarea,
+  toIsoDay,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { InlineForm } from '~/components/InlineForm.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { TimeEntry } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
@@ -42,10 +48,9 @@ const LengthRows = ({
   const { t } = useTranslation('operation');
 
   return (
-    <>
+    <PanelFormColumns>
       <PanelFormRow
         label={t('time-spent', 'Time spent')}
-        icon={IconClock}
         htmlFor="operation-time-length"
         required
         error={error}
@@ -59,7 +64,7 @@ const LengthRows = ({
           onChange={(event) => onLength(event.target.value)}
         />
       </PanelFormRow>
-      <PanelFormRow label={t('day', 'Day')} icon={IconCalendar}>
+      <PanelFormRow label={t('day', 'Day')}>
         <DateField
           aria-label={t('day', 'Day')}
           variant="input"
@@ -68,7 +73,7 @@ const LengthRows = ({
           onSave={(picked) => onDay(picked ?? today)}
         />
       </PanelFormRow>
-    </>
+    </PanelFormColumns>
   );
 };
 
@@ -115,9 +120,9 @@ export const TimeEntryForm = ({
   };
 
   return (
-    <InlineForm
+    <RecordActionForm
       title={entry ? t('edit-time', 'Change logged time') : t('log-time', 'Log time')}
-      saveLabel={entry ? t('save', 'Save') : t('log', 'Log')}
+      submitLabel={entry ? t('save', 'Save') : t('log', 'Log')}
       saving={log.isPending || update.isPending}
       onCancel={onDone}
       onSubmit={submit}
@@ -136,7 +141,7 @@ export const TimeEntryForm = ({
           onDay={setDay}
         />
       )}
-      <PanelFormRow label={t('note', 'Note')} icon={IconMessage} htmlFor="operation-time-note">
+      <PanelFormRow label={t('note', 'Note')} htmlFor="operation-time-note">
         <Textarea
           id="operation-time-note"
           rows={2}
@@ -145,6 +150,6 @@ export const TimeEntryForm = ({
           onChange={(event) => setNote(event.target.value)}
         />
       </PanelFormRow>
-    </InlineForm>
+    </RecordActionForm>
   );
 };

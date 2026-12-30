@@ -33,12 +33,7 @@ const TimerButton = ({ task }: { task: Task }) => {
 
   if (here) {
     return (
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={pending}
-        onClick={() => stop.mutate(undefined)}
-      >
+      <Button variant="secondary" disabled={pending} onClick={() => stop.mutate(undefined)}>
         <IconPlayerStopFilled className="text-destructive" />
         <span className="tabular-nums">{formatClock(elapsed)}</span>
         <span className="sr-only">{t('stop-timer', 'Stop timer')}</span>
@@ -49,7 +44,6 @@ const TimerButton = ({ task }: { task: Task }) => {
   return (
     <Button
       variant="secondary"
-      size="sm"
       disabled={pending || Boolean(task.archivedAt)}
       onClick={() => start.mutate({ taskId: task.id })}
     >
@@ -77,7 +71,7 @@ const EntryList = ({ taskId, entries }: { taskId: string; entries: TimeEntry[] }
     <ul aria-label={t('logged-time', 'Logged time')} className="flex flex-col">
       {entries.map((entry) =>
         editing === entry.id ? (
-          <li key={entry.id} className="rounded-md border p-3">
+          <li key={entry.id} className="py-2">
             <TimeEntryForm taskId={taskId} entry={entry} onDone={() => setEditing(null)} />
           </li>
         ) : (
@@ -112,8 +106,8 @@ export const TaskTimeSection = ({ task, all = false }: { task: Task; all?: boole
   const canLog = me.can('time.log') && !task.archivedAt;
 
   return (
-    <PanelSection title={t('time-tracking', 'Time tracking')} nested>
-      <div className="flex flex-wrap items-center gap-2 px-2">
+    <PanelSection title={t('time-tracking', 'Time tracking')}>
+      <div className="flex min-h-9 flex-wrap items-center gap-2">
         <span className="mr-auto text-sm">
           {query.data && query.data.totalSeconds > 0 ? (
             <span className="font-medium tabular-nums">
@@ -125,7 +119,7 @@ export const TaskTimeSection = ({ task, all = false }: { task: Task; all?: boole
         </span>
         {canLog && <TimerButton task={task} />}
         {canLog && !logging && (
-          <Button variant="ghost" size="sm" onClick={() => setLogging(true)}>
+          <Button variant="outline" onClick={() => setLogging(true)}>
             <IconClockPlus />
             {t('log-time', 'Log time')}
           </Button>
@@ -133,7 +127,7 @@ export const TaskTimeSection = ({ task, all = false }: { task: Task; all?: boole
       </div>
       <TimeEstimate task={task} logged={query.data?.totalSeconds ?? 0} />
       {logging && (
-        <div className="rounded-md border p-3">
+        <div className="py-2">
           <TimeEntryForm taskId={task.id} onDone={() => setLogging(false)} />
         </div>
       )}
@@ -141,7 +135,12 @@ export const TaskTimeSection = ({ task, all = false }: { task: Task; all?: boole
         <EntryList taskId={task.id} entries={entries.slice(0, shown)} />
       )}
       {panel && entries.length > shown && (
-        <Button variant="ghost" size="sm" onClick={() => panel.setTab(TIME_TAB)}>
+        <Button
+          variant="ghost"
+          tone="muted"
+          className="-ml-3 self-start"
+          onClick={() => panel.setTab(TIME_TAB)}
+        >
           {t('all-logged-time', 'All logged time ({{count}})', { count: entries.length })}
         </Button>
       )}

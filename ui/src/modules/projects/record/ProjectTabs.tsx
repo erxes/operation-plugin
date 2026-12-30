@@ -30,7 +30,7 @@ const TaskRows = ({ project }: { project: Project }) => {
   const members = useMembers(tasks.map((task) => task.assigneeId));
 
   return (
-    <div className="p-1">
+    <div className="px-4 py-3">
       <RelationSection
         icon={<IconClipboardText />}
         title={t('tasks', 'Tasks')}
@@ -82,7 +82,7 @@ export const ProjectTasksTab = ({ contentId }: TRecordSlotProps) => {
 
 /** Milestones, in the panel: the project's stages with their progress. Its page has them on Overview. */
 export const ProjectMilestonesTab = ({ contentId }: TRecordSlotProps) => (
-  <div className="p-3">
+  <div className="p-4">
     <Milestones projectId={contentId} />
   </div>
 );
@@ -96,7 +96,7 @@ export const ProjectProgressTab = ({ contentId }: TRecordSlotProps) => {
   if (!project) return <Spinner />;
 
   return (
-    <div className="p-3">
+    <div className="p-4">
       <ProjectProgress project={project} />
     </div>
   );
@@ -111,7 +111,7 @@ export const ProjectUpdatesTab = ({ contentId }: TRecordSlotProps) => {
   if (!project) return <Spinner />;
 
   return (
-    <div className="p-3">
+    <div className="p-4">
       <ProjectUpdates project={project} />
     </div>
   );

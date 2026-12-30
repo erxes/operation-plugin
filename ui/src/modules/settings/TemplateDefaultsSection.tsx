@@ -1,5 +1,5 @@
 import { IconCalendar } from '@tabler/icons-react';
-import { DateField, Form } from 'erxes-ui';
+import { DateField, Form, PanelFormRow } from 'erxes-ui';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
@@ -12,7 +12,6 @@ import {
   StatusPicker,
   TagsPicker,
 } from '~/components/pickers.tsx';
-import { PropertyRow } from '~/components/PropertyRow.tsx';
 import { ESTIMATE_TYPES, type Team } from '~/lib/types.ts';
 import type { TemplateDraft } from './templateDraft.ts';
 
@@ -27,42 +26,45 @@ const WorkRows = ({ team }: { team: Team }) => {
         control={control}
         name="statusId"
         render={({ field }) => (
-          <PropertyRow label={t('status', 'Status')}>
+          <PanelFormRow label={t('status', 'Status')}>
             <StatusPicker
-              variant="ghost"
+              variant="outline"
+              className="w-full"
               teamId={team.id}
               value={field.value ?? ''}
               placeholder={t('team-default', 'Team default')}
               onChange={field.onChange}
             />
-          </PropertyRow>
+          </PanelFormRow>
         )}
       />
       <Form.Field
         control={control}
         name="priority"
         render={({ field }) => (
-          <PropertyRow label={t('priority', 'Priority')}>
+          <PanelFormRow label={t('priority', 'Priority')}>
             <PriorityPicker
-              variant="ghost"
+              variant="outline"
+              className="w-full"
               value={field.value}
               onChange={(priority) => field.onChange(priority ?? 0)}
             />
-          </PropertyRow>
+          </PanelFormRow>
         )}
       />
       <Form.Field
         control={control}
         name="assigneeId"
         render={({ field }) => (
-          <PropertyRow label={t('assignee', 'Assignee')}>
+          <PanelFormRow label={t('assignee', 'Assignee')}>
             <MemberPicker
-              variant="ghost"
+              variant="outline"
+              className="w-full"
               teamIds={[team.id]}
               value={field.value}
               onChange={field.onChange}
             />
-          </PropertyRow>
+          </PanelFormRow>
         )}
       />
       {team.estimateType !== ESTIMATE_TYPES.notInUse && (
@@ -70,14 +72,15 @@ const WorkRows = ({ team }: { team: Team }) => {
           control={control}
           name="estimatePoint"
           render={({ field }) => (
-            <PropertyRow label={t('estimate', 'Estimate')}>
+            <PanelFormRow label={t('estimate', 'Estimate')}>
               <EstimatePicker
-                variant="ghost"
+                variant="outline"
+                className="w-full"
                 team={team}
                 value={field.value}
                 onChange={field.onChange}
               />
-            </PropertyRow>
+            </PanelFormRow>
           )}
         />
       )}
@@ -97,18 +100,24 @@ const PlaceRows = ({ team }: { team: Team }) => {
         control={control}
         name="tagIds"
         render={({ field }) => (
-          <PropertyRow label={t('tags', 'Tags')}>
-            <TagsPicker variant="ghost" values={field.value} onChange={field.onChange} />
-          </PropertyRow>
+          <PanelFormRow label={t('tags', 'Tags')}>
+            <TagsPicker
+              variant="outline"
+              className="w-full"
+              values={field.value}
+              onChange={field.onChange}
+            />
+          </PanelFormRow>
         )}
       />
       <Form.Field
         control={control}
         name="projectId"
         render={({ field }) => (
-          <PropertyRow label={t('project', 'Project')}>
+          <PanelFormRow label={t('project', 'Project')}>
             <ProjectPicker
-              variant="ghost"
+              variant="outline"
+              className="w-full"
               teamId={team.id}
               value={field.value}
               onChange={(next) => {
@@ -117,7 +126,7 @@ const PlaceRows = ({ team }: { team: Team }) => {
                 setValue('milestoneId', null, { shouldDirty: true });
               }}
             />
-          </PropertyRow>
+          </PanelFormRow>
         )}
       />
       {projectId && (
@@ -125,14 +134,15 @@ const PlaceRows = ({ team }: { team: Team }) => {
           control={control}
           name="milestoneId"
           render={({ field }) => (
-            <PropertyRow label={t('milestone', 'Milestone')}>
+            <PanelFormRow label={t('milestone', 'Milestone')}>
               <MilestonePicker
-                variant="ghost"
+                variant="outline"
+                className="w-full"
                 projectId={projectId}
                 value={field.value}
                 onChange={field.onChange}
               />
-            </PropertyRow>
+            </PanelFormRow>
           )}
         />
       )}
@@ -151,41 +161,39 @@ const DateRows = () => {
         control={control}
         name="startDate"
         render={({ field }) => (
-          <PropertyRow label={t('start-date', 'Start date')}>
+          <PanelFormRow label={t('start-date', 'Start date')}>
             <DateField
               aria-label={t('start-date', 'Start date')}
-              variant="field"
               value={isoDayOf(field.value)}
               onSave={(day) => field.onChange(fromIsoDay(day))}
               placeholder={t('none', 'None')}
             >
               <IconCalendar aria-hidden />
             </DateField>
-          </PropertyRow>
+          </PanelFormRow>
         )}
       />
       <Form.Field
         control={control}
         name="targetDate"
         render={({ field }) => (
-          <PropertyRow label={t('target-date', 'Target date')}>
+          <PanelFormRow label={t('target-date', 'Target date')}>
             <DateField
               aria-label={t('target-date', 'Target date')}
-              variant="field"
               value={isoDayOf(field.value)}
               onSave={(day) => field.onChange(fromIsoDay(day))}
               placeholder={t('none', 'None')}
             >
               <IconCalendar aria-hidden />
             </DateField>
-          </PropertyRow>
+          </PanelFormRow>
         )}
       />
     </>
   );
 };
 
-/** Every default a template sets, as the task's own property rows. */
+/** Every default a template sets, as the new-task form asks for it. */
 export const TemplateDefaultsSection = ({ team }: { team: Team }) => {
   const { t } = useTranslation('operation');
 
@@ -194,7 +202,7 @@ export const TemplateDefaultsSection = ({ team }: { team: Team }) => {
       title={t('task-defaults', 'Task defaults')}
       description={t('template-hint', 'New tasks from this template start with what you set here.')}
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <WorkRows team={team} />
         <PlaceRows team={team} />
         <DateRows />

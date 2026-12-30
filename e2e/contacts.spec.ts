@@ -50,7 +50,7 @@ test('a company’s Projects tab adds a project for the company and opens it', a
   await panel(page).getByRole('button', { name: 'Create project', exact: true }).click();
 
   // A record row is named by what it shows: its name, then its details.
-  await expect(tab.getByRole('button', { name: new RegExp(`^${name} `) })).toBeVisible();
+  await expect(tab.getByRole('link', { name: new RegExp(`^${name} `) })).toBeVisible();
   await expect
     .poll(async () => (await operation.projects.list({ search: name })).items[0]?.companyId)
     .toBe(company.id);
@@ -68,7 +68,7 @@ test('a customer connects an existing task from its panel, then unlinks it after
   const tab = page.getByRole('tabpanel', { name: 'Tasks & requests' });
 
   // The row reads "<team key>-<number> <name>" and its details; its Unlink button "Unlink <name>".
-  const row = tab.getByRole('button', { name: new RegExp(`-${task.number} ${name} `) });
+  const row = tab.getByRole('link', { name: new RegExp(`-${task.number} ${name} `) });
 
   await page.goto(`/contacts/customers/${customer.id}`);
   await page.getByRole('tab', { name: 'Tasks & requests' }).click();
@@ -165,7 +165,7 @@ test('a company’s Tasks & requests tab lists its requests waiting in triage, t
 
   const tab = page.getByRole('tabpanel', { name: 'Tasks & requests' });
   const requests = tab.getByRole('region', { name: 'Requests' });
-  const row = requests.getByRole('button', { name: new RegExp(`-${request.number} ${name} `) });
+  const row = requests.getByRole('link', { name: new RegExp(`-${request.number} ${name} `) });
 
   // Waiting in triage, it is a request, not one of the company's tasks yet.
   await expect(row).toBeVisible();
@@ -179,6 +179,6 @@ test('a company’s Tasks & requests tab lists its requests waiting in triage, t
   await expect(
     tab
       .getByRole('region', { name: 'Tasks' })
-      .getByRole('button', { name: new RegExp(`-${request.number} ${name} `) }),
+      .getByRole('link', { name: new RegExp(`-${request.number} ${name} `) }),
   ).toBeVisible();
 });

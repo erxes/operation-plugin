@@ -191,8 +191,8 @@ export const ConnectPanel = ({
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
-      <div className="flex flex-col gap-2 border-b p-3">
-        <p className="text-xs text-muted-foreground">{hint}</p>
+      <div className="flex flex-col gap-2 border-b p-4">
+        <p className="text-sm text-muted-foreground">{hint}</p>
         <InputGroup>
           <InputGroup.Addon align="start">
             <IconSearch aria-hidden="true" />
@@ -205,11 +205,11 @@ export const ConnectPanel = ({
           />
         </InputGroup>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-1">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {list()}
         {connected.length > 0 && (
           <section aria-label={t('connected', 'Connected')} className="mt-2 border-t pt-2">
-            <h3 className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-muted-foreground">
+            <h3 className="flex items-center gap-1.5 px-2 py-1 text-sm font-semibold">
               {t('connected', 'Connected')}
               <span className="tabular-nums">{connected.length}</span>
             </h3>
@@ -217,8 +217,8 @@ export const ConnectPanel = ({
           </section>
         )}
       </div>
-      <div className="flex justify-end border-t p-3">
-        <Button variant="outline" onClick={onClose}>
+      <div className="flex justify-end border-t px-4 py-3">
+        <Button variant="outline" size="lg" onClick={onClose}>
           {t('done', 'Done')}
         </Button>
       </div>

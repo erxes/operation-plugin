@@ -135,7 +135,7 @@ const TaskActions = ({
   const hasIssue = data.links.some((link) => link.kind === 'issue');
 
   return (
-    <div className="flex flex-wrap items-center gap-1 px-1">
+    <div className="-ml-2 flex flex-wrap items-center gap-1">
       <Button
         variant="ghost"
         size="sm"
@@ -158,7 +158,7 @@ const Links = ({ data, canUnlink }: { data: GitHubLinks; canUnlink: boolean }) =
 
   if (data.links.length === 0) {
     return (
-      <p className="px-2 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {t(
           'github-no-links',
           'No issue or pull request yet. Name the task in a branch to link one.',
@@ -168,7 +168,7 @@ const Links = ({ data, canUnlink }: { data: GitHubLinks; canUnlink: boolean }) =
   }
 
   return (
-    <ul className="flex flex-col">
+    <ul className="-mx-2 flex flex-col">
       {data.links.map((link) => (
         <LinkRow key={link.id} link={link} canUnlink={canUnlink} />
       ))}
@@ -194,7 +194,7 @@ export const TaskGitHub = ({
   if (!links.data || (!links.data.connected && links.data.links.length === 0)) return null;
 
   return (
-    <PanelSection title="GitHub" icon={IconBrandGithub} nested>
+    <PanelSection title="GitHub" icon={IconBrandGithub}>
       <div className="flex flex-col gap-2">
         <Links data={links.data} canUnlink={!disabled} />
         {!disabled && <TaskActions task={task} teamKey={teamKey} data={links.data} />}

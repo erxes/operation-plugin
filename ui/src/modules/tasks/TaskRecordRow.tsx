@@ -9,7 +9,7 @@ import { taskRef } from '~/lib/format.ts';
 import type { Member } from '~/lib/members.ts';
 import { isClosed, STATUS_TYPE_COLORS, STATUS_TYPE_LABELS, type Task } from '~/lib/types.ts';
 import { overdue } from './TaskCells.tsx';
-import { useOpenTask } from './useOpenTask.ts';
+import { TASK_TYPE } from './record/taskRecord.ts';
 import { useTeamsById } from './useTasks.ts';
 
 /**
@@ -29,13 +29,12 @@ export const TaskRecordRow = ({
 }) => {
   const { t } = useTranslation('operation');
   const format = useFormat();
-  const openTask = useOpenTask();
   const team = useTeamsById().get(task.teamId);
   const closed = isClosed(task.statusType);
 
   return (
     <RecordRow
-      onOpen={() => openTask(task.id)}
+      record={{ contentType: TASK_TYPE, contentId: task.id }}
       icon={<IconClipboardText />}
       reference={taskRef(team?.key, task.number)}
       name={task.name}

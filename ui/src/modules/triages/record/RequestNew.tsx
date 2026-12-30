@@ -1,17 +1,9 @@
-import {
-  IconBuilding,
-  IconFileText,
-  IconFlag,
-  IconLetterCase,
-  IconTags,
-  IconUsers,
-  IconUsersGroup,
-} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Editor,
   Input,
   PanelFormLayout,
+  PanelFormMore,
   PanelFormRow,
   type TRecordDraftProps,
   useOpenRecord,
@@ -19,7 +11,7 @@ import {
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { ContactPicker } from '~/components/ContactPicker.tsx';
+import { ContactFormRows } from '~/components/ContactFormRows.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import { PriorityPicker, TagsPicker } from '~/components/pickers.tsx';
 import { textOrNull } from '~/lib/format.ts';
@@ -57,42 +49,22 @@ const useTriageTeams = () => {
   };
 };
 
-/** Priority, tags, customer, company and description. */
-const AboutRows = ({ draft, set }: { draft: Draft; set: (changes: Partial<Draft>) => void }) => {
+/** What is asked for, then its priority; tags and contacts folded, but for the contact it is from. */
+const AboutRows = ({
+  draft,
+  set,
+  forContact,
+}: {
+  draft: Draft;
+  set: (changes: Partial<Draft>) => void;
+  forContact: boolean;
+}) => {
   const { t } = useTranslation('operation');
   const description = t('description', 'Description');
 
   return (
     <>
-      <PanelFormRow label={t('priority', 'Priority')} icon={IconFlag}>
-        <PriorityPicker
-          {...picker}
-          value={draft.priority}
-          onChange={(priority) => set({ priority: priority ?? 0 })}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('tags', 'Tags')} icon={IconTags}>
-        <TagsPicker {...picker} values={draft.tagIds} onChange={(tagIds) => set({ tagIds })} />
-      </PanelFormRow>
-      <PanelFormRow label={t('customer', 'Customer')} icon={IconUsers}>
-        <ContactPicker
-          kind="customer"
-          value={draft.customerId}
-          onChange={(customerId) => set({ customerId })}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('company', 'Company')} icon={IconBuilding}>
-        <ContactPicker
-          kind="company"
-          value={draft.companyId}
-          onChange={(companyId) => set({ companyId })}
-        />
-      </PanelFormRow>
-      <div className="flex flex-col gap-1.5 pt-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-accent-foreground">
-          <IconFileText className="size-3.5" aria-hidden="true" />
-          {description}
-        </span>
+      <PanelFormRow label={description}>
         <Editor
           onChange={(next) => set({ description: textOrNull(next) })}
           scope="operation-triage-new.description"
@@ -102,7 +74,21 @@ const AboutRows = ({ draft, set }: { draft: Draft; set: (changes: Partial<Draft>
             'What happened, what you expected, and how to see it again',
           )}
         />
-      </div>
+      </PanelFormRow>
+      <PanelFormRow label={t('priority', 'Priority')}>
+        <PriorityPicker
+          {...picker}
+          value={draft.priority}
+          onChange={(priority) => set({ priority: priority ?? 0 })}
+        />
+      </PanelFormRow>
+      {forContact && <ContactFormRows draft={draft} set={set} />}
+      <PanelFormMore>
+        <PanelFormRow label={t('tags', 'Tags')}>
+          <TagsPicker {...picker} values={draft.tagIds} onChange={(tagIds) => set({ tagIds })} />
+        </PanelFormRow>
+        {!forContact && <ContactFormRows draft={draft} set={set} />}
+      </PanelFormMore>
     </>
   );
 };
@@ -117,7 +103,6 @@ const useDraftTeam = (fixed: string | undefined) => {
   const row = (
     <PanelFormRow
       label={t('team', 'Team')}
-      icon={IconUsersGroup}
       required
       error={
         !pending && !teamId
@@ -204,7 +189,6 @@ export const RequestNew = ({ defaults, onCancel }: TRecordDraftProps) => {
       >
         <PanelFormRow
           label={t('name', 'Name')}
-          icon={IconLetterCase}
           required
           htmlFor="operation-triage-name"
           error={nameError || undefined}
@@ -216,13 +200,15 @@ export const RequestNew = ({ defaults, onCancel }: TRecordDraftProps) => {
             maxLength={500}
             placeholder={t('request-name-placeholder', 'What is needed')}
             value={draft.name}
-            variant="bordered"
-            text="sm"
             onChange={(event) => set({ name: event.target.value })}
           />
         </PanelFormRow>
         {teamRow}
-        <AboutRows draft={draft} set={set} />
+        <AboutRows
+          draft={draft}
+          set={set}
+          forContact={Boolean(start.customerId ?? start.companyId)}
+        />
       </PanelFormLayout>
     </form>
   );

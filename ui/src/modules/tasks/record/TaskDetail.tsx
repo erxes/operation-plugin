@@ -3,7 +3,6 @@ import {
   IconBuilding,
   IconCalendar,
   IconCalendarDue,
-  IconCircleCheck,
   IconFlag,
   IconFlag3,
   IconRefresh,
@@ -23,14 +22,13 @@ import {
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactPicker } from '~/components/ContactPicker.tsx';
-import { MemberPicker } from '~/components/MemberPicker.tsx';
+import { MemberField } from '~/components/MemberPicker.tsx';
 import {
   CyclePicker,
   EstimatePicker,
   MilestonePicker,
   PriorityPicker,
   ProjectPicker,
-  StatusPicker,
   TagsPicker,
 } from '~/components/pickers.tsx';
 import { RecordMeta } from '~/components/RecordMeta.tsx';
@@ -41,10 +39,10 @@ import { ESTIMATE_TYPES, type Task, type TaskChanges, type Team } from '~/lib/ty
 import { TaskGitHub } from '@/github/GitHubSection.tsx';
 import { overdue, TeamCell } from '@/tasks/TaskCells.tsx';
 import { TaskTimeSection } from '@/time/TaskTime.tsx';
-import { TriageCard } from '@/triages/record/TriageCard.tsx';
+import { isWaiting } from '@/triages/record/triageRecord.ts';
 import { TaskDescription } from './TaskDescription.tsx';
 import { TaskRepeat } from './TaskRepeat.tsx';
-import { ArchivedNote, ParentField, RelationsSection } from './TaskLinks.tsx';
+import { ParentField, RelationsSection } from './TaskLinks.tsx';
 import { useTask, useTaskSave } from './taskRecord.ts';
 
 type RowsProps = {
@@ -54,24 +52,15 @@ type RowsProps = {
   disabled: boolean;
 };
 
-// Laid out as core lays out a customer's Detail tab: small headed groups of rows, each value
-// saved as it changes, then the description across the panel.
+// Laid out as core lays out a customer's Detail tab: headed groups of rows, each value saved as
+// it changes. The status is under the task's name (`TaskSubtitle`).
 
-/** Status, priority, assignee and the two dates: where the work stands. */
+/** Priority, assignee and the two dates: where the work stands. */
 const StateRows = ({ task, save, disabled }: RowsProps) => {
   const { t } = useTranslation('operation');
 
   return (
-    <PanelSection title={t('general', 'General')} nested>
-      <PanelField label={t('status', 'Status')} icon={IconCircleCheck}>
-        <StatusPicker
-          variant="cell"
-          disabled={disabled}
-          teamId={task.teamId}
-          value={task.statusId}
-          onChange={(statusId) => save({ statusId })}
-        />
-      </PanelField>
+    <PanelSection title={t('general', 'General')}>
       <PanelField label={t('priority', 'Priority')} icon={IconFlag}>
         <PriorityPicker
           variant="cell"
@@ -81,15 +70,16 @@ const StateRows = ({ task, save, disabled }: RowsProps) => {
         />
       </PanelField>
       <PanelField label={t('assignee', 'Assignee')} icon={IconUser}>
-        <MemberPicker
-          variant="cell"
+        <MemberField
           disabled={disabled}
+          label={t('assignee', 'Assignee')}
+          none={t('unassigned', 'Unassigned')}
           teamIds={[task.teamId]}
           value={task.assigneeId}
           onChange={(assigneeId) => save({ assigneeId })}
         />
       </PanelField>
-      <PanelField label={t('start-date', 'Start date')} icon={IconCalendar}>
+      <PanelField label={t('start-date', 'Start date')} icon={IconCalendar} empty={!task.startDate}>
         <DateField
           aria-label={t('start-date', 'Start date')}
           variant="cell"
@@ -121,12 +111,17 @@ const PlacementRows = ({ task, team, save, disabled }: RowsProps) => {
   const { t } = useTranslation('operation');
 
   return (
-    <PanelSection title={t('planning', 'Planning')} nested>
+    <PanelSection title={t('planning', 'Planning')}>
       <PanelField label={t('team', 'Team')} icon={IconUsersGroup}>
         <TeamCell task={task} />
       </PanelField>
       <ParentField task={task} disabled={disabled} save={save} />
-      <PanelField label={t('project', 'Project')} icon={IconBriefcase}>
+      {/* Picked while a request waits in triage, so in view then. */}
+      <PanelField
+        label={t('project', 'Project')}
+        icon={IconBriefcase}
+        empty={!task.projectId && !isWaiting(task)}
+      >
         <ProjectPicker
           variant="cell"
           disabled={disabled}
@@ -136,7 +131,7 @@ const PlacementRows = ({ task, team, save, disabled }: RowsProps) => {
         />
       </PanelField>
       {task.projectId && (
-        <PanelField label={t('milestone', 'Milestone')} icon={IconFlag3}>
+        <PanelField label={t('milestone', 'Milestone')} icon={IconFlag3} empty={!task.milestoneId}>
           <MilestonePicker
             variant="cell"
             disabled={disabled}
@@ -147,7 +142,7 @@ const PlacementRows = ({ task, team, save, disabled }: RowsProps) => {
         </PanelField>
       )}
       {team.cycleEnabled && (
-        <PanelField label={t('cycle', 'Cycle')} icon={IconRefresh}>
+        <PanelField label={t('cycle', 'Cycle')} icon={IconRefresh} empty={!task.cycleId}>
           <CyclePicker
             variant="cell"
             disabled={disabled}
@@ -158,7 +153,11 @@ const PlacementRows = ({ task, team, save, disabled }: RowsProps) => {
         </PanelField>
       )}
       {team.estimateType !== ESTIMATE_TYPES.notInUse && (
-        <PanelField label={t('estimate', 'Estimate')} icon={IconTriangle}>
+        <PanelField
+          label={t('estimate', 'Estimate')}
+          icon={IconTriangle}
+          empty={task.estimatePoint === null}
+        >
           <EstimatePicker
             variant="cell"
             disabled={disabled}
@@ -185,7 +184,7 @@ const ContactRows = ({ task, save, disabled }: RowsProps) => {
   const { t } = useTranslation('operation');
 
   return (
-    <PanelSection title={t('contacts', 'Contacts')} nested>
+    <PanelSection title={t('contacts', 'Contacts')}>
       <PanelField label={t('customer', 'Customer')} icon={IconUsers} cell={false}>
         <ContactPicker
           kind="customer"
@@ -207,8 +206,8 @@ const ContactRows = ({ task, save, disabled }: RowsProps) => {
 };
 
 /**
- * The Detail tab: a request's triage card, then, in the panel, the description, then the task's
- * fields as core draws a customer's. On the task's own page the description is on Overview.
+ * The Detail tab: in the panel the description, then the task's fields as core draws a
+ * customer's. On the task's own page the description is on Overview.
  */
 export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
@@ -223,10 +222,12 @@ export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
   const rows = { task, team, save, disabled: !me.can('task.update') };
 
   return (
-    <div className="flex flex-col gap-4 p-3">
-      <TriageCard task={task} />
-      <ArchivedNote task={task} disabled={rows.disabled} />
-      {!expanded && <TaskDescription key={task.id} task={task} disabled={rows.disabled} folded />}
+    <>
+      {!expanded && (
+        <div className="border-b px-4 py-1 empty:hidden">
+          <TaskDescription key={task.id} task={task} disabled={rows.disabled} />
+        </div>
+      )}
       <StateRows {...rows} />
       <TaskTimeSection task={task} />
       <TaskGitHub task={task} teamKey={team.key} disabled={rows.disabled} />
@@ -238,6 +239,6 @@ export const TaskDetail = ({ contentId }: TRecordSlotProps) => {
         createdAt={task.createdAt}
         updatedAt={task.updatedAt}
       />
-    </div>
+    </>
   );
 };

@@ -8,7 +8,7 @@ import {
 import { orpc as core } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
 import { PanelFormRow, type TDataValue } from 'erxes-ui';
-import { type Field, iconOf, kindOf } from './fieldKinds.ts';
+import { type Field, kindOf } from './fieldKinds.ts';
 import { FieldInput } from './FieldInputs.tsx';
 
 type Values = Record<string, TDataValue>;
@@ -77,7 +77,6 @@ export const FieldRows = ({
     <PanelFormRow
       key={field.id}
       label={field.label}
-      icon={iconOf(field)}
       required={fieldRequired(field.settings, byKey(asked, values))}
     >
       <FieldInput

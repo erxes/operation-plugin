@@ -1,9 +1,9 @@
-import { cn, Skeleton } from 'erxes-ui';
+import { cn, RecordLink, type RecordRef, Skeleton } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const Note = ({ children }: { children: ReactNode }) => (
-  <p className="px-2 py-1 text-xs text-muted-foreground">{children}</p>
+  <p className="py-1 text-sm text-muted-foreground">{children}</p>
 );
 
 /** A short list of records in a panel tab: loading, its error, "none yet", or the rows. */
@@ -20,22 +20,23 @@ export const RecordRows = ({
 }) => {
   const { t } = useTranslation('operation');
 
-  if (loading) return <Skeleton className="mx-2 h-8" />;
+  if (loading) return <Skeleton className="h-9" />;
 
   if (error) return <Note>{error.message}</Note>;
 
   if (empty) return <Note>{t('none-yet', 'None yet')}</Note>;
 
-  return <ul className="flex flex-col">{children}</ul>;
+  // A row's hover reaches past its text, which lines up with the header.
+  return <ul className="-mx-2 flex flex-col">{children}</ul>;
 };
 
 /**
  * One record: its kind's icon in a tile, its reference (greyed, such as `E-11`) and name, then a
- * line of `details` such as its status, assignee and due date; a click opens it. A `closed`
+ * line of `details` such as its status, assignee and due date; a link to it. A `closed`
  * record (done or cancelled) is faded. `action` is a button beside it, such as Unlink.
  */
 export const RecordRow = ({
-  onOpen,
+  record,
   icon,
   reference,
   name,
@@ -43,7 +44,7 @@ export const RecordRow = ({
   details,
   action,
 }: {
-  onOpen: () => void;
+  record: RecordRef;
   icon: ReactNode;
   reference?: string;
   name: string;
@@ -51,13 +52,9 @@ export const RecordRow = ({
   details: ReactNode;
   action?: ReactNode;
 }) => (
-  <li className="group flex items-center gap-1 rounded-md hover:bg-accent">
+  <li className="group flex items-center gap-1">
     {/* Named by what it shows, details included, so the name matches the visible text. */}
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
+    <RecordLink record={record} look="row">
       <span
         aria-hidden="true"
         className="flex size-8 flex-none items-center justify-center rounded-md border bg-background text-muted-foreground *:size-4"
@@ -77,7 +74,7 @@ export const RecordRow = ({
           {details}
         </span>
       </span>
-    </button>
+    </RecordLink>
     {action}
   </li>
 );

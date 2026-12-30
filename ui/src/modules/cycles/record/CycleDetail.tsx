@@ -1,10 +1,4 @@
-import {
-  IconCalendar,
-  IconCalendarDue,
-  IconCircleCheck,
-  IconClock,
-  IconUsersGroup,
-} from '@tabler/icons-react';
+import { IconCalendar, IconCalendarDue, IconUsersGroup } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import {
   DateField,
@@ -23,10 +17,9 @@ import { useMe } from '~/lib/me.ts';
 import type { Cycle } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
 import { type CycleDays, useCycleDays, useDateProblem } from '@/cycles/cycleDates.ts';
-import { CycleState, CycleTiming } from '@/cycles/CycleState.tsx';
 import { useCycle, useCycleSave } from './cycleRecord.ts';
 
-/** Where the cycle stands, its team and its two dates; a date is checked as the API checks it. */
+/** The cycle's team and its two dates; a date is checked as the API checks it. */
 const CycleRows = ({
   cycle,
   days,
@@ -67,19 +60,9 @@ const CycleRows = ({
   };
 
   return (
-    <PanelSection title={t('general', 'General')} nested>
-      <PanelField label={t('state', 'State')} icon={IconCircleCheck} cell={false}>
-        <span className="flex min-h-7 items-center gap-2 px-2">
-          <CycleState cycle={cycle} />
-        </span>
-      </PanelField>
-      <PanelField label={t('timing', 'Timing')} icon={IconClock}>
-        <span className="flex min-h-7 items-center px-2 text-muted-foreground">
-          <CycleTiming cycle={cycle} />
-        </span>
-      </PanelField>
+    <PanelSection title={t('general', 'General')}>
       <PanelField label={t('team', 'Team')} icon={IconUsersGroup}>
-        <span className="flex min-h-7 items-center truncate px-2">{team.data?.name ?? '…'}</span>
+        <span className="block truncate px-2">{team.data?.name ?? '…'}</span>
       </PanelField>
       <PanelField label={t('starts', 'Starts')} icon={IconCalendar}>
         <DateField
@@ -105,7 +88,7 @@ const CycleRows = ({
   );
 };
 
-/** The Detail tab: the cycle's state, dates and description. An ended cycle doesn't change. */
+/** The Detail tab: the cycle's description, team and dates. An ended cycle doesn't change. */
 export const CycleDetail = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
@@ -124,20 +107,23 @@ export const CycleDetail = ({ contentId }: TRecordSlotProps) => {
   const disabled = cycle.data.isCompleted || !me.can('cycle.manage');
 
   return (
-    <div className="flex flex-col gap-4 p-3">
+    <>
+      <div className="border-b px-4 py-1 empty:hidden">
+        <PanelDescriptionField
+          key={cycle.data.id}
+          label={t('description', 'Description')}
+          value={cycle.data.description ?? ''}
+          scope={`operation-cycle.${cycle.data.id}.description`}
+          readonly={disabled}
+          onSave={(description) => save({ description: textOrNull(description) })}
+        />
+      </div>
       <CycleRows cycle={cycle.data} days={settings.days} disabled={disabled} />
-      <PanelDescriptionField
-        label={t('description', 'Description')}
-        value={cycle.data.description ?? ''}
-        scope={`operation-cycle.${cycle.data.id}.description`}
-        readonly={disabled}
-        onSave={(description) => save({ description: textOrNull(description) })}
-      />
       <RecordMeta
         createdBy={null}
         createdAt={cycle.data.createdAt}
         updatedAt={cycle.data.updatedAt}
       />
-    </div>
+    </>
   );
 };

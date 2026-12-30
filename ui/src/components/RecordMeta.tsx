@@ -17,7 +17,7 @@ export const RecordMeta = ({
   const author = useMember(createdBy);
 
   return (
-    <dl className="flex flex-col gap-1 border-t pt-3 text-xs text-muted-foreground">
+    <dl className="flex flex-col gap-1 px-4 py-4 text-xs text-muted-foreground">
       <div className="flex gap-1">
         <dt>{t('created', 'Created')}</dt>
         <dd>

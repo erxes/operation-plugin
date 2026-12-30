@@ -1,16 +1,23 @@
-import { IconLetterCase, IconTemplate, IconUsersGroup } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, PanelFormLayout, PanelFormRow, type TRecordDraftProps } from 'erxes-ui';
+import {
+  Input,
+  PanelFormColumns,
+  PanelFormLayout,
+  PanelFormMore,
+  PanelFormRow,
+  type TRecordDraftProps,
+} from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { ContactFormRows } from '~/components/ContactFormRows.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldRows } from '@/fields/FieldRows.tsx';
 import { applyTemplate, type Opener } from '@/tasks/taskDraft.ts';
 import { useDraftState } from '@/tasks/useDraftState.ts';
-import { AboutRows, PlanRows, picker, StateRows } from './TaskDraftRows.tsx';
+import { DescriptionRow, PlanRows, picker, ProjectRows, StateRows } from './TaskDraftRows.tsx';
 import { TASK_TIMELINE } from './taskRecord.ts';
 
 /**
@@ -73,8 +80,8 @@ const TeamRows = ({
   });
 
   return (
-    <>
-      <PanelFormRow label={t('team', 'Team')} icon={IconUsersGroup} required error={error}>
+    <PanelFormColumns>
+      <PanelFormRow label={t('team', 'Team')} required error={error}>
         <Picker
           {...picker}
           disabled={fixedTeam}
@@ -98,7 +105,7 @@ const TeamRows = ({
         />
       </PanelFormRow>
       {(templates.data ?? []).length > 0 && (
-        <PanelFormRow label={t('template', 'Template')} icon={IconTemplate}>
+        <PanelFormRow label={t('template', 'Template')}>
           <Picker
             {...picker}
             label={t('template', 'Template')}
@@ -119,24 +126,39 @@ const TeamRows = ({
           />
         </PanelFormRow>
       )}
-    </>
+    </PanelFormColumns>
   );
 };
 
-/** The rows a picked team unlocks: its state and plan, then the team's fields. */
-const ChosenRows = ({ state, fixedProject }: { state: DraftState; fixedProject: boolean }) => {
-  const { draft, set, current } = state;
+/**
+ * The rows a picked team unlocks: the task's state, the team's fields, then the rest of the plan
+ * folded. The project or contact it was opened from stays in sight.
+ */
+const ChosenRows = ({ state, opener }: { state: DraftState; opener: Opener }) => {
+  const { draft, set, current, selectedTeam: team } = state;
+  const inProject = Boolean(opener.projectId);
+  const forContact = Boolean(opener.customerId ?? opener.companyId);
+
+  const project = team && <ProjectRows team={team} fixed={inProject} draft={draft} set={set} />;
+
+  const contacts = <ContactFormRows draft={draft} set={set} />;
 
   return (
     <>
       <StateRows teamId={current} draft={draft} set={set} />
-      <PlanRows team={state.selectedTeam} fixedProject={fixedProject} draft={draft} set={set} />
+      {inProject && project}
+      {forContact && contacts}
       <FieldRows
         recordType={TASK_TIMELINE}
         appliesTo={{ team: [current], project: draft.projectId ? [draft.projectId] : [] }}
         values={draft.propertiesData}
         onChange={(propertiesData) => set({ propertiesData })}
       />
+      <PanelFormMore>
+        {!inProject && project}
+        {team && <PlanRows team={team} draft={draft} set={set} />}
+        {!forContact && contacts}
+      </PanelFormMore>
     </>
   );
 };
@@ -198,7 +220,6 @@ export const TaskNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
       >
         <PanelFormRow
           label={t('name', 'Name')}
-          icon={IconLetterCase}
           required
           htmlFor="operation-task-name"
           error={nameError || undefined}
@@ -208,16 +229,13 @@ export const TaskNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
             id="operation-task-name"
             aria-invalid={Boolean(nameError)}
             maxLength={500}
-            placeholder={t('task-name-placeholder', 'Task name')}
             value={draft.name}
-            variant="bordered"
-            text="sm"
             onChange={(event) => set({ name: event.target.value })}
           />
         </PanelFormRow>
         <TeamRows state={state} fixedTeam={Boolean(start.teamId)} opener={start} />
-        {current && <ChosenRows state={state} fixedProject={Boolean(start.projectId)} />}
-        <AboutRows draft={draft} set={set} editorKey={state.editorKey} />
+        <DescriptionRow draft={draft} set={set} editorKey={state.editorKey} />
+        {current && <ChosenRows state={state} opener={start} />}
       </PanelFormLayout>
     </form>
   );

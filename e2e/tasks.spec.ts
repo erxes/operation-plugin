@@ -31,7 +31,7 @@ test('a priority picked in a row is saved, after a contact’s Tasks tab was ope
   await operation.tasks.create({ teamId: team.id, name: 'Call Saraa', customerId: customer.id });
   await page.goto(`/contacts/customers/${customer.id}`);
   await page.getByRole('tab', { name: 'Tasks' }).click();
-  await expect(page.getByText('Call Saraa').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Call Saraa/ })).toBeVisible();
 
   // Within the same page, so the contact's tab query stays cached while the row changes the task.
   await page.getByRole('button', { name: 'Open app' }).click();

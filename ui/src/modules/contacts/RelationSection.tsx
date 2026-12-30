@@ -22,7 +22,7 @@ export const RelationSection = ({
   children: ReactNode;
 }) => (
   <section aria-label={title} className="flex flex-col">
-    <header className="flex min-h-10 items-center gap-2 px-2">
+    <header className="flex min-h-10 items-center gap-2">
       <span aria-hidden="true" className="text-muted-foreground *:size-4">
         {icon}
       </span>
@@ -50,7 +50,7 @@ export const SectionButton = ({
   icon: ReactNode;
   onClick: () => void;
 }) => (
-  <Button variant="ghost" size="sm" aria-label={label} title={label} onClick={onClick}>
+  <Button variant="ghost" aria-label={label} title={label} onClick={onClick}>
     {icon}
     {text}
   </Button>
@@ -70,7 +70,7 @@ export const NewMenu = ({ choices }: { choices: NewChoice[] }) => {
 
   return (
     <DropdownMenu>
-      <DropdownMenu.Trigger render={<Button variant="ghost" size="sm" />}>
+      <DropdownMenu.Trigger render={<Button variant="ghost" />}>
         <IconPlus />
         {t('new', 'New')}
         <IconChevronDown className="text-muted-foreground" />

@@ -1,3 +1,4 @@
+import { contactQueries } from '@erxes/core-contract/client';
 import {
   IconArchive,
   IconBell,
@@ -8,8 +9,16 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Command, Skeleton, TextField, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
+import {
+  Command,
+  ContactLink,
+  Skeleton,
+  TextField,
+  type TRecordSlotProps,
+  useOpenRecord,
+} from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { StatusPicker } from '~/components/pickers.tsx';
 import { RecordMenu } from '~/components/RecordMenu.tsx';
 import { linkTo } from '~/lib/clipboard.ts';
 import { taskRef } from '~/lib/format.ts';
@@ -19,19 +28,21 @@ import { orpc } from '~/orpc.ts';
 import { PROJECT_TYPE } from '@/projects/record/projectRecord.ts';
 import { useTaskActions } from '@/tasks/useTaskActions.ts';
 import { TriageMenuItems } from '@/triages/record/TriageButtons.tsx';
+import { TriageCard } from '@/triages/record/TriageCard.tsx';
 import { isWaiting } from '@/triages/record/triageRecord.ts';
+import { ArchivedNote } from './TaskLinks.tsx';
 import { taskPath, useTask, useTaskSave } from './taskRecord.ts';
 
-/** The panel header's title: the task's name, renamed in place (click, Enter saves, Escape cancels). */
+/** The task's name, renamed in place (click, Enter saves, Escape cancels). */
 export const TaskTitle = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');
   const me = useMe();
   const { task } = useTask(contentId);
   const { save } = useTaskSave(contentId);
 
-  if (!task) return <Skeleton className="h-4 w-32" />;
+  if (!task) return <Skeleton className="h-5 w-40" />;
 
-  if (!me.can('task.update')) return <span className="truncate">{task.name}</span>;
+  if (!me.can('task.update')) return task.name;
 
   return (
     <TextField
@@ -43,6 +54,58 @@ export const TaskTitle = ({ contentId }: TRecordSlotProps) => {
         if (next.trim() && next.trim() !== task.name) save({ name: next.trim() });
       }}
     />
+  );
+};
+
+/** Under the name: the task's key, its status to change, and whom it is for, one click away. */
+export const TaskSubtitle = ({ contentId }: TRecordSlotProps) => {
+  const me = useMe();
+  const { task, team } = useTask(contentId);
+  const { save } = useTaskSave(contentId);
+
+  if (!task || !team) return null;
+
+  return (
+    <>
+      <span className="text-muted-foreground tabular-nums">{taskRef(team.key, task.number)}</span>
+      <StatusPicker
+        variant="outline"
+        className="w-auto"
+        disabled={!me.can('task.update')}
+        teamId={task.teamId}
+        value={task.statusId}
+        onChange={(statusId) => save({ statusId })}
+      />
+      {task.customerId && (
+        <ContactLink
+          contentType="core:customer"
+          contentId={task.customerId}
+          contacts={contactQueries}
+        />
+      )}
+      {task.companyId && (
+        <ContactLink
+          contentType="core:company"
+          contentId={task.companyId}
+          contacts={contactQueries}
+        />
+      )}
+    </>
+  );
+};
+
+/** Above the fields: a request's decision while it waits in triage, and an archived task's note. */
+export const TaskSummary = ({ contentId }: TRecordSlotProps) => {
+  const me = useMe();
+  const { task } = useTask(contentId);
+
+  if (!task) return null;
+
+  return (
+    <>
+      <TriageCard task={task} />
+      <ArchivedNote task={task} disabled={!me.can('task.update')} />
+    </>
   );
 };
 
@@ -136,7 +199,7 @@ const TaskMenuItems = ({
 
 /**
  * The header's menu, drawn as core's contact menu (a command list under the dots); a request
- * waiting in triage lists its decisions first. Its card on the Detail tab has the buttons.
+ * waiting in triage lists its decisions first. Its card above the fields has the buttons.
  */
 export const TaskActions = ({ contentId }: TRecordSlotProps) => {
   const { t } = useTranslation('operation');

@@ -27,7 +27,7 @@ export const CycleTasksTab = ({ contentId }: TRecordSlotProps) => {
   const members = useMembers(items.map((task) => task.assigneeId));
 
   return (
-    <div className="flex flex-col gap-1 p-1">
+    <div className="px-4 py-3">
       <RelationSection
         icon={<IconClipboardText />}
         title={t('tasks', 'Tasks')}

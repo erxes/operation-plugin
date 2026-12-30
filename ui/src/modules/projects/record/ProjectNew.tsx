@@ -1,15 +1,27 @@
-import { IconLetterCase, IconUsersGroup } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Input, PanelFormLayout, PanelFormRow, type TRecordDraftProps } from 'erxes-ui';
+import {
+  Input,
+  PanelFormLayout,
+  PanelFormMore,
+  PanelFormRow,
+  type TRecordDraftProps,
+} from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { ContactFormRows } from '~/components/ContactFormRows.tsx';
 import { MultiPicker } from '~/components/Picker.tsx';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldRows } from '@/fields/FieldRows.tsx';
 import { picker } from '@/tasks/record/TaskDraftRows.tsx';
-import { AboutRows, blankProject, type ProjectDraft, StateRows } from './ProjectDraftRows.tsx';
+import {
+  blankProject,
+  DescriptionRow,
+  type ProjectDraft,
+  RestRows,
+  StateRows,
+} from './ProjectDraftRows.tsx';
 import { PROJECT_TIMELINE } from './projectRecord.ts';
 
 /** What an opener may start a project with: a team's list, or a customer's or company's tab. */
@@ -42,7 +54,6 @@ const TeamsRow = ({
   return (
     <PanelFormRow
       label={t('teams', 'Teams')}
-      icon={IconUsersGroup}
       required
       error={(teams.error?.message ?? noTeam) || error || undefined}
     >
@@ -65,7 +76,9 @@ const TeamsRow = ({
  */
 export const ProjectNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('operation');
-  const [draft, setDraft] = useState(() => blankProject(Defaults.safeParse(defaults).data ?? {}));
+  const start = Defaults.safeParse(defaults).data ?? {};
+  const forContact = Boolean(start.customerId ?? start.companyId);
+  const [draft, setDraft] = useState(() => blankProject(start));
   const set = (changes: Partial<ProjectDraft>) => setDraft((before) => ({ ...before, ...changes }));
   const [submitted, setSubmitted] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -107,7 +120,6 @@ export const ProjectNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       >
         <PanelFormRow
           label={t('name', 'Name')}
-          icon={IconLetterCase}
           required
           htmlFor="operation-project-name"
           error={nameError || undefined}
@@ -117,15 +129,14 @@ export const ProjectNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
             id="operation-project-name"
             aria-invalid={Boolean(nameError)}
             maxLength={500}
-            placeholder={t('project-name-placeholder', 'Project name')}
             value={draft.name}
-            variant="bordered"
-            text="sm"
             onChange={(event) => set({ name: event.target.value })}
           />
         </PanelFormRow>
         <TeamsRow draft={draft} set={set} error={teamsError} />
+        <DescriptionRow set={set} />
         <StateRows draft={draft} set={set} />
+        {forContact && <ContactFormRows draft={draft} set={set} />}
         {draft.teamIds.length > 0 && (
           <FieldRows
             recordType={PROJECT_TIMELINE}
@@ -134,7 +145,10 @@ export const ProjectNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
             onChange={(propertiesData) => set({ propertiesData })}
           />
         )}
-        <AboutRows draft={draft} set={set} />
+        <PanelFormMore>
+          <RestRows draft={draft} set={set} />
+          {!forContact && <ContactFormRows draft={draft} set={set} />}
+        </PanelFormMore>
       </PanelFormLayout>
     </form>
   );

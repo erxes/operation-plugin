@@ -167,7 +167,7 @@ const TaskSection = (props: TRelationTabProps) => {
  * triage. A task opens on top in the same panel.
  */
 export const TasksTab = (props: TRelationTabProps) => (
-  <div className="flex flex-col gap-2 p-1">
+  <div className="flex flex-col gap-4 px-4 py-3">
     <TaskSection {...props} />
     <RequestSection {...props} />
   </div>
@@ -199,7 +199,7 @@ export const ProjectsTab = (props: TRelationTabProps) => {
   const leads = useMembers(items.map((project) => project.leadId));
 
   return (
-    <div className="flex flex-col p-1">
+    <div className="px-4 py-3">
       <RelationSection
         icon={<IconBriefcase />}
         title={t('projects', 'Projects')}

@@ -2,7 +2,6 @@ import {
   IconBuilding,
   IconCalendar,
   IconCalendarDue,
-  IconCircleCheck,
   IconFlag,
   IconTags,
   IconUser,
@@ -24,7 +23,6 @@ import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { MemberField, MembersPicker } from '~/components/MemberPicker.tsx';
 import { MultiPicker } from '~/components/Picker.tsx';
 import { PriorityPicker, TagsPicker } from '~/components/pickers.tsx';
-import { ProjectStatusPicker } from '~/components/projectPickers.tsx';
 import { RecordMeta } from '~/components/RecordMeta.tsx';
 import { ErrorState } from '~/components/States.tsx';
 import { fromIsoDay, isoDayOf } from '~/lib/format.ts';
@@ -40,23 +38,15 @@ type RowsProps = {
   disabled: boolean;
 };
 
-// Laid out as the task's Detail tab: small headed groups of rows, each value saved as it
-// changes, then the description across the panel.
+// Laid out as the task's Detail tab: headed groups of rows, each value saved as it changes. The
+// status is under the project's name (`ProjectSubtitle`).
 
-/** Status, priority, lead and the two dates: where the project stands. */
+/** Priority, lead and the two dates: where the project stands. */
 const StateRows = ({ project, save, disabled }: RowsProps) => {
   const { t } = useTranslation('operation');
 
   return (
-    <PanelSection title={t('general', 'General')} nested>
-      <PanelField label={t('status', 'Status')} icon={IconCircleCheck}>
-        <ProjectStatusPicker
-          variant="cell"
-          disabled={disabled}
-          value={project.status}
-          onChange={(status) => save({ status })}
-        />
-      </PanelField>
+    <PanelSection title={t('general', 'General')}>
       <PanelField label={t('priority', 'Priority')} icon={IconFlag}>
         <PriorityPicker
           variant="cell"
@@ -74,7 +64,11 @@ const StateRows = ({ project, save, disabled }: RowsProps) => {
           onChange={(leadId) => save({ leadId })}
         />
       </PanelField>
-      <PanelField label={t('start-date', 'Start date')} icon={IconCalendar}>
+      <PanelField
+        label={t('start-date', 'Start date')}
+        icon={IconCalendar}
+        empty={!project.startDate}
+      >
         <DateField
           aria-label={t('start-date', 'Start date')}
           variant="cell"
@@ -104,7 +98,7 @@ const PeopleRows = ({ project, save, disabled }: RowsProps) => {
   const teams = useQuery(orpc.teams.list.queryOptions({ input: {} }));
 
   return (
-    <PanelSection title={t('planning', 'Planning')} nested>
+    <PanelSection title={t('planning', 'Planning')}>
       <PanelField label={t('teams', 'Teams')} icon={IconUsersGroup}>
         <MultiPicker
           variant="cell"
@@ -115,7 +109,11 @@ const PeopleRows = ({ project, save, disabled }: RowsProps) => {
           options={(teams.data ?? []).map((team) => ({ value: team.id, label: team.name }))}
         />
       </PanelField>
-      <PanelField label={t('members', 'Members')} icon={IconUsersPlus}>
+      <PanelField
+        label={t('members', 'Members')}
+        icon={IconUsersPlus}
+        empty={project.memberIds.length === 0}
+      >
         <MembersPicker
           variant="cell"
           disabled={disabled}
@@ -142,7 +140,7 @@ const ContactRows = ({ project, save, disabled }: RowsProps) => {
   const { t } = useTranslation('operation');
 
   return (
-    <PanelSection title={t('contacts', 'Contacts')} nested>
+    <PanelSection title={t('contacts', 'Contacts')}>
       <PanelField label={t('customer', 'Customer')} icon={IconUsers} cell={false}>
         <ContactPicker
           kind="customer"
@@ -180,8 +178,12 @@ export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
   const rows = { project, save, disabled: !me.can('project.update') };
 
   return (
-    <div className="flex flex-col gap-4 p-3">
-      {!expanded && <ProjectDescription key={project.id} project={project} folded />}
+    <>
+      {!expanded && (
+        <div className="border-b px-4 py-1 empty:hidden">
+          <ProjectDescription key={project.id} project={project} />
+        </div>
+      )}
       <StateRows {...rows} />
       <PeopleRows {...rows} />
       <ContactRows {...rows} />
@@ -190,6 +192,6 @@ export const ProjectDetail = ({ contentId }: TRecordSlotProps) => {
         createdAt={project.createdAt}
         updatedAt={project.updatedAt}
       />
-    </div>
+    </>
   );
 };

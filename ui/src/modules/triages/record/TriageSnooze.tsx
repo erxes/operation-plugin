@@ -69,7 +69,7 @@ export const SnoozeItems = ({
     </Command.Item>
   ));
 
-/** The choices under the triage card's Snooze button. */
+/** The choices behind the triage card's dots. */
 export const SnoozeMenuItems = ({ task }: { task: Task }) =>
   useSnoozeChoices(task).map((choice) => (
     <DropdownMenu.Item key={choice.key} onClick={choice.pick}>

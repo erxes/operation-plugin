@@ -1,10 +1,8 @@
-import { IconCircleCheck, IconMessage, IconX } from '@tabler/icons-react';
-import { PanelFormRow, Textarea } from 'erxes-ui';
+import { PanelFormRow, RecordActionForm, Textarea } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusPicker } from '~/components/pickers.tsx';
 import type { Task } from '~/lib/types.ts';
-import { InlineForm } from '~/components/InlineForm.tsx';
 import { useTriageDecisions } from './useTriageDecisions.ts';
 
 /**
@@ -19,9 +17,9 @@ export const AcceptForm = ({ task, onDone }: { task: Task; onDone: () => void })
   const statusId = picked ?? startStatusId;
 
   return (
-    <InlineForm
+    <RecordActionForm
       title={t('accept-request', 'Accept request')}
-      saveLabel={t('accept', 'Accept')}
+      submitLabel={t('accept', 'Accept')}
       saving={accept.isPending}
       onCancel={onDone}
       onSubmit={() =>
@@ -31,7 +29,7 @@ export const AcceptForm = ({ task, onDone }: { task: Task; onDone: () => void })
         )
       }
     >
-      <PanelFormRow label={t('moves-to', 'Moves to')} icon={IconCircleCheck} required>
+      <PanelFormRow label={t('moves-to', 'Moves to')} required>
         <StatusPicker
           variant="outline"
           className="w-full"
@@ -43,7 +41,6 @@ export const AcceptForm = ({ task, onDone }: { task: Task; onDone: () => void })
       </PanelFormRow>
       <PanelFormRow
         label={t('accept-note', 'Note')}
-        icon={IconMessage}
         htmlFor="operation-accept-note"
         hint={t('accept-note-hint', 'Why it was accepted, for whoever picks it up')}
       >
@@ -54,7 +51,7 @@ export const AcceptForm = ({ task, onDone }: { task: Task; onDone: () => void })
           onChange={(event) => setNote(event.target.value)}
         />
       </PanelFormRow>
-    </InlineForm>
+    </RecordActionForm>
   );
 };
 
@@ -66,9 +63,9 @@ export const DeclineForm = ({ task, onDone }: { task: Task; onDone: () => void }
   const [submitted, setSubmitted] = useState(false);
 
   return (
-    <InlineForm
+    <RecordActionForm
       title={t('decline-request', 'Decline request')}
-      saveLabel={t('decline', 'Decline')}
+      submitLabel={t('decline', 'Decline')}
       saving={decline.isPending}
       destructive
       onCancel={onDone}
@@ -82,7 +79,6 @@ export const DeclineForm = ({ task, onDone }: { task: Task; onDone: () => void }
     >
       <PanelFormRow
         label={t('reason', 'Reason')}
-        icon={IconX}
         required
         htmlFor="operation-decline-reason"
         error={submitted && !reason.trim() ? t('reason-needed', 'A reason is needed') : undefined}
@@ -97,6 +93,6 @@ export const DeclineForm = ({ task, onDone }: { task: Task; onDone: () => void }
           placeholder={t('decline-reason-hint', 'Duplicate of WEB-12, out of scope…')}
         />
       </PanelFormRow>
-    </InlineForm>
+    </RecordActionForm>
   );
 };

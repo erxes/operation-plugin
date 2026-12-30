@@ -57,7 +57,7 @@ export const TaskSubTasksTab = ({ contentId }: TRecordSlotProps) => {
   if (!task) return <Spinner />;
 
   return (
-    <div className="p-1">
+    <div className="px-4 py-3">
       <SubTasks task={task} />
     </div>
   );
@@ -76,7 +76,7 @@ export const TaskOverviewTab = ({ contentId }: TRecordSlotProps) => {
   if (!task) return <Spinner />;
 
   return (
-    <div className="flex w-full flex-col gap-6 px-6 py-4">
+    <div className="flex w-full flex-col gap-6 px-4 py-3">
       <TaskDescription task={task} disabled={!me.can('task.update')} />
       <SubTasks task={task} />
     </div>

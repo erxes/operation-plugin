@@ -1,5 +1,5 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { IconPencil } from '@tabler/icons-react';
+import { IconChevronDown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { MemberLink, useMeId, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
@@ -94,17 +94,20 @@ export const MemberPicker = ({
 };
 
 /**
- * One person in a panel row, as core draws its owner field: a chip that opens them in core's
- * side panel, then a button that shows on hover to change them. Outside erxes, or with nobody
+ * One person in a panel row, as core draws its owner field: their name shows who they are, with
+ * Message and Open profile, and the rest of the row changes them. Outside erxes, or with nobody
  * picked, only the picker.
  */
 export const MemberField = ({
+  teamIds,
   value,
   onChange,
   disabled,
   label,
   none,
 }: {
+  /** Only these teams' members; anyone in the organisation without it. */
+  teamIds?: string[];
   value: string | null | undefined;
   onChange: (id: string | null) => void;
   disabled: boolean;
@@ -117,6 +120,7 @@ export const MemberField = ({
     return (
       <MemberPicker
         variant="cell"
+        teamIds={teamIds}
         disabled={disabled}
         label={label}
         none={none}
@@ -127,21 +131,21 @@ export const MemberField = ({
   }
 
   return (
-    <div className="group/member flex min-h-8 min-w-0 items-center gap-1 px-1">
-      <div className="flex min-w-0 overflow-hidden">
+    <div className="flex min-h-9 min-w-0 items-center">
+      <div className="ml-1 flex min-w-0 overflow-hidden py-0.5">
         <MemberLink memberId={value} members={memberQueries} />
       </div>
       {!disabled && (
         <MemberPicker
           variant="ghost"
           iconOnly
-          // w-auto: the trigger is full width, which squeezed the chip beside it to nothing.
-          className="w-auto shrink-0 opacity-0 group-hover/member:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+          className="min-w-8 flex-1 justify-end"
+          teamIds={teamIds}
           label={label}
           none={none}
           value={value}
           onChange={onChange}
-          display={<IconPencil className="size-4 text-muted-foreground" aria-hidden="true" />}
+          display={<IconChevronDown className="size-4 opacity-50" aria-hidden="true" />}
         />
       )}
     </div>

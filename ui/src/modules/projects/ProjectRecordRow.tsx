@@ -1,5 +1,5 @@
 import { IconBriefcase, IconCalendar } from '@tabler/icons-react';
-import { useFormat, useOpenRecord } from 'erxes-ui';
+import { useFormat } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProjectStatusIcon } from '~/components/projectIcons.tsx';
@@ -25,12 +25,11 @@ export const ProjectRecordRow = ({
 }) => {
   const { t } = useTranslation('operation');
   const format = useFormat();
-  const { open } = useOpenRecord();
   const closed = isProjectClosed(project.status);
 
   return (
     <RecordRow
-      onOpen={() => open({ contentType: PROJECT_TYPE, contentId: project.id })}
+      record={{ contentType: PROJECT_TYPE, contentId: project.id }}
       icon={<IconBriefcase />}
       name={project.name}
       closed={closed}

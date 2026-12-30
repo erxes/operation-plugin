@@ -16,20 +16,19 @@ import { useMe } from '~/lib/me.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { Cycle } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
+import { CycleState, CycleTiming } from '@/cycles/CycleState.tsx';
 import { cyclePath, useCycle, useCycleName, useCycleSave } from './cycleRecord.ts';
 
-/** The panel header's title: the cycle's name, renamed in place while the cycle is open. */
+/** The cycle's name, renamed in place while the cycle is open. */
 export const CycleTitle = ({ contentId }: TRecordSlotProps) => {
   const me = useMe();
   const { data: cycle } = useCycle(contentId);
   const nameOf = useCycleName();
   const { save } = useCycleSave(contentId);
 
-  if (!cycle) return <Skeleton className="h-4 w-32" />;
+  if (!cycle) return <Skeleton className="h-5 w-40" />;
 
-  if (cycle.isCompleted || !me.can('cycle.manage')) {
-    return <span className="truncate">{nameOf(cycle)}</span>;
-  }
+  if (cycle.isCompleted || !me.can('cycle.manage')) return nameOf(cycle);
 
   return (
     <TextField
@@ -44,6 +43,22 @@ export const CycleTitle = ({ contentId }: TRecordSlotProps) => {
         if (name !== cycle.name) save({ name });
       }}
     />
+  );
+};
+
+/** Under the name: whether the cycle runs, and how long it has left. */
+export const CycleSubtitle = ({ contentId }: TRecordSlotProps) => {
+  const { data: cycle } = useCycle(contentId);
+
+  if (!cycle) return null;
+
+  return (
+    <>
+      <CycleState cycle={cycle} />
+      <span className="text-muted-foreground">
+        <CycleTiming cycle={cycle} />
+      </span>
+    </>
   );
 };
 

@@ -1,12 +1,11 @@
 import {
-  IconAlarmSnooze,
   IconChevronDown,
   IconCircleCheck,
   IconCopyCheck,
   IconMessage,
   IconX,
 } from '@tabler/icons-react';
-import { Button, Command, DropdownMenu, IconTip, useRecordPanel } from 'erxes-ui';
+import { Button, Command, DropdownMenu, useRecordPanel } from 'erxes-ui';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
@@ -18,7 +17,7 @@ import { useTriageDecisions } from './useTriageDecisions.ts';
 
 // A task waiting in triage: its card's buttons (`TriageCard.tsx`) and the header menu's items.
 // Accept takes one click; Decline, Mark as duplicate and Accept with a note open their form in
-// the card.
+// the card's place.
 
 /** Starts `mode`'s form in the card, on the Detail tab. */
 const useStartReview = (task: Task) => {
@@ -41,7 +40,7 @@ const AcceptButton = ({ task }: { task: Task }) => {
   return (
     <div className="flex gap-px">
       <Button
-        size="sm"
+        size="lg"
         disabled={accept.isPending}
         title={
           start ? t('accept-into', 'Accept into {{status}}', { status: start.name }) : undefined
@@ -55,7 +54,7 @@ const AcceptButton = ({ task }: { task: Task }) => {
         <DropdownMenu.Trigger
           render={
             <Button
-              size="sm"
+              size="lg"
               disabled={accept.isPending}
               aria-label={t('accept-options', 'Accept into another status')}
             />
@@ -92,48 +91,31 @@ export const TriageActions = ({ task }: { task: Task }) => {
   const review = useStartReview(task);
 
   return (
-    <div className="flex items-center gap-1.5">
+    <>
       {me.can('triage.convert') && <AcceptButton task={task} />}
       {me.can('triage.update') && (
-        <>
-          <Button size="sm" variant="outline" onClick={review('decline')}>
-            <IconX />
-            {t('decline', 'Decline')}
-          </Button>
-          <span className="flex-1" />
-          <IconTip label={t('mark-duplicate', 'Mark as duplicate')}>
-            <Button
-              size="icon"
-              variant="ghost"
-              tone="muted"
-              aria-label={t('mark-duplicate', 'Mark as duplicate')}
-              onClick={review('duplicate')}
-            >
-              <IconCopyCheck />
-            </Button>
-          </IconTip>
-          <DropdownMenu>
-            <IconTip label={t('snooze', 'Snooze')}>
-              <DropdownMenu.Trigger
-                render={
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    tone="muted"
-                    aria-label={t('snooze', 'Snooze')}
-                  />
-                }
-              >
-                <IconAlarmSnooze />
-              </DropdownMenu.Trigger>
-            </IconTip>
-            <DropdownMenu.Content align="end">
-              <SnoozeMenuItems task={task} />
-            </DropdownMenu.Content>
-          </DropdownMenu>
-        </>
+        <Button size="lg" variant="outline" onClick={review('decline')}>
+          <IconX />
+          {t('decline', 'Decline')}
+        </Button>
       )}
-    </div>
+    </>
+  );
+};
+
+/** The card's less usual decisions, behind its dots. */
+export const TriageMoreItems = ({ task }: { task: Task }) => {
+  const { t } = useTranslation('operation');
+  const review = useStartReview(task);
+
+  return (
+    <>
+      <DropdownMenu.Item onClick={review('duplicate')}>
+        <IconCopyCheck />
+        {t('mark-duplicate', 'Mark as duplicate')}
+      </DropdownMenu.Item>
+      <SnoozeMenuItems task={task} />
+    </>
   );
 };
 

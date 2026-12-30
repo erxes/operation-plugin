@@ -1,21 +1,5 @@
-import {
-  IconBriefcase,
-  IconBuilding,
-  IconCalendar,
-  IconCalendarDue,
-  IconCircleCheck,
-  IconFileText,
-  IconFlag,
-  IconFlag3,
-  IconRefresh,
-  IconTags,
-  IconTriangle,
-  IconUser,
-  IconUsers,
-} from '@tabler/icons-react';
-import { DateField, Editor, PanelFormRow } from 'erxes-ui';
+import { DateField, Editor, PanelFormColumns, PanelFormRow } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { ContactPicker } from '~/components/ContactPicker.tsx';
 import { MemberPicker } from '~/components/MemberPicker.tsx';
 import {
   CyclePicker,
@@ -34,87 +18,103 @@ import type { Draft } from '@/tasks/taskDraft.ts';
 
 type Set = (changes: Partial<Draft>) => void;
 
+type RowsProps = { draft: Draft; set: Set };
+
 export const picker = { variant: 'outline' as const, className: 'w-full' };
 
-/** Status, priority, assignee and the two dates. */
-export const StateRows = ({ teamId, draft, set }: { teamId: string; draft: Draft; set: Set }) => {
+/** What the task is about. `editorKey` starts the editor again with a template's text. */
+export const DescriptionRow = ({
+  draft,
+  set,
+  editorKey,
+}: RowsProps & {
+  editorKey: number;
+}) => {
+  const { t } = useTranslation('operation');
+  const description = t('description', 'Description');
+
+  return (
+    <PanelFormRow label={description}>
+      <Editor
+        key={editorKey}
+        initialContent={draft.description ?? undefined}
+        onChange={(next) => set({ description: next })}
+        scope="operation-task-new.description"
+        label={description}
+        placeholder={t('task-description-hint', 'What needs doing, and how you’ll know it’s done')}
+      />
+    </PanelFormRow>
+  );
+};
+
+/** Status, priority, assignee and due date: what most tasks are given. */
+export const StateRows = ({ teamId, draft, set }: RowsProps & { teamId: string }) => {
   const { t } = useTranslation('operation');
 
   return (
     <>
-      <PanelFormRow label={t('status', 'Status')} icon={IconCircleCheck}>
-        <StatusPicker
-          {...picker}
-          teamId={teamId}
-          value={draft.statusId ?? ''}
-          onChange={(statusId) => set({ statusId })}
-          placeholder={t('default-status', 'Default status')}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('priority', 'Priority')} icon={IconFlag}>
-        <PriorityPicker
-          {...picker}
-          value={draft.priority}
-          onChange={(priority) => set({ priority: priority ?? 0 })}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('assignee', 'Assignee')} icon={IconUser}>
-        <MemberPicker
-          {...picker}
-          teamIds={[teamId]}
-          value={draft.assigneeId}
-          onChange={(assigneeId) => set({ assigneeId })}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('start-date', 'Start date')} icon={IconCalendar}>
-        <DateField
-          aria-label={t('start-date', 'Start date')}
-          value={isoDayOf(draft.startDate)}
-          onSave={(day) => set({ startDate: fromIsoDay(day) })}
-          placeholder={t('none', 'None')}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('due-date', 'Due date')} icon={IconCalendarDue}>
-        <DateField
-          aria-label={t('due-date', 'Due date')}
-          value={isoDayOf(draft.targetDate)}
-          onSave={(day) => set({ targetDate: fromIsoDay(day) })}
-          placeholder={t('none', 'None')}
-        />
-      </PanelFormRow>
+      <PanelFormColumns>
+        <PanelFormRow label={t('status', 'Status')}>
+          <StatusPicker
+            {...picker}
+            teamId={teamId}
+            value={draft.statusId ?? ''}
+            onChange={(statusId) => set({ statusId })}
+            placeholder={t('default-status', 'Default status')}
+          />
+        </PanelFormRow>
+        <PanelFormRow label={t('priority', 'Priority')}>
+          <PriorityPicker
+            {...picker}
+            value={draft.priority}
+            onChange={(priority) => set({ priority: priority ?? 0 })}
+          />
+        </PanelFormRow>
+      </PanelFormColumns>
+      <PanelFormColumns>
+        <PanelFormRow label={t('assignee', 'Assignee')}>
+          <MemberPicker
+            {...picker}
+            teamIds={[teamId]}
+            value={draft.assigneeId}
+            onChange={(assigneeId) => set({ assigneeId })}
+          />
+        </PanelFormRow>
+        <PanelFormRow label={t('due-date', 'Due date')}>
+          <DateField
+            aria-label={t('due-date', 'Due date')}
+            value={isoDayOf(draft.targetDate)}
+            onSave={(day) => set({ targetDate: fromIsoDay(day) })}
+            placeholder={t('none', 'None')}
+          />
+        </PanelFormRow>
+      </PanelFormColumns>
     </>
   );
 };
 
-/** Project, milestone, cycle, estimate and tags: where the task sits in the team's plan. */
-export const PlanRows = ({
+/** The project and, once it is picked, its milestone. */
+export const ProjectRows = ({
   team,
-  fixedProject,
+  fixed,
   draft,
   set,
-}: {
-  team: Team | undefined;
-  fixedProject: boolean;
-  draft: Draft;
-  set: Set;
-}) => {
+}: RowsProps & { team: Team; fixed: boolean }) => {
   const { t } = useTranslation('operation');
 
   return (
-    <>
-      {team && (
-        <PanelFormRow label={t('project', 'Project')} icon={IconBriefcase}>
-          <ProjectPicker
-            {...picker}
-            disabled={fixedProject}
-            teamId={team.id}
-            value={draft.projectId}
-            onChange={(projectId) => set({ projectId, milestoneId: null })}
-          />
-        </PanelFormRow>
-      )}
+    <PanelFormColumns>
+      <PanelFormRow label={t('project', 'Project')}>
+        <ProjectPicker
+          {...picker}
+          disabled={fixed}
+          teamId={team.id}
+          value={draft.projectId}
+          onChange={(projectId) => set({ projectId, milestoneId: null })}
+        />
+      </PanelFormRow>
       {draft.projectId && (
-        <PanelFormRow label={t('milestone', 'Milestone')} icon={IconFlag3}>
+        <PanelFormRow label={t('milestone', 'Milestone')}>
           <MilestonePicker
             {...picker}
             projectId={draft.projectId}
@@ -123,8 +123,38 @@ export const PlanRows = ({
           />
         </PanelFormRow>
       )}
-      {team?.cycleEnabled && (
-        <PanelFormRow label={t('cycle', 'Cycle')} icon={IconRefresh}>
+    </PanelFormColumns>
+  );
+};
+
+/** Start date, estimate, cycle and tags: the rest of the plan. */
+export const PlanRows = ({ team, draft, set }: RowsProps & { team: Team }) => {
+  const { t } = useTranslation('operation');
+
+  return (
+    <>
+      <PanelFormColumns>
+        <PanelFormRow label={t('start-date', 'Start date')}>
+          <DateField
+            aria-label={t('start-date', 'Start date')}
+            value={isoDayOf(draft.startDate)}
+            onSave={(day) => set({ startDate: fromIsoDay(day) })}
+            placeholder={t('none', 'None')}
+          />
+        </PanelFormRow>
+        {team.estimateType !== ESTIMATE_TYPES.notInUse && (
+          <PanelFormRow label={t('estimate', 'Estimate')}>
+            <EstimatePicker
+              {...picker}
+              team={team}
+              value={draft.estimatePoint}
+              onChange={(estimatePoint) => set({ estimatePoint })}
+            />
+          </PanelFormRow>
+        )}
+      </PanelFormColumns>
+      {team.cycleEnabled && (
+        <PanelFormRow label={t('cycle', 'Cycle')}>
           <CyclePicker
             {...picker}
             teamId={team.id}
@@ -133,69 +163,9 @@ export const PlanRows = ({
           />
         </PanelFormRow>
       )}
-      {team && team.estimateType !== ESTIMATE_TYPES.notInUse && (
-        <PanelFormRow label={t('estimate', 'Estimate')} icon={IconTriangle}>
-          <EstimatePicker
-            {...picker}
-            team={team}
-            value={draft.estimatePoint}
-            onChange={(estimatePoint) => set({ estimatePoint })}
-          />
-        </PanelFormRow>
-      )}
-      <PanelFormRow label={t('tags', 'Tags')} icon={IconTags}>
+      <PanelFormRow label={t('tags', 'Tags')}>
         <TagsPicker {...picker} values={draft.tagIds} onChange={(tagIds) => set({ tagIds })} />
       </PanelFormRow>
-    </>
-  );
-};
-
-/** Who the task is for, then what it is about. */
-export const AboutRows = ({
-  draft,
-  set,
-  editorKey,
-}: {
-  draft: Draft;
-  set: Set;
-  editorKey: number;
-}) => {
-  const { t } = useTranslation('operation');
-  const description = t('description', 'Description');
-
-  return (
-    <>
-      <PanelFormRow label={t('customer', 'Customer')} icon={IconUsers}>
-        <ContactPicker
-          kind="customer"
-          value={draft.customerId}
-          onChange={(customerId) => set({ customerId })}
-        />
-      </PanelFormRow>
-      <PanelFormRow label={t('company', 'Company')} icon={IconBuilding}>
-        <ContactPicker
-          kind="company"
-          value={draft.companyId}
-          onChange={(companyId) => set({ companyId })}
-        />
-      </PanelFormRow>
-      <div className="flex flex-col gap-1.5 pt-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-accent-foreground">
-          <IconFileText className="size-3.5" aria-hidden="true" />
-          {description}
-        </span>
-        <Editor
-          key={editorKey}
-          initialContent={draft.description ?? undefined}
-          onChange={(next) => set({ description: next })}
-          scope="operation-task-new.description"
-          label={description}
-          placeholder={t(
-            'task-description-hint',
-            'What needs doing, and how you’ll know it’s done',
-          )}
-        />
-      </div>
     </>
   );
 };

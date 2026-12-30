@@ -1,8 +1,8 @@
-import { IconCalendar, IconCalendarDue, IconLetterCase, IconUsersGroup } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   DateField,
   Input,
+  PanelFormColumns,
   PanelFormLayout,
   PanelFormRow,
   Spinner,
@@ -43,7 +43,6 @@ const useDraftTeam = (fixed: string | undefined) => {
   const row = (
     <PanelFormRow
       label={t('team', 'Team')}
-      icon={IconUsersGroup}
       required
       error={
         !pending && !teamId
@@ -82,24 +81,24 @@ const DateRows = ({
   const { t } = useTranslation('operation');
 
   return (
-    <>
-      <PanelFormRow label={t('starts', 'Starts')} icon={IconCalendar} required error={error}>
+    <PanelFormColumns>
+      <PanelFormRow label={t('starts', 'Starts')} required error={error}>
         <DateField
           aria-label={t('start-date', 'Start date')}
           value={isoDayOf(dates.startDate)}
           onSave={(day) => onStart(fromIsoDay(day))}
-          placeholder={t('start-date', 'Start date')}
+          placeholder={t('none', 'None')}
         />
       </PanelFormRow>
-      <PanelFormRow label={t('ends', 'Ends')} icon={IconCalendarDue} required>
+      <PanelFormRow label={t('ends', 'Ends')} required>
         <DateField
           aria-label={t('end-date', 'End date')}
           value={isoDayOf(dates.endDate)}
           onSave={(day) => onEnd(fromIsoDay(day))}
-          placeholder={t('end-date', 'End date')}
+          placeholder={t('none', 'None')}
         />
       </PanelFormRow>
-    </>
+    </PanelFormColumns>
   );
 };
 
@@ -151,7 +150,6 @@ const CycleForm = ({
       >
         <PanelFormRow
           label={t('name', 'Name')}
-          icon={IconLetterCase}
           htmlFor="operation-cycle-name"
           hint={t('cycle-name-hint', 'Numbered when left blank')}
         >
@@ -159,9 +157,6 @@ const CycleForm = ({
             id="operation-cycle-name"
             maxLength={200}
             value={name}
-            variant="bordered"
-            text="sm"
-            placeholder={t('cycle-name', 'Cycle name')}
             onChange={(event) => setName(event.target.value)}
           />
         </PanelFormRow>

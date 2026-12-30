@@ -1,9 +1,8 @@
 import { IconHourglass } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, Input, PanelFormRow } from 'erxes-ui';
+import { Button, Input, PanelFormRow, RecordActionForm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { InlineForm } from '~/components/InlineForm.tsx';
 import { percent } from '~/lib/format.ts';
 import { useMe } from '~/lib/me.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
@@ -35,9 +34,9 @@ const EstimateForm = ({ task, onDone }: { task: Task; onDone: () => void }) => {
   );
 
   return (
-    <InlineForm
+    <RecordActionForm
       title={t('time-estimate', 'Time estimate')}
-      saveLabel={t('save', 'Save')}
+      submitLabel={t('save', 'Save')}
       saving={save.isPending}
       onCancel={onDone}
       onSubmit={() => {
@@ -48,7 +47,6 @@ const EstimateForm = ({ task, onDone }: { task: Task; onDone: () => void }) => {
     >
       <PanelFormRow
         label={t('estimated', 'Estimated')}
-        icon={IconHourglass}
         htmlFor="operation-time-estimate"
         error={tried ? problem : undefined}
         hint={t('time-estimate-hint', 'Such as 4h or 1h 30m; blank for none')}
@@ -61,7 +59,7 @@ const EstimateForm = ({ task, onDone }: { task: Task; onDone: () => void }) => {
           onChange={(event) => setLength(event.target.value)}
         />
       </PanelFormRow>
-    </InlineForm>
+    </RecordActionForm>
   );
 };
 
@@ -96,27 +94,24 @@ export const TimeEstimate = ({ task, logged }: { task: Task; logged: number }) =
   const estimate = task.timeEstimate;
   const canEdit = me.can('task.update') && !task.archivedAt;
 
-  if (editing) {
-    return (
-      <div className="rounded-md border p-3">
-        <EstimateForm task={task} onDone={() => setEditing(false)} />
-      </div>
-    );
-  }
+  if (editing) return <EstimateForm task={task} onDone={() => setEditing(false)} />;
 
   if (estimate === null) {
     return canEdit ? (
-      <span className="px-2">
-        <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-          <IconHourglass />
-          {t('set-time-estimate', 'Set a time estimate')}
-        </Button>
-      </span>
+      <Button
+        variant="ghost"
+        tone="muted"
+        className="-ml-3 self-start"
+        onClick={() => setEditing(true)}
+      >
+        <IconHourglass />
+        {t('set-time-estimate', 'Set a time estimate')}
+      </Button>
     ) : null;
   }
 
   return (
-    <div className="flex flex-col gap-1.5 px-2">
+    <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2 text-sm">
         <span className="tabular-nums">
           {t('time-estimated', '{{time}} estimated', { time: formatDuration(estimate) })}
@@ -127,7 +122,6 @@ export const TimeEstimate = ({ task, logged }: { task: Task; logged: number }) =
         {canEdit && (
           <Button
             variant="ghost"
-            size="sm"
             aria-label={t('edit-time-estimate', 'Edit the time estimate')}
             onClick={() => setEditing(true)}
           >

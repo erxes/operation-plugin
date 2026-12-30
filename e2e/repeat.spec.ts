@@ -12,6 +12,10 @@ test('a task set to repeat weekly says so and stops on request', async ({
     .getByRole('link', { name: 'Send the weekly report' })
     .click();
 
+  await panel(page)
+    .getByRole('button', { name: /^Show \d+ empty field/ })
+    .first()
+    .click();
   await panel(page).getByRole('button', { name: 'Set up' }).click();
 
   const form = panel(page).getByRole('form', { name: 'Repeat this task' });

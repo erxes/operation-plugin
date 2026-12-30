@@ -45,7 +45,7 @@ export const TimeEntryRow = ({
     }).then(() => remove.mutate({ id: entry.id }));
 
   return (
-    <li className="group flex items-start gap-2 rounded-md px-2 py-1.5 hover:bg-accent">
+    <li className="group flex items-start -mx-2 gap-2 rounded-md px-2 py-2 hover:bg-accent">
       <MemberAvatar member={member} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="flex items-baseline gap-2 text-sm">

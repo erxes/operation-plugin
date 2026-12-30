@@ -1,4 +1,4 @@
-import { IconCalendarDue, IconCalendarEvent, IconRepeat } from '@tabler/icons-react';
+import { IconRepeat } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -6,13 +6,13 @@ import {
   Input,
   PanelField,
   PanelFormRow,
+  RecordActionForm,
   Select,
   ToggleGroup,
   toIsoDay,
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { InlineForm } from '~/components/InlineForm.tsx';
 import { useLive } from '~/lib/live.ts';
 import { useMutationHandlers } from '~/lib/mutations.ts';
 import type { Recurrence, Task } from '~/lib/types.ts';
@@ -47,7 +47,6 @@ const WeekdayRow = ({
       <ToggleGroup
         multiple
         variant="outline"
-        size="sm"
         aria-label={t('repeat-on-days', 'Days of the week')}
         value={weekdays}
         onValueChange={(value) => onWeekdays(value)}
@@ -94,7 +93,7 @@ const ScheduleRows = ({
 
   return (
     <>
-      <PanelFormRow label={t('repeats', 'Repeats')} icon={IconRepeat}>
+      <PanelFormRow label={t('repeats', 'Repeats')}>
         <Select
           value={frequency}
           onValueChange={(value) => {
@@ -103,7 +102,7 @@ const ScheduleRows = ({
             if (picked) onFrequency(picked);
           }}
         >
-          <Select.Trigger className="h-8 w-full">
+          <Select.Trigger className="w-full">
             <Select.Value>{labels[frequency]}</Select.Value>
           </Select.Trigger>
           <Select.Content>
@@ -122,7 +121,7 @@ const ScheduleRows = ({
             type="number"
             min={1}
             max={365}
-            className="h-8 w-20"
+            className="w-20"
             value={interval}
             onChange={(event) => onInterval(event.target.value)}
           />
@@ -163,11 +162,11 @@ const RepeatForm = ({
   );
 
   return (
-    <InlineForm
+    <RecordActionForm
       title={
         current ? t('edit-repeat', 'Change how it repeats') : t('make-repeat', 'Repeat this task')
       }
-      saveLabel={t('save', 'Save')}
+      submitLabel={t('save', 'Save')}
       saving={save.isPending}
       onCancel={onDone}
       onSubmit={() =>
@@ -189,7 +188,7 @@ const RepeatForm = ({
         onInterval={setInterval}
         onWeekdays={(value) => setWeekdays(value.length ? value : weekdays)}
       />
-      <PanelFormRow label={t('repeat-starts', 'Starts')} icon={IconCalendarEvent}>
+      <PanelFormRow label={t('repeat-starts', 'Starts')}>
         <DateField
           aria-label={t('repeat-starts', 'Starts')}
           variant="input"
@@ -199,7 +198,6 @@ const RepeatForm = ({
       </PanelFormRow>
       <PanelFormRow
         label={t('repeat-due', 'Due after')}
-        icon={IconCalendarDue}
         htmlFor="operation-repeat-due"
         hint={t('repeat-due-hint', 'Days from each copy to its due date; blank for none')}
       >
@@ -208,12 +206,12 @@ const RepeatForm = ({
           type="number"
           min={0}
           max={365}
-          className="h-8 w-20"
+          className="w-20"
           value={due}
           onChange={(event) => setDue(event.target.value)}
         />
       </PanelFormRow>
-    </InlineForm>
+    </RecordActionForm>
   );
 };
 
@@ -240,25 +238,25 @@ export const TaskRepeat = ({ task, disabled }: { task: Task; disabled: boolean }
 
   return (
     <>
-      <PanelField label={t('repeats', 'Repeats')} icon={IconRepeat}>
-        <span className="flex min-h-7 items-center gap-1 px-2 text-sm">
+      <PanelField label={t('repeats', 'Repeats')} icon={IconRepeat} empty={!current && !editing}>
+        <span className="flex items-center gap-1 pl-2">
           <span className={current ? 'min-w-0 flex-1' : 'min-w-0 flex-1 text-muted-foreground'}>
             {current ? words(current) : t('no-repeat', 'Does not repeat')}
           </span>
           {!disabled && !editing && (
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+            <Button variant="ghost" onClick={() => setEditing(true)}>
               {current ? t('edit', 'Edit') : t('set-up', 'Set up')}
             </Button>
           )}
           {!disabled && current && !editing && (
-            <Button variant="ghost" size="sm" onClick={() => stop.mutate({ id: task.id })}>
+            <Button variant="ghost" onClick={() => stop.mutate({ id: task.id })}>
               {t('stop', 'Stop')}
             </Button>
           )}
         </span>
       </PanelField>
       {editing && (
-        <div className="rounded-md border p-3">
+        <div className="py-2">
           <RepeatForm task={task} current={current} onDone={() => setEditing(false)} />
         </div>
       )}

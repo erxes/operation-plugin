@@ -1,13 +1,11 @@
-import { IconCopy } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { PanelFormRow } from 'erxes-ui';
+import { PanelFormRow, RecordActionForm } from 'erxes-ui';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon } from '~/components/icons.tsx';
 import { Picker } from '~/components/Picker.tsx';
 import type { Task } from '~/lib/types.ts';
 import { orpc } from '~/orpc.ts';
-import { InlineForm } from '~/components/InlineForm.tsx';
 import { useTriageDecisions } from './useTriageDecisions.ts';
 
 /** Tasks by name, any team's, for the request to repeat. */
@@ -40,9 +38,9 @@ export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void
   const { markDuplicate: mark } = useTriageDecisions(task);
 
   return (
-    <InlineForm
+    <RecordActionForm
       title={t('mark-duplicate', 'Mark as duplicate')}
-      saveLabel={t('mark-duplicate', 'Mark as duplicate')}
+      submitLabel={t('mark-duplicate', 'Mark as duplicate')}
       saving={mark.isPending}
       onCancel={onDone}
       onSubmit={() => {
@@ -53,7 +51,6 @@ export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void
     >
       <PanelFormRow
         label={t('duplicate-of', 'Duplicate of')}
-        icon={IconCopy}
         required
         hint={t('duplicate-hint', 'Its requester follows this task and hears when it changes')}
         error={submitted && !taskId ? t('task-needed', 'Pick a task') : undefined}
@@ -69,6 +66,6 @@ export const DuplicateForm = ({ task, onDone }: { task: Task; onDone: () => void
           onChange={setTaskId}
         />
       </PanelFormRow>
-    </InlineForm>
+    </RecordActionForm>
   );
 };
