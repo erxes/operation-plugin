@@ -31,7 +31,7 @@ const cycleDays = (timeZone: string): CycleDays => {
   return { today: toLocal(new Date()), toLocal, toInstant };
 };
 
-/** The organisation's cycle days, once its time zone has loaded. */
+/** The organisation's cycle days, once its time zone has loade */
 export const useCycleDays = () => {
   const settings = useQuery(orpc.settings.get.queryOptions());
   const timeZone = settings.data?.timezone;
