@@ -31,7 +31,7 @@ const cycleDays = (timeZone: string): CycleDays => {
   return { today: toLocal(new Date()), toLocal, toInstant };
 };
 
-/** The organisation's cycle days, once its time zone has loaded. */
+/** The organisation's cycle days, once its time zone has loade */
 export const useCycleDays = () => {
   const settings = useQuery(orpc.settings.get.queryOptions());
   const timeZone = settings.data?.timezone;
@@ -42,7 +42,7 @@ export const useCycleDays = () => {
 type Dates = { startDate: Date | null; endDate: Date | null };
 
 /**
- * What is wrong with a cycle's dates, as the API would refuse them; null when they are fine.
+ * What is wrong with a c's dates, as the API would refuse them; null when they are fine.
  * The dates are days as the pickers hold them. A started cycle may keep its past start;
  * `savedStart` is a saved cycle's (none for a new one).
  */
