@@ -25,8 +25,8 @@ export type Member = Awaited<ReturnType<typeof core.users.list.call>>['data'][nu
 export const memberName = (member: Member | undefined) =>
   member?.fullName?.trim() || member?.email || '';
 
-/** The members with these ids, by id, read 100 at a time. Ids core doesn't know are left out. */
-export const useMembers = (ids: (string | null | undefined)[]) => {
+/** The members with these ids, by id, read 100 at a time, and whether a read is still on its way. Ids core doesn't know are left out. */
+export const useMemberLookup = (ids: (string | null | undefined)[]) => {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))].toSorted();
 
   return useQueries({
@@ -34,10 +34,14 @@ export const useMembers = (ids: (string | null | undefined)[]) => {
       ...memberList({ ids: page }),
       staleTime: 5 * 60_000,
     })),
-    combine: (reads) =>
-      new Map(reads.flatMap((read) => read.data ?? []).map((member) => [member.id, member])),
+    combine: (reads) => ({
+      byId: new Map(reads.flatMap((read) => read.data ?? []).map((member) => [member.id, member])),
+      loading: reads.some((read) => read.isPending),
+    }),
   });
 };
+
+export const useMembers = (ids: (string | null | undefined)[]) => useMemberLookup(ids).byId;
 
 /** The members with `meId` moved to the top: most picks are your own. */
 export const meFirst = <T extends { id: string }>(items: T[], meId: string | null | undefined) => {

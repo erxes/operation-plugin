@@ -273,7 +273,8 @@ export const EstimatePicker = ({
       none={t('no-estimate', 'No estimate')}
       options={(ESTIMATE_POINTS[team.estimateType] ?? []).map((points) => ({
         value: String(points),
-        label: t('points', '{{count}} points', { count: points }),
+        label:
+          points === 1 ? t('point', '1 point') : t('points', '{{count}} points', { count: points }),
       }))}
     />
   );
